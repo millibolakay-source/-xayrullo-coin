@@ -429,15 +429,141 @@ async function fetchMedia(env, url, diag = {}) {
     const withAudio = list.filter((m) => isVid(m) && !/no.?audio|video.?only/i.test(`${m.quality || ""} ${m.type || ""}`));
     const pick = withAudio[0] || list.find(isVid) || list[0];
     const mediaUrl = pick?.url || pick?.link || d?.url;
-    return mediaUrl ? { url: mediaUrl, title: (d?.title || "").slice(0, 200) } : null;
+    const aud = list.find((m) => /audio|mp3|m4a/i.test(`${m.type || ""} ${m.extension || ""} ${m.quality || ""}`) && !/video/i.test(m.type || ""));
+    return mediaUrl ? { url: mediaUrl, audio: aud?.url || aud?.link || null, title: (d?.title || "").slice(0, 200) } : null;
   } catch (e) { diag.info = "fetch xato: " + (e?.message || e); return null; }
 }
+// ---- Kanal obunasi ----
+async function isSubscribed(env, uid) {
+  if (!env.CHANNEL || !/^@/.test(env.CHANNEL)) return true;
+  const r = await tg(env, "getChatMember", { chat_id: env.CHANNEL, user_id: uid });
+  if (!r?.ok) return true; // bot kanalda admin bo'lmasa — foydalanuvchini to'smaymiz
+  const st = r.result.status;
+  return ["creator", "administrator", "member"].includes(st) || (st === "restricted" && r.result.is_member);
+}
+async function askSubscribe(env, chat) {
+  await tg(env, "sendMessage", {
+    chat_id: chat, parse_mode: "HTML",
+    text: "📢 Botdan foydalanish uchun avval kanalimizga obuna bo'ling.\n\nObuna bo'lgach <b>✅ Obuna bo'ldim</b> tugmasini bosing.",
+    reply_markup: { inline_keyboard: [[{ text: "📢 Kanalga obuna bo'lish", url: `https://t.me/${env.CHANNEL.slice(1)}` }], [{ text: "✅ Obuna bo'ldim", callback_data: "chk" }]] },
+  });
+}
+
+// ---- Yuklangan videolar (musiqa tugmalari uchun) ----
+let mediaReady = false;
+async function mediaTable(env) {
+  if (mediaReady || !env.DB) return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS media (id INTEGER PRIMARY KEY AUTOINCREMENT, src TEXT, video TEXT, audio TEXT, title TEXT, song TEXT, created INTEGER)").run();
+  mediaReady = true;
+}
+async function saveMedia(env, src, media) {
+  if (!env.DB) return null;
+  await mediaTable(env);
+  const r = await env.DB.prepare("INSERT INTO media (src, video, audio, title, created) VALUES (?,?,?,?,?)")
+    .bind(src, media.url, media.audio || null, media.title || "", Date.now()).run();
+  return r.meta?.last_row_id || null;
+}
+async function getMedia(env, id) {
+  if (!env.DB) return null;
+  await mediaTable(env);
+  return await env.DB.prepare("SELECT * FROM media WHERE id=?").bind(id).first();
+}
+
+// Qo'shiqni aniqlash (AudD). Kalit ixtiyoriy: Cloudflare'da AUDD_TOKEN
+async function recognizeSong(env, mediaUrl) {
+  try {
+    const f = new FormData();
+    f.append("url", mediaUrl); f.append("return", "deezer");
+    if (env.AUDD_TOKEN) f.append("api_token", env.AUDD_TOKEN);
+    const r = await fetch("https://api.audd.io/", { method: "POST", body: f });
+    const d = await r.json();
+    if (d?.status === "success" && d.result) return { artist: d.result.artist, title: d.result.title, preview: d.result.deezer?.preview || null };
+    return d?.status === "error" ? { error: d.error?.error_message || "xato" } : null;
+  } catch { return null; }
+}
+async function ytSearch(q) {
+  try {
+    const r = await fetch("https://www.youtube.com/results?hl=en&search_query=" + encodeURIComponent(q), {
+      headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124 Safari/537.36", "accept-language": "en-US,en" },
+    });
+    const m = (await r.text()).match(/"videoId":"([\w-]{11})"/);
+    return m ? m[1] : null;
+  } catch { return null; }
+}
+
+async function onCallback(env, cq, origin) {
+  const chat = cq.message?.chat?.id;
+  const data = cq.data || "";
+  const answer = (text, alert) => tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text, show_alert: !!alert });
+  if (!chat) { await answer(); return; }
+  const gameBtn = [{ text: "🎮 Xayrullo Coin o'ynash", web_app: { url: origin } }];
+
+  if (data === "chk") {
+    if (await isSubscribed(env, cq.from.id)) {
+      await answer("✅ Rahmat!");
+      await tg(env, "editMessageText", {
+        chat_id: chat, message_id: cq.message.message_id, parse_mode: "HTML",
+        text: "✅ Rahmat! Endi botdan to'liq foydalanishingiz mumkin.\n\n📥 Menga Instagram, TikTok, YouTube yoki boshqa saytdagi video havolasini yuboring — videoni o'zim yuklab beraman.",
+        reply_markup: { inline_keyboard: [gameBtn] },
+      });
+    } else await answer("Siz hali kanalga obuna bo'lmadingiz 🙂", true);
+    return;
+  }
+  if (!(await isSubscribed(env, cq.from.id))) { await answer(); await askSubscribe(env, chat); return; }
+
+  const [kind, idStr] = data.split(":");
+  const row = idStr ? await getMedia(env, Number(idStr)) : null;
+  if (!row) { await answer("Bu video eskirgan, havolani qaytadan yuboring", true); return; }
+
+  if (kind === "a") { // MP3 yuklash
+    await answer("🎵 Musiqa tayyorlanmoqda…");
+    await tg(env, "sendChatAction", { chat_id: chat, action: "upload_voice" });
+    const title = row.song || row.title || "Musiqa";
+    let sent = row.audio ? await tg(env, "sendAudio", { chat_id: chat, audio: row.audio, title: title.slice(0, 60), caption: "🎵 @Xayrullo_akhmadjonov_bot" }) : null;
+    if (!sent?.ok) sent = await tg(env, "sendAudio", { chat_id: chat, audio: row.video, title: title.slice(0, 60), caption: "🎵 @Xayrullo_akhmadjonov_bot" });
+    if (!sent?.ok) await tg(env, "sendMessage", { chat_id: chat, text: "Bu videodan musiqani alohida olib bo'lmadi 😔\n🔎 «Qo'shiqni topish» tugmasini bosing — qo'shiqni aniqlab, to'liq versiyasini yuboraman.", reply_markup: { inline_keyboard: [[{ text: "🔎 Qo'shiqni topish", callback_data: "s:" + row.id }]] } });
+    return;
+  }
+  if (kind === "s") { // Qo'shiqni topish
+    await answer("🔎 Qo'shiq qidirilmoqda…");
+    await tg(env, "sendChatAction", { chat_id: chat, action: "typing" });
+    const song = await recognizeSong(env, row.video);
+    if (!song || song.error) {
+      await tg(env, "sendMessage", { chat_id: chat, text: song?.error ? "Hozir qo'shiq topish xizmati band 😔 Birozdan keyin urinib ko'ring." : "Bu videodagi qo'shiq topilmadi 😔 Videoda musiqa aniq eshitilishi kerak." });
+      return;
+    }
+    const name = `${song.artist} — ${song.title}`;
+    await env.DB.prepare("UPDATE media SET song=? WHERE id=?").bind(name, row.id).run();
+    const rows = [[{ text: "📥 To'liq qo'shiqni yuklash", callback_data: "f:" + row.id }]];
+    await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `🎵 Topildi!\n\n<b>${escHtml(song.artist)}</b> — ${escHtml(song.title)}`, reply_markup: { inline_keyboard: rows } });
+    return;
+  }
+  if (kind === "f") { // To'liq qo'shiq
+    if (!row.song) { await answer("Avval qo'shiqni toping", true); return; }
+    await answer("📥 Qo'shiq yuklanmoqda…");
+    await tg(env, "sendChatAction", { chat_id: chat, action: "upload_voice" });
+    const vid = await ytSearch(row.song);
+    const m = vid ? await fetchMedia(env, "https://www.youtube.com/watch?v=" + vid) : null;
+    const [artist, ...rest] = row.song.split(" — ");
+    const meta = { performer: artist, title: rest.join(" — ") || row.song, caption: "🎵 @Xayrullo_akhmadjonov_bot" };
+    let sent = m?.audio ? await tg(env, "sendAudio", { chat_id: chat, audio: m.audio, ...meta }) : null;
+    if (!sent?.ok && m?.url) sent = await tg(env, "sendAudio", { chat_id: chat, audio: m.url, ...meta });
+    if (!sent?.ok) {
+      const q = encodeURIComponent(row.song);
+      await tg(env, "sendMessage", { chat_id: chat, text: `«${row.song}» qo'shig'ini avtomatik yuklab bo'lmadi 😔 Mana qidiruv havolalari:`, reply_markup: { inline_keyboard: [[{ text: "▶️ YouTube'da", url: "https://www.youtube.com/results?search_query=" + q }], [{ text: "🎧 Yandex Musiqa", url: "https://music.yandex.ru/search?text=" + q }]] } });
+    }
+    return;
+  }
+  await answer();
+}
+
 const webhookSecret = async (env) => hex(await hmac(env.BOT_TOKEN, "xayrullo-webhook")).slice(0, 40);
 
 async function onTelegram(request, env, origin) {
   if (request.headers.get("x-telegram-bot-api-secret-token") !== (await webhookSecret(env))) return new Response("no", { status: 403 });
   let up;
   try { up = await request.json(); } catch { return new Response("ok"); }
+  if (up.callback_query) { await onCallback(env, up.callback_query, origin); return new Response("ok"); }
   const msg = up.message;
   if (!msg || !msg.chat || msg.chat.type !== "private") return new Response("ok");
   const chat = msg.chat.id;
@@ -463,11 +589,17 @@ async function onTelegram(request, env, origin) {
     }
   }
 
-  if (/^\/start\b/.test(text) || /^\/help\b/.test(text)) {
+  const isStart = /^\/start\b/.test(text) || /^\/help\b/.test(text);
+  if ((isStart || findVideoLink(text)) && !isAdmin && !(await isSubscribed(env, msg.from?.id || chat))) {
+    await askSubscribe(env, chat);
+    return new Response("ok");
+  }
+
+  if (isStart) {
     await tg(env, "sendMessage", {
       chat_id: chat, parse_mode: "HTML",
       text: `Salom, ${escHtml(msg.from?.first_name || "do'stim")}! 👋\n\n` +
-        `📥 <b>Video yuklash</b> — menga Instagram, TikTok, YouTube, Facebook, Pinterest yoki boshqa saytdagi video havolasini yuboring, yuklab olish tugmasini beraman.\n\n` +
+        `📥 <b>Video yuklash</b> — menga Instagram, TikTok, YouTube, Facebook, Pinterest yoki boshqa saytdagi video havolasini yuboring, videoni o'zim yuklab beraman.\n\n🎵 <b>Musiqa</b> — video tagidagi tugmalar orqali qo'shiqni topaman va MP3 qilib yuboraman.\n\n` +
         `🎮 <b>Xayrullo Coin</b> — tanga yig'ing, kartalarni oshiring va reytingda birinchi bo'ling!`,
       reply_markup: { inline_keyboard: [gameBtn, ...(chanBtn ? [chanBtn] : [])] },
     });
@@ -481,8 +613,10 @@ async function onTelegram(request, env, origin) {
     const diag = {};
     const media = await fetchMedia(env, link.url, diag);
     const caption = `${link.site ? link.site + " videosi" : "Video"} 📥\n@${env.BOT_USERNAME || "Xayrullo_akhmadjonov_bot"} orqali yuklandi`;
-    let sent = media ? await tg(env, "sendVideo", { chat_id: chat, video: media.url, caption, supports_streaming: true, reply_markup: { inline_keyboard: [gameBtn] } }) : null;
-    if (media && !sent?.ok) sent = await tg(env, "sendDocument", { chat_id: chat, document: media.url, caption, reply_markup: { inline_keyboard: [gameBtn] } });
+    const mid = media ? await saveMedia(env, link.url, media).catch(() => null) : null;
+    const kb = mid ? [[{ text: "🎵 MP3 yuklash", callback_data: "a:" + mid }, { text: "🔎 Qo'shiqni topish", callback_data: "s:" + mid }], gameBtn] : [gameBtn];
+    let sent = media ? await tg(env, "sendVideo", { chat_id: chat, video: media.url, caption, supports_streaming: true, reply_markup: { inline_keyboard: kb } }) : null;
+    if (media && !sent?.ok) sent = await tg(env, "sendDocument", { chat_id: chat, document: media.url, caption, reply_markup: { inline_keyboard: kb } });
     if (wait?.ok) await tg(env, "deleteMessage", { chat_id: chat, message_id: wait.result.message_id });
     if (sent?.ok) return new Response("ok");
     // Bo'lmasa — yuklab olish tugmasi (video juda katta yoki xizmat javob bermadi)
@@ -536,11 +670,17 @@ async function onTelegram(request, env, origin) {
 const ADMIN_ID = "";
 const escHtml = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
 
+async function ensureHook(env, origin) {
+  const info = await tg(env, "getWebhookInfo", {});
+  const au = info?.result?.allowed_updates || [];
+  if (au.includes("callback_query")) return;
+  await tg(env, "setWebhook", { url: origin + "/api/tg", secret_token: await webhookSecret(env), allowed_updates: ["message", "callback_query"] });
+}
 // Bir martalik sozlash: brauzerda /api/tg-setup ni ochish kifoya
 async function setupWebhook(env, origin) {
   const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/setWebhook`, {
     method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ url: origin + "/api/tg", secret_token: await webhookSecret(env), allowed_updates: ["message"], drop_pending_updates: true }),
+    body: JSON.stringify({ url: origin + "/api/tg", secret_token: await webhookSecret(env), allowed_updates: ["message", "callback_query"], drop_pending_updates: true }),
   });
   const d = await r.json().catch(() => ({}));
   await tg(env, "setMyCommands", { commands: [{ command: "start", description: "Boshlash" }, { command: "help", description: "Yordam" }, { command: "id", description: "ID raqamim" }] });
@@ -553,6 +693,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/api/tg" && request.method === "POST" && env.BOT_TOKEN) {
       if (request.headers.get("x-telegram-bot-api-secret-token") !== (await webhookSecret(env))) return new Response("no", { status: 403 });
+      if (!globalThis.__hookChecked && ctx && ctx.waitUntil) { globalThis.__hookChecked = true; ctx.waitUntil(ensureHook(env, url.origin).catch(() => {})); }
       const work = onTelegram(request, env, url.origin);
       if (ctx && ctx.waitUntil) { ctx.waitUntil(work.catch(() => {})); return new Response("ok"); }
       return work;
