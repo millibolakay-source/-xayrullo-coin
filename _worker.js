@@ -15,6 +15,7 @@ const OFFLINE_CAP_MS = 3 * 3600e3; // yo'qligingizda ko'pi bilan 3 soatlik darom
 const DAILY_REWARDS = [500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 25000, 50000];
 const COMBO_REWARD = 20000;
 const CARD_MAX_LV = 20;
+const LATE_REF_MS = 48 * 3600e3; // yangi o'yinchi 48 soat ichida taklif havolasi bilan kirsa ham hisoblanadi
 
 // Kartalar (Hamster "Mine" g'oyasi): bc — boshlang'ich narx, bp — 1-darajadagi soatlik daromad
 const CARDS = [
@@ -232,10 +233,25 @@ async function login(db, tg) {
     if (refBy) stmts.push(db.prepare(`UPDATE users SET bal = bal + ?, invited = invited + 1 WHERE id=?`).bind(INVITER_BONUS, refBy));
     await db.batch(stmts);
     u = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(user.id).first();
-  } else if (u.name !== name || u.username !== (user.username || null) || u.photo !== (user.photo_url || null)) {
-    await db.prepare(`UPDATE users SET name=?, username=?, photo=? WHERE id=?`)
-      .bind(name, user.username || null, user.photo_url || null, user.id).run();
-    u.name = name;
+  } else {
+    if (u.name !== name || u.username !== (user.username || null) || u.photo !== (user.photo_url || null)) {
+      await db.prepare(`UPDATE users SET name=?, username=?, photo=? WHERE id=?`)
+        .bind(name, user.username || null, user.photo_url || null, user.id).run();
+      u.name = name;
+    }
+    // Kech kelgan taklif: do'st avval o'yinni oddiy ochib, keyin taklif havolasi bilan kirgan bo'lsa (48 soat ichida)
+    const m = /^ref_(\d{1,20})$/.exec(start);
+    if (m && !u.ref_by && Number(m[1]) !== user.id && Date.now() - u.created < LATE_REF_MS) {
+      const inviter = await db.prepare(`SELECT id, name, ref_by FROM users WHERE id=?`).bind(Number(m[1])).first();
+      if (inviter && inviter.ref_by !== user.id) {
+        const r = await db.prepare(`UPDATE users SET ref_by=?, bal = bal + ? WHERE id=? AND ref_by IS NULL`).bind(inviter.id, NEWBIE_BONUS, user.id).run();
+        if ((r?.meta?.changes ?? 1) > 0) {
+          await db.prepare(`UPDATE users SET bal = bal + ?, invited = invited + 1 WHERE id=?`).bind(INVITER_BONUS, inviter.id).run();
+          welcome = { from: inviter.name, bonus: NEWBIE_BONUS };
+        }
+        u = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(user.id).first();
+      }
+    }
   }
   const gap = Date.now() - (u.pt || Date.now());
   u.t = tick(u);
