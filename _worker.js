@@ -409,7 +409,7 @@ async function tg(env, method, payload) {
 }
 
 // Video manzilini topish (RapidAPI "Social Download All In One"). Kalit Cloudflare'da: RAPIDAPI_KEY
-async function fetchMedia(env, url) {
+async function fetchMedia(env, url, diag = {}) {
   if (!env.RAPIDAPI_KEY) return null;
   const host = env.RAPIDAPI_HOST || "social-download-all-in-one.p.rapidapi.com";
   try {
@@ -420,14 +420,17 @@ async function fetchMedia(env, url) {
       body: JSON.stringify({ url }),
     });
     clearTimeout(t);
-    const d = await r.json();
+    const raw = await r.text();
+    diag.info = `HTTP ${r.status}: ${raw.slice(0, 300)}`;
+    let d; try { d = JSON.parse(raw); } catch { return null; }
+    if (d?.data && !d.medias) d = d.data;
     const list = Array.isArray(d?.medias) ? d.medias : Array.isArray(d?.links) ? d.links : [];
     const isVid = (m) => /video|mp4/i.test(`${m.type || ""} ${m.extension || ""} ${m.quality || ""}`);
     const withAudio = list.filter((m) => isVid(m) && !/no.?audio|video.?only/i.test(`${m.quality || ""} ${m.type || ""}`));
     const pick = withAudio[0] || list.find(isVid) || list[0];
     const mediaUrl = pick?.url || pick?.link || d?.url;
     return mediaUrl ? { url: mediaUrl, title: (d?.title || "").slice(0, 200) } : null;
-  } catch { return null; }
+  } catch (e) { diag.info = "fetch xato: " + (e?.message || e); return null; }
 }
 const webhookSecret = async (env) => hex(await hmac(env.BOT_TOKEN, "xayrullo-webhook")).slice(0, 40);
 
@@ -457,7 +460,8 @@ async function onTelegram(request, env, origin) {
   if (link && env.RAPIDAPI_KEY) {
     const wait = await tg(env, "sendMessage", { chat_id: chat, text: "⏳ Video yuklanmoqda, biroz kuting…", reply_to_message_id: msg.message_id });
     await tg(env, "sendChatAction", { chat_id: chat, action: "upload_video" });
-    const media = await fetchMedia(env, link.url);
+    const diag = {};
+    const media = await fetchMedia(env, link.url, diag);
     const caption = `${link.site ? link.site + " videosi" : "Video"} 📥\n@${env.BOT_USERNAME || "Xayrullo_akhmadjonov_bot"} orqali yuklandi`;
     let sent = media ? await tg(env, "sendVideo", { chat_id: chat, video: media.url, caption, supports_streaming: true, reply_markup: { inline_keyboard: [gameBtn] } }) : null;
     if (media && !sent?.ok) sent = await tg(env, "sendDocument", { chat_id: chat, document: media.url, caption, reply_markup: { inline_keyboard: [gameBtn] } });
@@ -472,6 +476,7 @@ async function onTelegram(request, env, origin) {
       text: media ? "Video Telegram uchun juda katta ekan 😅 Pastdagi tugma orqali yuklab oling:" : "Bu videoni olib bo'lmadi 😔 Yopiq akkaunt yoki noto'g'ri havola bo'lishi mumkin. Pastdagi tugma orqali urinib ko'ring:",
       reply_markup: { inline_keyboard: rows },
     });
+    if (!media && diag.info) await tg(env, "sendMessage", { chat_id: chat, text: "🛠 Texnik ma'lumot (admin uchun):\n" + diag.info.replace(new RegExp(env.RAPIDAPI_KEY, "g"), "***") });
     return new Response("ok");
   }
   if (link) {
