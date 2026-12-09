@@ -42,11 +42,12 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .ib svg{width:32px;height:32px}
 .dot[hidden]{display:none}
 .dot{position:absolute;top:4px;right:2px;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;padding:0 4px}
+#hello[hidden]{display:none}
 .book{position:absolute;right:-10px;bottom:-30px;width:132px;opacity:.9;z-index:0;pointer-events:none}
 @media(max-width:400px){.hello h1{font-size:26px}.avw{width:84px;height:84px}.book{width:120px}}
 </style>
 <div class="wrap">
-<header class="hello">
+<header class="hello" id="hello">
   <div class="avw"><img alt="Xayrullo Akhmadjonov" src="xayrullo.jpg"><span class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span></div>
   <div class="tx"><h1>Salom, men<br>Xayrullo! 👋</h1><p>Mobilograf · Aktyor · Shahrixon</p></div>
   <button class="ib" id="likesBtn" aria-label="Sevimlilar"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg><span class="dot" id="likeDot" hidden>0</span></button>
@@ -254,7 +255,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   <div class="en"><span>⚡</span><div class="eb"><i id="enBar"></i></div><span id="enTxt">500 / 500</span></div>
   <p class="gmsg" id="gMsg" aria-live="polite"></p>
 <style>
-.gtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:16px 0 12px;padding:5px;border-radius:22px}
+.gtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:16px 0 12px;padding:5px;border-radius:22px}
 .gt{min-height:44px;border-radius:17px;font-weight:900;font-size:13px;color:#c3cde6;padding:0 2px;line-height:1.1}
 .gt[aria-selected=true]{background:linear-gradient(180deg,#4b95ff,#1846c9);color:#fff;box-shadow:0 0 14px rgba(47,125,255,.5)}
 .gpane[hidden]{display:none}
@@ -292,9 +293,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   <div class="gwarn glass" id="gWarn" hidden>O'yin Telegram'da @Xayrullo_akhmadjonov_bot ichida ochilganda ishlaydi.</div>
   <div class="gtabs glass" role="tablist">
     <button class="gt" role="tab" data-t="mine" aria-selected="true">Kartalar</button>
-    <button class="gt" role="tab" data-t="boost" aria-selected="false">Kuchay&shy;tirish</button>
+    <button class="gt" role="tab" data-t="boost" aria-selected="false">Kuchaytirish</button>
     <button class="gt" role="tab" data-t="top" aria-selected="false">Reyting</button>
-    <button class="gt" role="tab" data-t="fr" aria-selected="false">Do'stlar</button>
   </div>
   <div class="gpane" id="p-mine">
 <style>
@@ -380,7 +380,12 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     <div class="lbl" id="lbList"><p class="lbinfo">Yuklanmoqda…</p></div>
     <p class="lbinfo" id="lbInfo"></p>
   </div>
-  <div class="gpane" id="p-fr" hidden>
+</div>
+</section>
+<section class="view" id="v-friends" hidden>
+<div class="wrap" style="padding-top:6px">
+  <h2 style="margin:4px 2px 14px;font-size:26px;font-weight:900">Do'stlar</h2>
+  <div id="p-fr">
     <div class="inv glass">
       <img id="invImg" alt="">
       <h3>Do'stlarni taklif qiling</h3>
@@ -423,8 +428,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 
 <!-- NAV -->
 <style>
-.nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:10;max-width:532px;margin:0 auto;border-radius:36px;padding:8px 10px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:linear-gradient(160deg,rgba(20,40,110,.75),rgba(6,12,35,.9))}
-.nv .mc{width:34px;height:34px;filter:drop-shadow(0 0 6px rgba(47,125,255,.7))}
+.nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:10;max-width:532px;margin:0 auto;border-radius:36px;padding:8px 10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:linear-gradient(160deg,rgba(20,40,110,.75),rgba(6,12,35,.9))}
+.nv .mc{width:40px;height:40px;filter:drop-shadow(0 0 6px rgba(47,125,255,.7))}
 .nv.on .mc{filter:drop-shadow(0 0 12px rgba(47,125,255,1))}
 .nv{display:flex;flex-direction:column;align-items:center;gap:4px;color:#c3cde6;font-size:12.5px;font-weight:800;min-height:62px;justify-content:center}
 .nv svg{width:30px;height:30px}
@@ -433,11 +438,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 @media(max-width:380px){.nv{font-size:12px}}
 </style>
 <nav class="nav glass" id="nav" aria-label="Menyu">
-  <button class="nv on" data-nav="home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 2.5 11h2.5v9a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1v-9h2.5z"/></svg>Asosiy</button>
-  <button class="nv" data-nav="posts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9.5 11h6M9.5 14.5h6M9.5 18h4"/></svg>Postlar</button>
-  <button class="nv" data-nav="game"><svg class="mc" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="cf4" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#d6e6ff"/><stop offset=".45" stop-color="#3d86ff"/><stop offset="1" stop-color="#0d2f9a"/></radialGradient><linearGradient id="ce4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".5" stop-color="#f3b733"/><stop offset="1" stop-color="#b9780e"/></linearGradient></defs><circle cx="100" cy="104" r="92" fill="#071c5c"/><circle cx="100" cy="98" r="92" fill="url(#ce4)"/><circle cx="100" cy="98" r="78" fill="url(#cf4)"/><circle cx="100" cy="98" r="70" fill="none" stroke="#d6e6ff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 7"/><path d="M100 140s-38-22-38-48a20 20 0 0 1 38-8 20 20 0 0 1 38 8c0 26-38 48-38 48z" fill="#fff" fill-opacity=".18"/><text x="100" y="124" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="78" fill="#fff" style="paint-order:stroke" stroke="#0b2a8a" stroke-width="6">X</text><ellipse cx="70" cy="56" rx="26" ry="12" fill="#fff" opacity=".35" transform="rotate(-30 70 56)"/></svg>O'yin</button>
-  <button class="nv" data-nav="gallery"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm1.5 13h13l-4.5-6-3.5 4.5-2.5-3z"/><circle cx="8.5" cy="8.5" r="1.8"/></svg>Rasmlar</button>
-  <button class="nv" data-nav="about"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="7.5" cy="7.5" r="3.6"/><circle cx="16.5" cy="7.5" r="3.6"/><circle cx="7.5" cy="16.5" r="3.6"/><circle cx="16.5" cy="16.5" r="3.6"/></svg>Men</button>
+  <button class="nv" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5z"/><path d="M12 6v13.5"/></svg>Blog</button>
+  <button class="nv on" data-nav="game"><svg class="mc" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="cf4" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#d6e6ff"/><stop offset=".45" stop-color="#3d86ff"/><stop offset="1" stop-color="#0d2f9a"/></radialGradient><linearGradient id="ce4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".5" stop-color="#f3b733"/><stop offset="1" stop-color="#b9780e"/></linearGradient></defs><circle cx="100" cy="104" r="92" fill="#071c5c"/><circle cx="100" cy="98" r="92" fill="url(#ce4)"/><circle cx="100" cy="98" r="78" fill="url(#cf4)"/><circle cx="100" cy="98" r="70" fill="none" stroke="#d6e6ff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 7"/><path d="M100 140s-38-22-38-48a20 20 0 0 1 38-8 20 20 0 0 1 38 8c0 26-38 48-38 48z" fill="#fff" fill-opacity=".18"/><text x="100" y="124" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="78" fill="#fff" style="paint-order:stroke" stroke="#0b2a8a" stroke-width="6">X</text><ellipse cx="70" cy="56" rx="26" ry="12" fill="#fff" opacity=".35" transform="rotate(-30 70 56)"/></svg>O'yin</button>
+  <button class="nv" data-nav="friends"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 19.5c.6-3.7 3.2-6 6.5-6s5.9 2.3 6.5 6z"/><circle cx="17" cy="9" r="2.8"/><path d="M15.8 13.6c2.9-.4 5.3 1.6 5.8 5.2h-4.3c-.2-2-.7-3.7-1.5-5.2z"/></svg>Do'stlar</button>
 </nav>
 
 <script>
@@ -484,7 +487,11 @@ function list(){
 function render(){stats();chips();list()}
 function show(v){
  for(const s of document.querySelectorAll(".view"))s.hidden=s.id!=="v-"+v;
- for(const b of document.querySelectorAll(".nv"))b.classList.toggle("on",b.dataset.nav===v);
+ const tab=v==="game"||v==="friends"?v:"home";
+ for(const b of document.querySelectorAll(".nv"))b.classList.toggle("on",b.dataset.nav===tab);
+ $("hello").hidden=tab!=="home";
+ if(v==="friends")try{loadFriends()}catch(e){}
+ if(v==="game")try{gdraw()}catch(e){}
  scrollTo(0,0);
 }
 function pick(k){if(k==="photo"){show("gallery");return}if(k==="me"){show("about");return}cat=k;render();show("posts")}
@@ -638,9 +645,9 @@ async function loadFriends(){
 }
 document.querySelector(".gtabs").addEventListener("click",e=>{const b=e.target.closest(".gt");if(!b)return;
  for(const x of document.querySelectorAll(".gt"))x.setAttribute("aria-selected",x===b);
- for(const k of ["mine","boost","top","fr"])$("p-"+k).hidden=k!==b.dataset.t;
+ for(const k of ["mine","boost","top"])$("p-"+k).hidden=k!==b.dataset.t;
  if(b.dataset.t==="mine")mineDraw();
- if(b.dataset.t==="top")loadTop();if(b.dataset.t==="fr")loadFriends();gdraw()});
+ if(b.dataset.t==="top")loadTop();gdraw()});
 $("invShare").onclick=()=>{const txt="Xayrullo Coin o'ynab ko'r! 💙 Shu havola orqali kirsang, darhol +"+fmt(BON.newbie)+" tanga olasan 🎁";
  const u="https://t.me/share/url?url="+encodeURIComponent(myLink())+"&text="+encodeURIComponent(txt);
  try{TG?TG.openTelegramLink(u):window.open(u,"_blank")}catch(e){location.href=u}};
@@ -659,7 +666,7 @@ async function boot(){
  gdraw();
 }
 boot();
-tiles();render();route();gdraw();
+tiles();render();if(!location.hash)show("game");route();gdraw();
 }
 </script>
 </body>
