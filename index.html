@@ -213,7 +213,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .lgt{font-size:13px;color:var(--soft);font-weight:700}
 .stage{position:relative;display:grid;place-items:center;margin:14px auto 6px;width:min(300px,78vw);aspect-ratio:1;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .stage::before{content:"";position:absolute;inset:-8%;border-radius:50%;background:radial-gradient(circle,rgba(47,125,255,.55),transparent 65%)}
-.tap{position:relative;width:100%;height:100%;border-radius:50%;transition:transform .08s}
+.tap{position:relative;width:100%;height:100%;border-radius:50%;transition:transform .08s;touch-action:manipulation;will-change:transform;-webkit-tap-highlight-color:transparent}
 .tap.hit{transform:scale(.94)}
 .tap .coin{width:100%;height:100%;filter:drop-shadow(0 16px 20px rgba(0,0,0,.5))}
 .tap.tired{filter:grayscale(.6) brightness(.7)}
@@ -524,11 +524,11 @@ if(TG){try{TG.ready();TG.expand();TG.setHeaderColor("#03060f");TG.setBackgroundC
 const LEAGUES=[[0,"🥉","Bronza"],[5000,"🥈","Kumush"],[25000,"🥇","Oltin"],[100000,"💠","Platina"],[250000,"💎","Olmos"],[500000,"🎖️","Usta"],[1000000,"🏅","Grand usta"],[2500000,"🦸","Qahramon"],[5000000,"🌟","Afsona"],[10000000,"👑","Imperator"]];
 const fmt=n=>Math.floor(n).toLocaleString("ru-RU").replace(/ /g," ");
 const api=(p,b={},keep)=>fetch("/api/"+p,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({initData:INIT,...b}),keepalive:!!keep}).then(r=>r.json());
-let ME=null, recvAt=0, pending=0, inflight=false, BON={inviter:2500,newbie:1000};
+let ME=null, recvAt=0, pending=0, sending=0, inflight=false, BON={inviter:2500,newbie:1000};
 const perTap=()=>ME?ME.tap_lv:1;
-const localEn=()=>ME?Math.min(ME.max_energy,ME.energy+(Date.now()-recvAt)/1000*2)-pending*perTap():0;
+const localEn=()=>ME?Math.min(ME.max_energy,ME.energy+(Date.now()-recvAt)/1000*2)-(pending+sending)*perTap():0;
 const passive=()=>ME&&ME.pph?ME.pph*(Date.now()-recvAt)/3600e3:0;
-const localBal=()=>ME?ME.bal+pending*perTap()+passive():0;
+const localBal=()=>ME?ME.bal+(pending+sending)*perTap()+passive():0;
 function setMe(m){ME=m;recvAt=Date.now();try{mineDraw()}catch(e){}}
 let mt;function msg(t){$("gMsg").textContent=t;clearTimeout(mt);mt=setTimeout(()=>$("gMsg").textContent="",2400)}
 function haptic(){try{TG&&TG.HapticFeedback.impactOccurred("light")}catch(e){}}
@@ -605,8 +605,8 @@ document.querySelector(".mcats").addEventListener("click",e=>{const b=e.target.c
 $("offlOk").onclick=()=>{$("offl").hidden=true};
 async function flush(keep){
  if(!ME||inflight||!pending)return;
- inflight=true;const sent=pending;pending=0;
- try{const r=await api("tap",{taps:sent},keep);if(r.me){setMe(r.me)}}catch(e){pending+=sent}
+ inflight=true;const sent=pending;pending=0;sending=sent;
+ try{const r=await api("tap",{taps:sent},keep);if(r.me){sending=0;setMe(r.me)}else{sending=0;pending+=sent}}catch(e){sending=0;pending+=sent}
  inflight=false;gdraw();
 }
 $("boosts").addEventListener("click",async e=>{const t=e.target.closest("[data-b]");if(!t||t.disabled)return;await flush();try{const r=await api("boost",{k:t.dataset.b});if(r.me)setMe(r.me);if(r.msg){msg(r.msg);haptic()}}catch(err){msg("Internet bilan muammo")}gdraw()});
