@@ -401,10 +401,33 @@ function findVideoLink(text) {
 }
 async function tg(env, method, payload) {
   try {
-    await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
+    const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
       method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload),
     });
-  } catch { /* tarmoq xatosi */ }
+    return await r.json();
+  } catch { return { ok: false }; }
+}
+
+// Video manzilini topish (RapidAPI "Social Download All In One"). Kalit Cloudflare'da: RAPIDAPI_KEY
+async function fetchMedia(env, url) {
+  if (!env.RAPIDAPI_KEY) return null;
+  const host = env.RAPIDAPI_HOST || "social-download-all-in-one.p.rapidapi.com";
+  try {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 25000);
+    const r = await fetch(`https://${host}/v1/social/autolink`, {
+      method: "POST", signal: ctl.signal,
+      headers: { "content-type": "application/json", "x-rapidapi-key": env.RAPIDAPI_KEY, "x-rapidapi-host": host },
+      body: JSON.stringify({ url }),
+    });
+    clearTimeout(t);
+    const d = await r.json();
+    const list = Array.isArray(d?.medias) ? d.medias : Array.isArray(d?.links) ? d.links : [];
+    const isVid = (m) => /video|mp4/i.test(`${m.type || ""} ${m.extension || ""} ${m.quality || ""}`);
+    const withAudio = list.filter((m) => isVid(m) && !/no.?audio|video.?only/i.test(`${m.quality || ""} ${m.type || ""}`));
+    const pick = withAudio[0] || list.find(isVid) || list[0];
+    const mediaUrl = pick?.url || pick?.link || d?.url;
+    return mediaUrl ? { url: mediaUrl, title: (d?.title || "").slice(0, 200) } : null;
+  } catch { return null; }
 }
 const webhookSecret = async (env) => hex(await hmac(env.BOT_TOKEN, "xayrullo-webhook")).slice(0, 40);
 
@@ -431,6 +454,26 @@ async function onTelegram(request, env, origin) {
   }
 
   const link = findVideoLink(text);
+  if (link && env.RAPIDAPI_KEY) {
+    const wait = await tg(env, "sendMessage", { chat_id: chat, text: "⏳ Video yuklanmoqda, biroz kuting…", reply_to_message_id: msg.message_id });
+    await tg(env, "sendChatAction", { chat_id: chat, action: "upload_video" });
+    const media = await fetchMedia(env, link.url);
+    const caption = `${link.site ? link.site + " videosi" : "Video"} 📥\n@${env.BOT_USERNAME || "Xayrullo_akhmadjonov_bot"} orqali yuklandi`;
+    let sent = media ? await tg(env, "sendVideo", { chat_id: chat, video: media.url, caption, supports_streaming: true, reply_markup: { inline_keyboard: [gameBtn] } }) : null;
+    if (media && !sent?.ok) sent = await tg(env, "sendDocument", { chat_id: chat, document: media.url, caption, reply_markup: { inline_keyboard: [gameBtn] } });
+    if (wait?.ok) await tg(env, "deleteMessage", { chat_id: chat, message_id: wait.result.message_id });
+    if (sent?.ok) return new Response("ok");
+    // Bo'lmasa — yuklab olish tugmasi (video juda katta yoki xizmat javob bermadi)
+    const rows = [];
+    if (media) rows.push([{ text: "📥 To'g'ridan-to'g'ri yuklash", url: media.url }]);
+    rows.push([{ text: "📥 Cobalt orqali yuklash", url: "https://cobalt.tools/#" + encodeURIComponent(link.url) }], gameBtn);
+    await tg(env, "sendMessage", {
+      chat_id: chat, reply_to_message_id: msg.message_id,
+      text: media ? "Video Telegram uchun juda katta ekan 😅 Pastdagi tugma orqali yuklab oling:" : "Bu videoni olib bo'lmadi 😔 Yopiq akkaunt yoki noto'g'ri havola bo'lishi mumkin. Pastdagi tugma orqali urinib ko'ring:",
+      reply_markup: { inline_keyboard: rows },
+    });
+    return new Response("ok");
+  }
   if (link) {
     const dl = "https://cobalt.tools/#" + encodeURIComponent(link.url);
     await tg(env, "sendMessage", {
@@ -466,9 +509,14 @@ async function setupWebhook(env, origin) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (url.pathname === "/api/tg" && request.method === "POST" && env.BOT_TOKEN) return onTelegram(request, env, url.origin);
+    if (url.pathname === "/api/tg" && request.method === "POST" && env.BOT_TOKEN) {
+      if (request.headers.get("x-telegram-bot-api-secret-token") !== (await webhookSecret(env))) return new Response("no", { status: 403 });
+      const work = onTelegram(request, env, url.origin);
+      if (ctx && ctx.waitUntil) { ctx.waitUntil(work.catch(() => {})); return new Response("ok"); }
+      return work;
+    }
     if (url.pathname === "/api/tg-setup" && env.BOT_TOKEN) return setupWebhook(env, url.origin);
     if (url.pathname.startsWith("/api/")) {
       return onRequest({ request, env, params: { path: url.pathname.slice(5).split("/").filter(Boolean) } });
