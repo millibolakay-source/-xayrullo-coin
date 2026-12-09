@@ -275,7 +275,11 @@ async function onRequest({ request, env, params }) {
   const tg = await verify(body.initData, env.BOT_TOKEN);
   if (!tg) return json({ error: "Telegram orqali oching" }, 401);
 
-  if (path === "login") return json(await login(db, tg));
+  if (path === "login") {
+    const res = await login(db, tg);
+    res.gate = !(await isSubscribed(env, tg.user.id)); // kanalga obuna bo'lmasa — ilova yopiq
+    return json(res);
+  }
 
   const u = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(tg.user.id).first();
   if (!u) return json(await login(db, tg));
@@ -590,7 +594,7 @@ async function onTelegram(request, env, origin) {
   }
 
   const isStart = /^\/start\b/.test(text) || /^\/help\b/.test(text);
-  if ((isStart || findVideoLink(text)) && !isAdmin && !(await isSubscribed(env, msg.from?.id || chat))) {
+  if (!isAdmin && !(await isSubscribed(env, msg.from?.id || chat))) {
     await askSubscribe(env, chat);
     return new Response("ok");
   }

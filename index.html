@@ -399,6 +399,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 </div>
 </section>
 <div class="sheet" id="sheet" hidden><div class="sbox glass" id="sbox"></div></div>
+<div class="welcome" id="gate" hidden style="z-index:60;background:linear-gradient(160deg,#1a0010,#0a0005)"><div class="wbox glass"><div style="font-size:64px">📢</div><h3>Kanalga obuna bo'ling</h3><p>Ilovadan foydalanish uchun avval kanalimizga obuna bo'ling, keyin <b>✅ Obuna bo'ldim</b> tugmasini bosing.</p><button id="gateGo">📢 Kanalga obuna bo'lish</button><button id="gateChk" style="margin-top:10px;opacity:.9">✅ Obuna bo'ldim</button></div></div>
 <div class="welcome" id="offl" hidden><div class="wbox glass"><div style="font-size:64px">⏳</div><h3>Siz yo'qligingizda</h3><p id="offlT"></p><button id="offlOk">Rahmat 💙</button></div></div>
 <div class="welcome" id="welcome" hidden><div class="wbox glass"><img id="wImg" alt=""><h3>Xush kelibsiz! 💙</h3><p id="wTxt"></p><button id="wOk">Boshlash</button></div></div>
 
@@ -655,9 +656,12 @@ $("invCopy").onclick=async e=>{try{await navigator.clipboard.writeText(myLink())
 $("chnGo").onclick=()=>{try{TG?TG.openTelegramLink(CH_URL):window.open(CH_URL,"_blank")}catch(e){location.href=CH_URL}};
 $("chnCheck").onclick=async()=>{if(!ME){msg("Telegram'da oching");return}await flush();try{const r=await api("channel");if(r.me)setMe(r.me);if(r.msg){msg(r.msg);haptic()}}catch(e){msg("Internet bilan muammo")}gdraw()};
 $("invImg").src=IMG.friends;$("wImg").src=IMG.gift;$("wOk").onclick=()=>{$("welcome").hidden=true;show("game")};
+$("gateGo").onclick=()=>$("chnGo").onclick();
+$("gateChk").onclick=async()=>{$("gateChk").disabled=true;await boot();$("gateChk").disabled=false;if(!$("gate").hidden)msg("Siz hali kanalga obuna bo'lmadingiz 🙂")};
 async function boot(){
  if(!INIT){$("gWarn").hidden=false;return}
  try{const r=await api("login");if(r.error){msg(r.error);return}
+  if(r.gate){$("gate").hidden=false;return}$("gate").hidden=true;
   setMe(r.me);BON=r.bonus||BON;
   if(r.offline&&r.offline.amount>0){$("offlT").textContent="Kartalaringiz sizga +"+fmt(r.offline.amount)+" tanga ishlab topdi! 💰"+(r.offline.capped?" (Ko'pi bilan 3 soatlik daromad to'planadi — tez-tez kirib turing)":"");$("offl").hidden=false}$("bInv").textContent="+"+fmt(BON.inviter);$("bNew").textContent="+"+fmt(BON.newbie);
   if(r.welcome){$("wTxt").textContent=r.welcome.from+" sizni taklif qildi. Sizga sovg'a: +"+fmt(r.welcome.bonus)+" tanga! 🎁";$("welcome").hidden=false}
