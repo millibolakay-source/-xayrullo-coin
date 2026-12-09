@@ -41,8 +41,8 @@ const CARDS = [
   { id: "korea",   cat: "hayot",  ic: "✈️", n: "Koreyaga sayohat",  d: "Orzu qilingan safar", bc: 60000, bp: 3000, req: ["korean", 5] },
   // Do'st taklif qilganlar uchun maxsus kartalar (fr — kerakli do'stlar soni)
   { id: "team3",   cat: "dost",   ic: "🤝", n: "Jamoa",              d: "3 ta do'st taklif qilganlarga", bc: 15000, bp: 1500, fr: 3, img: "xayrullo.jpg" },
-  { id: "team5",   cat: "dost",   ic: "🎬", n: "Suratga olish guruhi", d: "5 ta do'st taklif qilganlarga", bc: 40000, bp: 3500, fr: 5, img: "xayrullo.jpg" },
-  { id: "team10",  cat: "dost",   ic: "🏆", n: "Prodyuserlik markazi", d: "10 ta do'st taklif qilganlarga", bc: 100000, bp: 9000, fr: 10, img: "xayrullo.jpg" },
+  { id: "team5",   cat: "dost",   ic: "🎬", n: "Suratga olish guruhi", d: "5 ta do'st taklif qilganlarga", bc: 40000, bp: 3500, fr: 5, img: "xayrullo2.jpg" },
+  { id: "team10",  cat: "dost",   ic: "🏆", n: "Prodyuserlik markazi", d: "10 ta do'st taklif qilganlarga", bc: 100000, bp: 9000, fr: 10, img: "xayrullo3.jpg" },
 ];
 const CARD_BY_ID = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 const cardCost = (c, lv) => Math.round((c.bc * 1.6 ** lv) / 10) * 10;          // keyingi darajaga narx
