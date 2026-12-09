@@ -472,6 +472,68 @@ async function getMedia(env, id) {
   return await env.DB.prepare("SELECT * FROM media WHERE id=?").bind(id).first();
 }
 
+// ---- Anonim xabarlar ----
+const BOT_UN = (env) => env.BOT_USERNAME || "Xayrullo_akhmadjonov_bot";
+const anonCode = (id) => "a_" + Number(id).toString(36);
+const anonId = (code) => parseInt(code, 36);
+const anonLink = (env, id) => `https://t.me/${BOT_UN(env)}?start=${anonCode(id)}`;
+let anonReady = false;
+async function anonTables(env) {
+  if (anonReady || !env.DB) return;
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS anon_state (chat INTEGER PRIMARY KEY, mode TEXT, target INTEGER, ref INTEGER, created INTEGER)").run();
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS anon_msgs (id INTEGER PRIMARY KEY AUTOINCREMENT, from_chat INTEGER, to_chat INTEGER, created INTEGER)").run();
+  anonReady = true;
+}
+async function setAnon(env, chat, mode, target, ref = null) {
+  await anonTables(env);
+  await env.DB.prepare("INSERT OR REPLACE INTO anon_state (chat, mode, target, ref, created) VALUES (?,?,?,?,?)").bind(chat, mode, target, ref, Date.now()).run();
+}
+async function getAnon(env, chat) {
+  if (!env.DB) return null;
+  await anonTables(env);
+  const r = await env.DB.prepare("SELECT * FROM anon_state WHERE chat=?").bind(chat).first();
+  return r && Date.now() - r.created < 24 * 3600e3 ? r : null;
+}
+async function clearAnon(env, chat) { await anonTables(env); await env.DB.prepare("DELETE FROM anon_state WHERE chat=?").bind(chat).run(); }
+async function showAnonLink(env, chat) {
+  const link = anonLink(env, chat);
+  const share = "https://t.me/share/url?url=" + encodeURIComponent(link) + "&text=" + encodeURIComponent("💌 Menga anonim xabar yozing! Kimligingizni bilmayman 🤫");
+  await tg(env, "sendMessage", {
+    chat_id: chat, parse_mode: "HTML", disable_web_page_preview: true,
+    text: `💌 <b>Anonim xabarlar</b>\n\nBu sizning shaxsiy havolangiz:\n${link}\n\nUni Instagram storis, Telegram yoki do'stlaringizga ulashing. Ular sizga <b>ismsiz</b> xabar yozadi — kimligini bilmaysiz 🤫\nXabarlarga javob ham qaytara olasiz.`,
+    reply_markup: { inline_keyboard: [[{ text: "📤 Havolani ulashish", url: share }]] },
+  });
+}
+async function promptAnonWrite(env, chat, target) {
+  let name = "bu odam";
+  const c = await tg(env, "getChat", { chat_id: target });
+  if (c?.ok) name = c.result.first_name || name;
+  await tg(env, "sendMessage", {
+    chat_id: chat, parse_mode: "HTML",
+    text: `✍️ <b>${escHtml(name)}</b>ga anonim xabar yozing.\n\nMatn, rasm, video yoki ovozli xabar yuborishingiz mumkin. U kimligingizni bilmaydi 🤫`,
+    reply_markup: { inline_keyboard: [[{ text: "❌ Bekor qilish", callback_data: "x" }]] },
+  });
+}
+// Holatdagi xabarni yetkazish (anonim xabar yoki javob)
+async function deliverAnon(env, msg, st) {
+  const chat = msg.chat.id;
+  await anonTables(env);
+  const r = await env.DB.prepare("INSERT INTO anon_msgs (from_chat, to_chat, created) VALUES (?,?,?)").bind(chat, st.target, Date.now()).run();
+  const mid = r.meta?.last_row_id;
+  const head = st.mode === "reply" ? "💬 Anonim xabaringizga javob keldi:" : "💌 Sizga yangi anonim xabar keldi:";
+  const h = await tg(env, "sendMessage", { chat_id: st.target, text: head });
+  const c = h?.ok ? await tg(env, "copyMessage", {
+    chat_id: st.target, from_chat_id: chat, message_id: msg.message_id,
+    reply_markup: { inline_keyboard: [[{ text: "↩️ Javob berish", callback_data: "r:" + mid }]] },
+  }) : null;
+  await clearAnon(env, chat);
+  await tg(env, "sendMessage", {
+    chat_id: chat,
+    text: c?.ok ? "✅ Xabaringiz anonim tarzda yuborildi!" : "❌ Yuborilmadi — bu odam botni to'xtatgan bo'lishi mumkin.",
+    reply_markup: { inline_keyboard: [[{ text: "💌 O'zimning anonim havolam", callback_data: "anon" }]] },
+  });
+}
+
 // Qo'shiqni aniqlash (AudD). Kalit ixtiyoriy: Cloudflare'da AUDD_TOKEN
 async function recognizeSong(env, mediaUrl) {
   try {
@@ -504,6 +566,12 @@ async function onCallback(env, cq, origin) {
   if (data === "chk") {
     if (await isSubscribed(env, cq.from.id)) {
       await answer("✅ Rahmat!");
+      const st = await getAnon(env, chat);
+      if (st && st.mode === "write") {
+        await tg(env, "deleteMessage", { chat_id: chat, message_id: cq.message.message_id });
+        await promptAnonWrite(env, chat, st.target);
+        return;
+      }
       await tg(env, "editMessageText", {
         chat_id: chat, message_id: cq.message.message_id, parse_mode: "HTML",
         text: "✅ Rahmat! Endi botdan to'liq foydalanishingiz mumkin.\n\n📥 Menga Instagram, TikTok, YouTube yoki boshqa saytdagi video havolasini yuboring — videoni o'zim yuklab beraman.",
@@ -513,6 +581,18 @@ async function onCallback(env, cq, origin) {
     return;
   }
   if (!(await isSubscribed(env, cq.from.id))) { await answer(); await askSubscribe(env, chat); return; }
+
+  if (data === "anon") { await answer(); await showAnonLink(env, chat); return; }
+  if (data === "x") { await answer("Bekor qilindi"); await clearAnon(env, chat); await tg(env, "editMessageText", { chat_id: chat, message_id: cq.message.message_id, text: "❌ Bekor qilindi." }); return; }
+  if (data.startsWith("r:")) {
+    await anonTables(env);
+    const m = await env.DB.prepare("SELECT * FROM anon_msgs WHERE id=?").bind(Number(data.slice(2))).first();
+    if (!m || m.to_chat !== chat) { await answer("Bu xabar topilmadi", true); return; }
+    await setAnon(env, chat, "reply", m.from_chat, m.id);
+    await answer();
+    await tg(env, "sendMessage", { chat_id: chat, text: "✍️ Javobingizni yozing — u anonim tarzda yetkaziladi.", reply_markup: { inline_keyboard: [[{ text: "❌ Bekor qilish", callback_data: "x" }]] } });
+    return;
+  }
 
   const [kind, idStr] = data.split(":");
   const row = idStr ? await getMedia(env, Number(idStr)) : null;
@@ -593,9 +673,26 @@ async function onTelegram(request, env, origin) {
   }
 
   const isStart = /^\/start\b/.test(text) || /^\/help\b/.test(text);
+  const anonStart = text.match(/^\/start\s+a_([0-9a-z]+)/);
+  if (anonStart) {
+    const target = anonId(anonStart[1]);
+    if (target === chat) { await showAnonLink(env, chat); return new Response("ok"); }
+    if (target > 0) await setAnon(env, chat, "write", target);
+  } else if (isStart || /^\//.test(text)) await clearAnon(env, chat).catch(() => {});
   if (!isAdmin && !(await isSubscribed(env, msg.from?.id || chat))) {
     await askSubscribe(env, chat);
     return new Response("ok");
+  }
+
+  if (anonStart) {
+    const target = anonId(anonStart[1]);
+    if (target > 0) await promptAnonWrite(env, chat, target);
+    return new Response("ok");
+  }
+  if (/^\/anon\b/.test(text) || text === "💌 Anonim xabarlar") { await showAnonLink(env, chat); return new Response("ok"); }
+  if (!/^\//.test(text)) {
+    const st = await getAnon(env, chat);
+    if (st) { await deliverAnon(env, msg, st); return new Response("ok"); }
   }
 
   if (isStart) {
@@ -603,8 +700,9 @@ async function onTelegram(request, env, origin) {
       chat_id: chat, parse_mode: "HTML",
       text: `Salom, ${escHtml(msg.from?.first_name || "do'stim")}! 👋\n\n` +
         `📥 <b>Video yuklash</b> — menga Instagram, TikTok, YouTube, Facebook, Pinterest yoki boshqa saytdagi video havolasini yuboring, videoni o'zim yuklab beraman.\n\n🎵 <b>Musiqa</b> — video tagidagi tugmalar orqali qo'shiqni topaman va MP3 qilib yuboraman.\n\n` +
+        `💌 <b>Anonim xabarlar</b> — shaxsiy havolangizni oling, do'stlaringiz sizga ismsiz yozadi.\n\n` +
         `🎮 <b>Xayrullo Coin</b> — tanga yig'ing, kartalarni oshiring va reytingda birinchi bo'ling!`,
-      reply_markup: { inline_keyboard: [gameBtn, ...(chanBtn ? [chanBtn] : [])] },
+      reply_markup: { inline_keyboard: [[{ text: "💌 Anonim xabarlar", callback_data: "anon" }], gameBtn, ...(chanBtn ? [chanBtn] : [])] },
     });
     return new Response("ok");
   }
@@ -676,6 +774,7 @@ const escHtml = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": 
 async function ensureHook(env, origin) {
   const info = await tg(env, "getWebhookInfo", {});
   const au = info?.result?.allowed_updates || [];
+  await tg(env, "setMyCommands", { commands: [{ command: "start", description: "Boshlash" }, { command: "anon", description: "💌 Anonim xabar havolam" }, { command: "help", description: "Yordam" }] });
   if (au.includes("callback_query")) return;
   await tg(env, "setWebhook", { url: origin + "/api/tg", secret_token: await webhookSecret(env), allowed_updates: ["message", "callback_query"] });
 }
@@ -686,7 +785,7 @@ async function setupWebhook(env, origin) {
     body: JSON.stringify({ url: origin + "/api/tg", secret_token: await webhookSecret(env), allowed_updates: ["message", "callback_query"], drop_pending_updates: true }),
   });
   const d = await r.json().catch(() => ({}));
-  await tg(env, "setMyCommands", { commands: [{ command: "start", description: "Boshlash" }, { command: "help", description: "Yordam" }, { command: "id", description: "ID raqamim" }] });
+  await tg(env, "setMyCommands", { commands: [{ command: "start", description: "Boshlash" }, { command: "anon", description: "💌 Anonim xabar havolam" }, { command: "help", description: "Yordam" }, { command: "id", description: "ID raqamim" }] });
   return new Response(d.ok ? "✅ Bot ulandi! Endi botga video havolasini yuborib ko'ring." : "❌ Xato: " + (d.description || "noma'lum"),
     { headers: { "content-type": "text/plain; charset=utf-8" } });
 }
