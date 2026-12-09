@@ -472,6 +472,50 @@ async function getMedia(env, id) {
   return await env.DB.prepare("SELECT * FROM media WHERE id=?").bind(id).first();
 }
 
+// ---- Admin (kanal egasi) va statistika ----
+let adminCache = null;
+async function getAdmin(env) {
+  if (env.ADMIN_ID || ADMIN_ID) return String(env.ADMIN_ID || ADMIN_ID);
+  if (adminCache) return adminCache;
+  if (!env.CHANNEL) return "";
+  const r = await tg(env, "getChatAdministrators", { chat_id: env.CHANNEL });
+  const owner = r?.ok ? r.result.find((a) => a.status === "creator") : null;
+  adminCache = owner ? String(owner.user.id) : "";
+  return adminCache;
+}
+let botUsersReady = false;
+async function trackUser(env, from) {
+  if (!env.DB || !from?.id) return;
+  if (!botUsersReady) {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS bot_users (id INTEGER PRIMARY KEY, name TEXT, username TEXT, first INTEGER, last INTEGER)").run();
+    botUsersReady = true;
+  }
+  const now = Date.now();
+  await env.DB.prepare("INSERT INTO bot_users (id, name, username, first, last) VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, username=excluded.username, last=excluded.last")
+    .bind(from.id, `${from.first_name || ""} ${from.last_name || ""}`.trim(), from.username || null, now, now).run();
+}
+async function sendStats(env, chat) {
+  const db = env.DB;
+  const one = async (q, ...b) => { try { const r = await db.prepare(q).bind(...b).first(); return r ? Object.values(r)[0] || 0 : 0; } catch { return 0; } };
+  const dayStart = new Date(); dayStart.setUTCHours(dayStart.getUTCHours() + 5); dayStart.setUTCHours(0, 0, 0, 0);
+  const t0 = dayStart.getTime() - 5 * 3600e3; // Toshkent vaqti bilan bugun
+  const f = (n) => Number(n).toLocaleString("ru-RU");
+  const [bu, buNew, buAct, gu, guNew, vids, vidsT, anon] = await Promise.all([
+    one("SELECT COUNT(*) FROM bot_users"), one("SELECT COUNT(*) FROM bot_users WHERE first>=?", t0), one("SELECT COUNT(*) FROM bot_users WHERE last>=?", t0),
+    one("SELECT COUNT(*) FROM users"), one("SELECT COUNT(*) FROM users WHERE created>=?", t0),
+    one("SELECT COUNT(*) FROM media"), one("SELECT COUNT(*) FROM media WHERE created>=?", t0),
+    one("SELECT COUNT(*) FROM anon_msgs"),
+  ]);
+  await tg(env, "sendMessage", {
+    chat_id: chat, parse_mode: "HTML",
+    text: `📊 <b>Bot statistikasi</b>\n\n` +
+      `🤖 <b>Bot foydalanuvchilari:</b> ${f(bu)}\n   • bugun yangi: +${f(buNew)}\n   • bugun faol: ${f(buAct)}\n\n` +
+      `🎮 <b>O'yinchilar:</b> ${f(gu)}\n   • bugun yangi: +${f(guNew)}\n\n` +
+      `📥 <b>Yuklangan videolar:</b> ${f(vids)} (bugun ${f(vidsT)})\n` +
+      `💌 <b>Anonim xabarlar:</b> ${f(anon)}`,
+  });
+}
+
 // ---- Anonim xabarlar ----
 const BOT_UN = (env) => env.BOT_USERNAME || "Xayrullo_akhmadjonov_bot";
 const anonCode = (id) => "a_" + Number(id).toString(36);
@@ -559,6 +603,7 @@ async function ytSearch(q) {
 async function onCallback(env, cq, origin) {
   const chat = cq.message?.chat?.id;
   const data = cq.data || "";
+  await trackUser(env, cq.from).catch(() => {});
   const answer = (text, alert) => tg(env, "answerCallbackQuery", { callback_query_id: cq.id, text, show_alert: !!alert });
   if (!chat) { await answer(); return; }
   const gameBtn = [{ text: "🎮 Xayrullo Coin o'ynash", web_app: { url: origin } }];
@@ -654,9 +699,15 @@ async function onTelegram(request, env, origin) {
   const gameBtn = [{ text: "🎮 Xayrullo Coin o'ynash", web_app: { url: origin } }];
   const chanBtn = env.CHANNEL && /^@/.test(env.CHANNEL) ? [{ text: "📢 Kanalga obuna", url: `https://t.me/${env.CHANNEL.slice(1)}` }] : null;
 
-  const admin = String(env.ADMIN_ID || ADMIN_ID || "");
+  const admin = await getAdmin(env);
+  await trackUser(env, msg.from).catch(() => {});
   const isAdmin = admin && String(chat) === admin;
 
+  if (/^\/stat\b/.test(text)) {
+    if (isAdmin) await sendStats(env, chat);
+    else await tg(env, "sendMessage", { chat_id: chat, text: "Bu buyruq faqat bot egasi uchun 🙂" });
+    return new Response("ok");
+  }
   if (/^\/id\b/.test(text)) {
     await tg(env, "sendMessage", { chat_id: chat, text: `Sizning ID raqamingiz: ${chat}` });
     return new Response("ok");
