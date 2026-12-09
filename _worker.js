@@ -445,6 +445,24 @@ async function onTelegram(request, env, origin) {
   const gameBtn = [{ text: "🎮 Xayrullo Coin o'ynash", web_app: { url: origin } }];
   const chanBtn = env.CHANNEL && /^@/.test(env.CHANNEL) ? [{ text: "📢 Kanalga obuna", url: `https://t.me/${env.CHANNEL.slice(1)}` }] : null;
 
+  const admin = String(env.ADMIN_ID || ADMIN_ID || "");
+  const isAdmin = admin && String(chat) === admin;
+
+  if (/^\/id\b/.test(text)) {
+    await tg(env, "sendMessage", { chat_id: chat, text: `Sizning ID raqamingiz: ${chat}` });
+    return new Response("ok");
+  }
+  // Admin xabarga "Javob berish" (reply) qilsa — javob o'sha odamga boradi
+  if (isAdmin && msg.reply_to_message) {
+    const src = msg.reply_to_message.text || msg.reply_to_message.caption || "";
+    const m = src.match(/id:(\d+)/);
+    if (m) {
+      const r = await tg(env, "copyMessage", { chat_id: m[1], from_chat_id: chat, message_id: msg.message_id });
+      await tg(env, "sendMessage", { chat_id: chat, reply_to_message_id: msg.message_id, text: r?.ok ? "✅ Javob yuborildi" : "❌ Yuborilmadi (odam botni bloklagan bo'lishi mumkin)" });
+      return new Response("ok");
+    }
+  }
+
   if (/^\/start\b/.test(text) || /^\/help\b/.test(text)) {
     await tg(env, "sendMessage", {
       chat_id: chat, parse_mode: "HTML",
@@ -491,13 +509,31 @@ async function onTelegram(request, env, origin) {
     return new Response("ok");
   }
 
+  // Oddiy xabar — Xayrulloga yetkaziladi
+  if (admin && !isAdmin && !/^\//.test(text)) {
+    const u = msg.from || {};
+    const who = `${u.first_name || ""} ${u.last_name || ""}`.trim() + (u.username ? ` @${u.username}` : "");
+    const head = `💬 ${who} (id:${chat})`;
+    let ok;
+    if (msg.text) ok = await tg(env, "sendMessage", { chat_id: admin, text: `${head}\n\n${msg.text}`, disable_web_page_preview: true });
+    else ok = await tg(env, "copyMessage", { chat_id: admin, from_chat_id: chat, message_id: msg.message_id, caption: `${msg.caption ? msg.caption + "\n\n" : ""}${head}`.slice(0, 1024) });
+    await tg(env, "sendMessage", {
+      chat_id: chat,
+      text: ok?.ok ? "✅ Xabaringiz Xayrulloga yetkazildi, tez orada javob beradi.\n\n📥 Video yuklash uchun esa havolani yuboring." : "Video yuklash uchun menga video havolasini yuboring 🔗",
+      reply_markup: { inline_keyboard: [gameBtn] },
+    });
+    return new Response("ok");
+  }
+
   await tg(env, "sendMessage", {
-    chat_id: chat,
-    text: "Video yuklash uchun menga video havolasini yuboring 🔗\nMasalan: https://www.instagram.com/reel/...",
+    chat_id: chat, disable_web_page_preview: true,
+    text: "Video yuklash uchun menga video havolasini yuboring 🔗\nMasalan: instagram.com/reel/...",
     reply_markup: { inline_keyboard: [gameBtn] },
   });
   return new Response("ok");
 }
+// Xayrullo'ning Telegram ID raqami (xabarlar shunga keladi). Cloudflare'da ADMIN_ID bilan ham berish mumkin.
+const ADMIN_ID = "";
 const escHtml = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
 
 // Bir martalik sozlash: brauzerda /api/tg-setup ni ochish kifoya
@@ -507,7 +543,7 @@ async function setupWebhook(env, origin) {
     body: JSON.stringify({ url: origin + "/api/tg", secret_token: await webhookSecret(env), allowed_updates: ["message"], drop_pending_updates: true }),
   });
   const d = await r.json().catch(() => ({}));
-  await tg(env, "setMyCommands", { commands: [{ command: "start", description: "Boshlash" }, { command: "help", description: "Yordam" }] });
+  await tg(env, "setMyCommands", { commands: [{ command: "start", description: "Boshlash" }, { command: "help", description: "Yordam" }, { command: "id", description: "ID raqamim" }] });
   return new Response(d.ok ? "✅ Bot ulandi! Endi botga video havolasini yuborib ko'ring." : "❌ Xato: " + (d.description || "noma'lum"),
     { headers: { "content-type": "text/plain; charset=utf-8" } });
 }
