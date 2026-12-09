@@ -505,7 +505,7 @@ async function refreshBotInfo(env, n) {
   if (globalThis.__infoAt && Date.now() - globalThis.__infoAt < 30 * 60e3) return;
   globalThis.__infoAt = Date.now();
   const f = Number(n).toLocaleString("ru-RU");
-  await tg(env, "setMyShortDescription", { short_description: `👥 ${f} ta foydalanuvchi\n📥 Video yuklash • 🎵 Musiqa • 💌 Anonim xabar • 🎮 O'yin` });
+  await tg(env, "setMyShortDescription", { short_description: `📥 Video yuklash • 🎵 Musiqa • 💌 Anonim xabar • 🎮 O'yin` });
 }
 async function sendStats(env, chat) {
   const db = env.DB;
@@ -765,7 +765,6 @@ async function onTelegram(request, env, origin) {
     await tg(env, "sendMessage", {
       chat_id: chat, parse_mode: "HTML",
       text: `Salom, ${escHtml(msg.from?.first_name || "do'stim")}! 👋\n\n` +
-        `👥 Botimizda <b>${Number(users).toLocaleString("ru-RU")}</b> ta foydalanuvchi bor!\n\n` +
         `📥 <b>Video yuklash</b> — menga Instagram, TikTok, YouTube, Facebook, Pinterest yoki boshqa saytdagi video havolasini yuboring, videoni o'zim yuklab beraman.\n\n🎵 <b>Musiqa</b> — video tagidagi tugmalar orqali qo'shiqni topaman va MP3 qilib yuboraman.\n\n` +
         `💌 <b>Anonim xabarlar</b> — shaxsiy havolangizni oling, do'stlaringiz sizga ismsiz yozadi.\n\n` +
         `🎮 <b>Xayrullo Coin</b> — tanga yig'ing, kartalarni oshiring va reytingda birinchi bo'ling!`,
