@@ -473,10 +473,9 @@ async function onTelegram(request, env, origin) {
     rows.push([{ text: "📥 Cobalt orqali yuklash", url: "https://cobalt.tools/#" + encodeURIComponent(link.url) }], gameBtn);
     await tg(env, "sendMessage", {
       chat_id: chat, reply_to_message_id: msg.message_id,
-      text: media ? "Video Telegram uchun juda katta ekan 😅 Pastdagi tugma orqali yuklab oling:" : "Bu videoni olib bo'lmadi 😔 Yopiq akkaunt yoki noto'g'ri havola bo'lishi mumkin. Pastdagi tugma orqali urinib ko'ring:",
+      text: media ? "Video Telegram uchun juda katta ekan 😅 Pastdagi tugma orqali yuklab oling:" : "Bu videoni olib bo'lmadi 😔 Bu rasmli post, yopiq akkaunt yoki noto'g'ri havola bo'lishi mumkin. Pastdagi tugma orqali urinib ko'ring:",
       reply_markup: { inline_keyboard: rows },
     });
-    if (!media && diag.info) await tg(env, "sendMessage", { chat_id: chat, text: "🛠 Texnik ma'lumot (admin uchun):\n" + diag.info.replace(new RegExp(env.RAPIDAPI_KEY, "g"), "***") });
     return new Response("ok");
   }
   if (link) {
