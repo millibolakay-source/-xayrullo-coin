@@ -494,6 +494,19 @@ async function trackUser(env, from) {
   await env.DB.prepare("INSERT INTO bot_users (id, name, username, first, last) VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET name=excluded.name, username=excluded.username, last=excluded.last")
     .bind(from.id, `${from.first_name || ""} ${from.last_name || ""}`.trim(), from.username || null, now, now).run();
 }
+async function userCount(env) {
+  try {
+    const r = await env.DB.prepare("SELECT COUNT(*) AS n FROM (SELECT id FROM users UNION SELECT id FROM bot_users)").first();
+    return r?.n || 0;
+  } catch { try { return (await env.DB.prepare("SELECT COUNT(*) AS n FROM users").first())?.n || 0; } catch { return 0; } }
+}
+// Bot profilidagi qisqa tavsifni yangilab turish (30 daqiqada bir marta)
+async function refreshBotInfo(env, n) {
+  if (globalThis.__infoAt && Date.now() - globalThis.__infoAt < 30 * 60e3) return;
+  globalThis.__infoAt = Date.now();
+  const f = Number(n).toLocaleString("ru-RU");
+  await tg(env, "setMyShortDescription", { short_description: `👥 ${f} ta foydalanuvchi\n📥 Video yuklash • 🎵 Musiqa • 💌 Anonim xabar • 🎮 O'yin` });
+}
 async function sendStats(env, chat) {
   const db = env.DB;
   const one = async (q, ...b) => { try { const r = await db.prepare(q).bind(...b).first(); return r ? Object.values(r)[0] || 0 : 0; } catch { return 0; } };
@@ -747,9 +760,12 @@ async function onTelegram(request, env, origin) {
   }
 
   if (isStart) {
+    const users = await userCount(env);
+    await refreshBotInfo(env, users).catch(() => {});
     await tg(env, "sendMessage", {
       chat_id: chat, parse_mode: "HTML",
       text: `Salom, ${escHtml(msg.from?.first_name || "do'stim")}! 👋\n\n` +
+        `👥 Botimizda <b>${Number(users).toLocaleString("ru-RU")}</b> ta foydalanuvchi bor!\n\n` +
         `📥 <b>Video yuklash</b> — menga Instagram, TikTok, YouTube, Facebook, Pinterest yoki boshqa saytdagi video havolasini yuboring, videoni o'zim yuklab beraman.\n\n🎵 <b>Musiqa</b> — video tagidagi tugmalar orqali qo'shiqni topaman va MP3 qilib yuboraman.\n\n` +
         `💌 <b>Anonim xabarlar</b> — shaxsiy havolangizni oling, do'stlaringiz sizga ismsiz yozadi.\n\n` +
         `🎮 <b>Xayrullo Coin</b> — tanga yig'ing, kartalarni oshiring va reytingda birinchi bo'ling!`,
