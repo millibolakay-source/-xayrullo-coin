@@ -59,6 +59,15 @@ function comboFor(d) {
   }
   return out;
 }
+// Eski foydalanuvchilar uchun: sotib olingan kuchaytirish va kartalardan sarflanganini hisoblash
+function calcSpent(u) {
+  let s = 0;
+  for (let l = 1; l < (u.tap_lv || 1); l++) s += tapCost(l);
+  for (let l = 1; l < (u.en_lv || 1); l++) s += enCost(l);
+  const own = parseCards(u);
+  for (const id in own) { const c = CARD_BY_ID[id]; if (c) for (let l = 0; l < own[id]; l++) s += cardCost(c, l); }
+  return s;
+}
 function parseCards(u) { try { const o = JSON.parse(u.cards || "{}"); return o && typeof o === "object" ? o : {}; } catch { return {}; } }
 function totalPph(cards) { let s = 0; for (const [id, lv] of Object.entries(cards)) if (CARD_BY_ID[id]) s += cardPph(CARD_BY_ID[id], lv); return s; }
 
@@ -103,6 +112,7 @@ async function ensureSchema(db) {
     ["streak_day", "TEXT"],
     ["combo_day", "TEXT"],
     ["combo_got", "TEXT NOT NULL DEFAULT ''"],
+    ["spent", "INTEGER"], // jami sarflangan tanga (liga tushmasligi uchun)
   ].filter(([n]) => !cols.has(n));
   for (const [n, def] of add) {
     try { await db.prepare(`ALTER TABLE users ADD COLUMN ${n} ${def}`).run(); } catch { /* allaqachon bor */ }
@@ -196,7 +206,7 @@ function publicState(u) {
     energy: Math.floor(u.energy), max_energy: maxEnergy(u), refills: u.refills,
     bonus_today: u.bonus_day === day(), invited: u.invited, sub: !!u.sub, channel_bonus: CHANNEL_BONUS,
     tap_cost: tapCost(u.tap_lv), en_cost: enCost(u.en_lv),
-    pph: u.pph || 0, cards: cardsState(u), daily: dailyState(u), combo: comboState(u),
+    pph: u.pph || 0, spent: u.spent ?? calcSpent(u), cards: cardsState(u), daily: dailyState(u), combo: comboState(u),
     server_time: Date.now(),
   };
 }
@@ -204,9 +214,9 @@ function publicState(u) {
 async function save(db, u) {
   await db.prepare(
     `UPDATE users SET bal=?, tap_lv=?, en_lv=?, energy=?, t=?, refills=?, refill_day=?, bonus_day=?,
-       cards=?, pph=?, pt=?, streak=?, streak_day=?, combo_day=?, combo_got=? WHERE id=?`
+       cards=?, pph=?, pt=?, streak=?, streak_day=?, combo_day=?, combo_got=?, spent=? WHERE id=?`
   ).bind(u.bal, u.tap_lv, u.en_lv, u.energy, u.t, u.refills, u.refill_day, u.bonus_day,
-    u.cards || "{}", u.pph || 0, u.pt || 0, u.streak || 0, u.streak_day || null, u.combo_day || null, u.combo_got || "", u.id).run();
+    u.cards || "{}", u.pph || 0, u.pt || 0, u.streak || 0, u.streak_day || null, u.combo_day || null, u.combo_got || "", u.spent ?? calcSpent(u), u.id).run();
 }
 
 async function login(db, tg) {
@@ -282,6 +292,7 @@ async function onRequest({ request, env, params }) {
 
   const u = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(tg.user.id).first();
   if (!u) return json(await login(db, tg));
+  if (u.spent == null) u.spent = calcSpent(u);
   const prevT = u.t;
   const now = tick(u);
 
@@ -306,8 +317,8 @@ async function onRequest({ request, env, params }) {
     const k = body.k;
     let msg = null;
     if (k === "refill" && u.refills > 0) { u.refills -= 1; u.energy = maxEnergy(u); msg = "Energiya to'ldi ⚡"; }
-    else if (k === "tap" && u.bal >= tapCost(u.tap_lv)) { u.bal -= tapCost(u.tap_lv); u.tap_lv += 1; msg = `Endi har bosish +${u.tap_lv} 💪`; }
-    else if (k === "en" && u.bal >= enCost(u.en_lv)) { u.bal -= enCost(u.en_lv); u.en_lv += 1; msg = "Energiya limiti oshdi 🔋"; }
+    else if (k === "tap" && u.bal >= tapCost(u.tap_lv)) { u.spent += tapCost(u.tap_lv); u.bal -= tapCost(u.tap_lv); u.tap_lv += 1; msg = `Endi har bosish +${u.tap_lv} 💪`; }
+    else if (k === "en" && u.bal >= enCost(u.en_lv)) { u.spent += enCost(u.en_lv); u.bal -= enCost(u.en_lv); u.en_lv += 1; msg = "Energiya limiti oshdi 🔋"; }
     u.t = now;
     await save(db, u);
     return json({ me: publicState(u), msg });
@@ -323,6 +334,7 @@ async function onRequest({ request, env, params }) {
     else if (c.req && (own[c.req[0]] || 0) < c.req[1]) msg = `Avval: ${CARD_BY_ID[c.req[0]].n} ${c.req[1]}-daraja`;
     else if (u.bal < cardCost(c, lv)) msg = "Tanga yetmayapti 🪙";
     else {
+      u.spent += cardCost(c, lv);
       u.bal -= cardCost(c, lv);
       own[c.id] = lv + 1;
       u.cards = JSON.stringify(own);

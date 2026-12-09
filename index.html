@@ -543,12 +543,13 @@ function gdraw(){
  if(!ME){$("banBal").textContent="Tanga yig'ish o'yini";return}
  const bal=localBal();
  $("gBal").textContent=fmt(bal);$("banBal").textContent=fmt(bal)+" tanga yig'ildi";
- let i=LEAGUES.length-1;while(bal<LEAGUES[i][0])i--;
+ const tot=bal+(ME.spent||0); // liga jami ishlab topilganga qarab — tanga sarflasa ham tushmaydi
+ let i=LEAGUES.length-1;while(tot<LEAGUES[i][0])i--;
  $("lgName").textContent=LEAGUES[i][1]+" "+(i+1)+"/10 · "+LEAGUES[i][2];
  const nx=LEAGUES[i+1];
- $("lgBar").style.width=nx?Math.min(100,(bal-LEAGUES[i][0])/(nx[0]-LEAGUES[i][0])*100)+"%":"100%";
- $("lgNext").textContent=nx?(i+2)+"-daraja ("+nx[2]+"): "+fmt(nx[0]-bal)+" qoldi":"Eng yuqori daraja! 👑";
- $("sTap").textContent="+"+perTap();$("sNext").textContent=nx?short(nx[0]-bal):"👑";$("sPph").textContent="+"+short(ME.pph||0);
+ $("lgBar").style.width=nx?Math.min(100,(tot-LEAGUES[i][0])/(nx[0]-LEAGUES[i][0])*100)+"%":"100%";
+ $("lgNext").textContent=nx?(i+2)+"-daraja ("+nx[2]+"): "+fmt(nx[0]-tot)+" qoldi":"Eng yuqori daraja! 👑";
+ $("sTap").textContent="+"+perTap();$("sNext").textContent=nx?short(nx[0]-tot):"👑";$("sPph").textContent="+"+short(ME.pph||0);
  for(const c of document.querySelectorAll(".card[data-cost]"))c.classList.toggle("poor",bal<+c.dataset.cost);
  const en=Math.max(0,localEn());$("enBar").style.width=(en/ME.max_energy*100)+"%";$("enTxt").textContent=Math.floor(en)+" / "+ME.max_energy;
  $("tap").classList.toggle("tired",en<perTap());
