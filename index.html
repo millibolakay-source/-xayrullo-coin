@@ -232,20 +232,30 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .bst .pr .mc{width:18px;height:18px}
 .bst[disabled]{opacity:.5}
 .gnote{font-size:12px;color:var(--soft);text-align:center;margin:14px 0 0}
+.stats3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 0}
+.st{padding:8px 6px;border-radius:16px;text-align:center}
+.st small{display:block;font-size:11px;font-weight:800;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st b{display:block;font-size:15px;font-weight:900;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.st:nth-child(1) b{color:#ffd36e}.st:nth-child(3) b{color:#7fe0a8}
 </style>
 <div class="wrap">
   <div class="gtop">
-    <span class="lg glass" id="lgName">🥉 Bronza liga</span>
+    <span class="lg glass" id="lgName">🥉 1/10 · Bronza</span>
     <div class="bal"><svg class="mc" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="cf3" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#d6e6ff"/><stop offset=".45" stop-color="#3d86ff"/><stop offset="1" stop-color="#0d2f9a"/></radialGradient><linearGradient id="ce3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".5" stop-color="#f3b733"/><stop offset="1" stop-color="#b9780e"/></linearGradient></defs><circle cx="100" cy="104" r="92" fill="#071c5c"/><circle cx="100" cy="98" r="92" fill="url(#ce3)"/><circle cx="100" cy="98" r="78" fill="url(#cf3)"/><circle cx="100" cy="98" r="70" fill="none" stroke="#d6e6ff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 7"/><path d="M100 140s-38-22-38-48a20 20 0 0 1 38-8 20 20 0 0 1 38 8c0 26-38 48-38 48z" fill="#fff" fill-opacity=".18"/><text x="100" y="124" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="78" fill="#fff" style="paint-order:stroke" stroke="#0b2a8a" stroke-width="6">X</text><ellipse cx="70" cy="56" rx="26" ry="12" fill="#fff" opacity=".35" transform="rotate(-30 70 56)"/></svg><b id="gBal">0</b></div>
     <div class="lgbar"><i id="lgBar" style="width:0"></i></div>
-    <div class="lgt" id="lgNext">Kumush ligaga: 1 000</div>
+    <div class="lgt" id="lgNext">2-daraja (Kumush): 5 000 qoldi</div>
+    <div class="stats3">
+      <div class="st glass"><small>Bosish uchun</small><b id="sTap">+1</b></div>
+      <div class="st glass"><small>Darajagacha</small><b id="sNext">5 000</b></div>
+      <div class="st glass"><small>Soatlik daromad</small><b id="sPph">+0</b></div>
+    </div>
   </div>
   <div class="stage"><button class="tap" id="tap" aria-label="Tangani bosing"><svg class="coin" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="cf" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#d6e6ff"/><stop offset=".45" stop-color="#3d86ff"/><stop offset="1" stop-color="#0d2f9a"/></radialGradient><linearGradient id="ce" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".5" stop-color="#f3b733"/><stop offset="1" stop-color="#b9780e"/></linearGradient></defs><circle cx="100" cy="104" r="92" fill="#071c5c"/><circle cx="100" cy="98" r="92" fill="url(#ce)"/><circle cx="100" cy="98" r="78" fill="url(#cf)"/><circle cx="100" cy="98" r="70" fill="none" stroke="#d6e6ff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 7"/><path d="M100 140s-38-22-38-48a20 20 0 0 1 38-8 20 20 0 0 1 38 8c0 26-38 48-38 48z" fill="#fff" fill-opacity=".18"/><text x="100" y="124" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="78" fill="#fff" style="paint-order:stroke" stroke="#0b2a8a" stroke-width="6">X</text><ellipse cx="70" cy="56" rx="26" ry="12" fill="#fff" opacity=".35" transform="rotate(-30 70 56)"/></svg></button></div>
   <div class="en"><span>⚡</span><div class="eb"><i id="enBar"></i></div><span id="enTxt">500 / 500</span></div>
   <p class="gmsg" id="gMsg" aria-live="polite"></p>
 <style>
-.gtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:16px 0 12px;padding:5px;border-radius:22px}
-.gt{min-height:44px;border-radius:17px;font-weight:900;font-size:14px;color:#c3cde6}
+.gtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:16px 0 12px;padding:5px;border-radius:22px}
+.gt{min-height:44px;border-radius:17px;font-weight:900;font-size:13px;color:#c3cde6;padding:0 2px;line-height:1.1}
 .gt[aria-selected=true]{background:linear-gradient(180deg,#4b95ff,#1846c9);color:#fff;box-shadow:0 0 14px rgba(47,125,255,.5)}
 .gpane[hidden]{display:none}
 .lbme{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:22px;margin-bottom:10px;background:linear-gradient(135deg,rgba(24,70,201,.6),rgba(75,149,255,.35))}
@@ -281,11 +291,77 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 </style>
   <div class="gwarn glass" id="gWarn" hidden>O'yin Telegram'da @Xayrullo_akhmadjonov_bot ichida ochilganda ishlaydi.</div>
   <div class="gtabs glass" role="tablist">
-    <button class="gt" role="tab" data-t="boost" aria-selected="true">Kuchaytirish</button>
+    <button class="gt" role="tab" data-t="mine" aria-selected="true">Kartalar</button>
+    <button class="gt" role="tab" data-t="boost" aria-selected="false">Kuchay&shy;tirish</button>
     <button class="gt" role="tab" data-t="top" aria-selected="false">Reyting</button>
     <button class="gt" role="tab" data-t="fr" aria-selected="false">Do'stlar</button>
   </div>
-  <div class="gpane" id="p-boost">
+  <div class="gpane" id="p-mine">
+<style>
+.dchips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.dchip{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:20px;text-align:left;width:100%}
+.dchip .ce{font-size:28px;flex:none}
+.dchip b{display:block;font-size:14px;font-weight:900}
+.dchip small{display:block;font-size:12px;font-weight:800;color:var(--soft)}
+.dchip.ready{outline:2px solid #ffd36e;box-shadow:0 0 16px rgba(255,211,110,.35)}
+.dchip.ready small{color:#ffd36e}
+.combo{padding:12px;border-radius:22px;margin-bottom:12px}
+.combo .ch{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.combo .ch b{font-size:15px;font-weight:900}.combo .ch span{font-size:13px;font-weight:900;color:#ffd36e}
+.slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.slot{aspect-ratio:1;border-radius:18px;display:grid;place-items:center;text-align:center;background:rgba(10,25,80,.55);border:1.5px dashed rgba(140,170,255,.35);padding:4px}
+.slot i{font-style:normal;font-size:30px;font-weight:900;color:#8ea5e6}
+.slot.got{border-style:solid;border-color:#4b95ff;background:linear-gradient(180deg,rgba(75,149,255,.35),rgba(24,70,201,.35))}
+.slot.got i{font-size:30px}.slot small{display:block;font-size:11px;font-weight:800;line-height:1.15}
+.mcats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.mcat{min-height:38px;border-radius:14px;font-weight:900;font-size:13px;color:#c3cde6;border:1px solid var(--line)}
+.mcat[aria-pressed=true]{background:rgba(75,149,255,.3);color:#fff;border-color:#4b95ff}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;border-radius:20px;text-align:left;width:100%;min-height:150px}
+.card .ic{font-size:34px;line-height:1}
+.card b{font-size:14px;font-weight:900;line-height:1.2}
+.card .pp{font-size:12px;font-weight:800;color:var(--soft)}
+.card .pp em{font-style:normal;color:#7fe0a8}
+.card .ft{margin-top:auto;display:flex;justify-content:space-between;align-items:center;width:100%;padding-top:8px;border-top:1px solid var(--line);font-size:12px;font-weight:900}
+.card .ft .co{display:flex;align-items:center;gap:3px}
+.card.poor .ft .co{color:#8b97b8}
+.card.locked{opacity:.55}
+.card .lk{font-size:11px;font-weight:800;color:#ffd36e}
+.card.cmb::after{content:"";position:absolute;inset:0;border-radius:20px;outline:2px solid #ffd36e;pointer-events:none}
+.sheet{position:fixed;inset:0;z-index:40;background:rgba(0,4,20,.65);display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sbox{width:100%;max-width:520px;border-radius:30px 30px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));text-align:center;position:relative}
+.sbox .x{position:absolute;right:14px;top:14px;width:36px;height:36px;border-radius:18px;background:rgba(255,255,255,.1);font-size:18px}
+.sbox .big{font-size:64px;line-height:1.1}
+.sbox h3{margin:6px 0 4px;font-size:22px;font-weight:900}
+.sbox p{margin:0 0 10px;color:var(--soft);font-weight:700;font-size:14px}
+.sbox .gain{font-size:16px;font-weight:900;color:#7fe0a8;margin:6px 0}
+.sbox .cost{display:flex;align-items:center;justify-content:center;gap:6px;font-size:26px;font-weight:900;margin:6px 0 14px}
+.sbox .go{width:100%;min-height:54px;border-radius:27px;font-weight:900;font-size:17px;background:linear-gradient(180deg,#4b95ff,#1846c9);box-shadow:0 0 18px rgba(47,125,255,.5)}
+.sbox .go[disabled]{opacity:.45;box-shadow:none}
+.days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0 14px}
+.dy{border-radius:14px;padding:8px 2px;background:rgba(10,25,80,.55);border:1px solid var(--line);font-size:11px;font-weight:800}
+.dy b{display:block;font-size:12px;font-weight:900;margin-top:2px;white-space:nowrap}
+.dy.ok{background:linear-gradient(180deg,#2ea86a,#17734a);border-color:#2ea86a}
+.dy.now{outline:2px solid #ffd36e}
+</style>
+    <div class="dchips">
+      <button class="dchip glass" id="chDaily"><span class="ce">🎁</span><span><b>Kunlik sovg'a</b><small id="chDailyT">—</small></span></button>
+      <button class="dchip glass" id="chCombo"><span class="ce">🃏</span><span><b>Daily combo</b><small id="chComboT">0 / 3</small></span></button>
+    </div>
+    <div class="combo glass" id="comboBox">
+      <div class="ch"><b>Bugungi combo</b><span id="comboRw">+20 000 🪙</span></div>
+      <div class="slots" id="slots"></div>
+      <p class="lbinfo" style="margin-top:8px">Bugungi 3 ta yashirin kartani toping va oshiring. Javob ba'zan kanalda chiqadi 😉</p>
+    </div>
+    <div class="mcats" role="group">
+      <button class="mcat" data-mc="ijod" aria-pressed="true">Ijod</button>
+      <button class="mcat" data-mc="biznes" aria-pressed="false">Biznes</button>
+      <button class="mcat" data-mc="hayot" aria-pressed="false">Hayot</button>
+    </div>
+    <div class="cards" id="cards"><p class="lbinfo">Telegram'da oching</p></div>
+  </div>
+  <div class="gpane" id="p-boost" hidden>
 <style>
 .chn{display:flex;align-items:center;gap:12px;padding:14px;border-radius:22px;margin-bottom:10px;background:linear-gradient(135deg,rgba(24,70,201,.55),rgba(42,171,238,.35))}
 .chn .ci{width:52px;height:52px;border-radius:16px;flex:none;background:#2aabee;display:grid;place-items:center}
@@ -317,6 +393,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   </div>
 </div>
 </section>
+<div class="sheet" id="sheet" hidden><div class="sbox glass" id="sbox"></div></div>
+<div class="welcome" id="offl" hidden><div class="wbox glass"><div style="font-size:64px">⏳</div><h3>Siz yo'qligingizda</h3><p id="offlT"></p><button id="offlOk">Rahmat 💙</button></div></div>
 <div class="welcome" id="welcome" hidden><div class="wbox glass"><img id="wImg" alt=""><h3>Xush kelibsiz! 💙</h3><p id="wTxt"></p><button id="wOk">Boshlash</button></div></div>
 
 <!-- POST DETAIL -->
@@ -435,18 +513,18 @@ const TG=window.Telegram&&Telegram.WebApp; const INIT=TG&&TG.initData||"";
 const BOT="Xayrullo_akhmadjonov_bot";
 const CH_URL="https://t.me/xayrullo_Akhmadjonov";
 if(TG){try{TG.ready();TG.expand();TG.setHeaderColor("#03060f");TG.setBackgroundColor("#03060f")}catch(e){}}
-const LEAGUES=[[0,"🥉 Bronza liga"],[1000,"🥈 Kumush liga"],[10000,"🥇 Oltin liga"],[50000,"💎 Brilliant liga"],[200000,"🏆 Afsona liga"]];
+const LEAGUES=[[0,"🥉","Bronza"],[5000,"🥈","Kumush"],[25000,"🥇","Oltin"],[100000,"💠","Platina"],[250000,"💎","Olmos"],[500000,"🎖️","Usta"],[1000000,"🏅","Grand usta"],[2500000,"🦸","Qahramon"],[5000000,"🌟","Afsona"],[10000000,"👑","Imperator"]];
 const fmt=n=>Math.floor(n).toLocaleString("ru-RU").replace(/ /g," ");
 const api=(p,b={},keep)=>fetch("/api/"+p,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({initData:INIT,...b}),keepalive:!!keep}).then(r=>r.json());
 let ME=null, recvAt=0, pending=0, inflight=false, BON={inviter:2500,newbie:1000};
 const perTap=()=>ME?ME.tap_lv:1;
 const localEn=()=>ME?Math.min(ME.max_energy,ME.energy+(Date.now()-recvAt)/1000*2)-pending*perTap():0;
-const localBal=()=>ME?ME.bal+pending*perTap():0;
-function setMe(m){ME=m;recvAt=Date.now()}
+const passive=()=>ME&&ME.pph?ME.pph*(Date.now()-recvAt)/3600e3:0;
+const localBal=()=>ME?ME.bal+pending*perTap()+passive():0;
+function setMe(m){ME=m;recvAt=Date.now();try{mineDraw()}catch(e){}}
 let mt;function msg(t){$("gMsg").textContent=t;clearTimeout(mt);mt=setTimeout(()=>$("gMsg").textContent="",2400)}
 function haptic(){try{TG&&TG.HapticFeedback.impactOccurred("light")}catch(e){}}
 const BOOSTS=[
- {k:"bonus",ic:"🎁",n:"Kunlik bonus",d:()=>ME.bonus_today?"Ertaga yana keling":"Har kuni +500 tanga",cost:()=>0,ok:()=>!ME.bonus_today},
  {k:"refill",ic:"⚡",n:"To'liq energiya",d:()=>"Bugun qoldi: "+ME.refills+" / 3",cost:()=>0,ok:()=>ME.refills>0&&localEn()<ME.max_energy-1},
  {k:"tap",ic:"👆",n:"Multitap",d:()=>"Har bosish: +"+ME.tap_lv+" → +"+(ME.tap_lv+1),cost:()=>ME.tap_cost,ok:()=>localBal()>=ME.tap_cost},
  {k:"en",ic:"🔋",n:"Energiya limiti",d:()=>ME.max_energy+" → "+(ME.max_energy+250),cost:()=>ME.en_cost,ok:()=>localBal()>=ME.en_cost}
@@ -458,14 +536,65 @@ function gdraw(){
  const bal=localBal();
  $("gBal").textContent=fmt(bal);$("banBal").textContent=fmt(bal)+" tanga yig'ildi";
  let i=LEAGUES.length-1;while(bal<LEAGUES[i][0])i--;
- $("lgName").textContent=LEAGUES[i][1];
+ $("lgName").textContent=LEAGUES[i][1]+" "+(i+1)+"/10 · "+LEAGUES[i][2];
  const nx=LEAGUES[i+1];
  $("lgBar").style.width=nx?Math.min(100,(bal-LEAGUES[i][0])/(nx[0]-LEAGUES[i][0])*100)+"%":"100%";
- $("lgNext").textContent=nx?nx[1].replace(/^\S+ /,"")+"ga: "+fmt(nx[0]-bal)+" qoldi":"Eng yuqori liga!";
+ $("lgNext").textContent=nx?(i+2)+"-daraja ("+nx[2]+"): "+fmt(nx[0]-bal)+" qoldi":"Eng yuqori daraja! 👑";
+ $("sTap").textContent="+"+perTap();$("sNext").textContent=nx?short(nx[0]-bal):"👑";$("sPph").textContent="+"+short(ME.pph||0);
+ for(const c of document.querySelectorAll(".card[data-cost]"))c.classList.toggle("poor",bal<+c.dataset.cost);
  const en=Math.max(0,localEn());$("enBar").style.width=(en/ME.max_energy*100)+"%";$("enTxt").textContent=Math.floor(en)+" / "+ME.max_energy;
  $("tap").classList.toggle("tired",en<perTap());
  if(!$("p-boost").hidden)$("boosts").innerHTML=BOOSTS.map(b=>{const c=b.cost();return `<button class="bst glass" data-b="${b.k}" ${b.ok()?"":"disabled"}><span class="bi">${b.ic}</span><span><b>${b.n}</b><small>${esc(b.d())}</small></span><span class="pr">${c?fmt(c)+" 🪙":"Bepul"}</span></button>`}).join("");
 }
+const short=n=>{n=Math.floor(n);return n>=1e6?(n/1e6).toFixed(n>=1e7?0:1).replace(".0","")+"M":n>=1e4?Math.floor(n/1e3)+"K":fmt(n)};
+let CAT="ijod";
+function mineDraw(){
+ if(!ME||!ME.cards)return;
+ const d=ME.daily||{},cb=ME.combo||{got:[]};
+ $("chDaily").classList.toggle("ready",!d.claimed);
+ $("chDailyT").textContent=d.claimed?(d.streak+"-kun ✅ ertaga keling"):("Bugun: +"+fmt(d.today||0));
+ $("chCombo").classList.toggle("ready",!cb.done);
+ $("chComboT").textContent=cb.done?"Topildi ✅":cb.got.length+" / 3 · +"+short(cb.reward||0);
+ $("comboRw").textContent=cb.done?"Olindi ✅":"+"+fmt(cb.reward||0)+" 🪙";
+ let sl="";for(let k=0;k<3;k++){const g=cb.got[k];sl+=g?`<div class="slot got"><span><i>${g.ic}</i><small>${esc(g.n)}</small></span></div>`:`<div class="slot"><i>?</i></div>`}
+ $("slots").innerHTML=sl;
+ const gotIds=new Set(cb.got.map(g=>g.id));const bal=localBal();
+ $("cards").innerHTML=ME.cards.filter(c=>c.cat===CAT).map(c=>`<button class="card glass ${c.lock?"locked":""} ${bal<c.cost&&!c.max?"poor":""} ${gotIds.has(c.id)?"cmb":""}" data-c="${c.id}" ${c.max?"":`data-cost="${c.cost}"`}>
+  <span class="ic">${c.ic}</span><b>${esc(c.n)}</b>
+  <span class="pp">Soatiga <em>+${short(c.lv?c.pph:c.gain)}</em></span>
+  ${c.lock?`<span class="lk">🔒 ${esc(c.lock)}</span>`:""}
+  <span class="ft"><span>${c.lv}-dar.</span><span class="co">${c.max?"MAX":fmt(c.cost)+" 🪙"}</span></span></button>`).join("");
+}
+function sheet(html){$("sbox").innerHTML='<button class="x" data-x aria-label="Yopish">✕</button>'+html;$("sheet").hidden=false}
+$("sheet").addEventListener("click",e=>{if(e.target===$("sheet")||e.target.closest("[data-x]"))$("sheet").hidden=true});
+function openCard(id){
+ const c=ME.cards.find(x=>x.id===id);if(!c)return;
+ const can=!c.lock&&!c.max&&localBal()>=c.cost;
+ sheet(`<div class="big">${c.ic}</div><h3>${esc(c.n)}</h3><p>${esc(c.d)}</p>
+  <p>Hozir: ${c.lv}-daraja · soatiga +${fmt(c.pph)}</p>
+  ${c.max?'<div class="gain">Eng yuqori daraja ✅</div>':`<div class="gain">Soatlik daromad: +${fmt(c.gain)}</div>
+  <div class="cost">${fmt(c.cost)} 🪙</div>`}
+  ${c.lock?`<p style="color:#ffd36e">🔒 ${esc(c.lock)}</p>`:""}
+  <button class="go" id="buyGo" data-card="${c.id}" ${can?"":"disabled"}>${c.max?"Tayyor":c.lock?"Qulflangan":localBal()<c.cost?"Tanga yetmayapti":"Oshirish 🚀"}</button>`);
+}
+$("cards").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(b&&ME)openCard(b.dataset.c)});
+$("sbox").addEventListener("click",async e=>{
+ const b=e.target.closest("#buyGo");if(b&&!b.disabled){b.disabled=true;await flush();
+  try{const r=await api("card",{id:b.dataset.card});if(r.me)setMe(r.me);if(r.msg){msg(r.msg);haptic()}}catch(err){msg("Internet bilan muammo")}
+  $("sheet").hidden=true;gdraw();return}
+ const d=e.target.closest("#dailyGo");if(d&&!d.disabled){d.disabled=true;await flush();
+  try{const r=await api("daily");if(r.me)setMe(r.me);if(r.msg){msg(r.msg);haptic()}}catch(err){msg("Internet bilan muammo")}
+  $("sheet").hidden=true;gdraw()}
+});
+$("chDaily").onclick=()=>{if(!ME){msg("Telegram'da oching");return}const d=ME.daily;
+ const done=d.claimed?d.streak:d.streak,nowIdx=d.claimed?-1:Math.min(d.streak,9);
+ sheet(`<div class="big">🎁</div><h3>Kunlik sovg'a</h3><p>Har kuni kiring — sovg'a kattalashadi. Bir kun o'tkazib yuborsangiz, 1-kundan boshlanadi.</p>
+  <div class="days">${d.rewards.map((v,k)=>`<div class="dy ${k<Math.min(done,10)&&!(k===nowIdx)?"ok":""} ${k===nowIdx?"now":""}">${k+1}-kun<b>${short(v)}</b></div>`).join("")}</div>
+  <button class="go" id="dailyGo" ${d.claimed?"disabled":""}>${d.claimed?"Ertaga yana keling 🌙":"Olish: +"+fmt(d.today)+" 🪙"}</button>`)};
+$("chCombo").onclick=()=>$("comboBox").scrollIntoView({behavior:"smooth",block:"center"});
+document.querySelector(".mcats").addEventListener("click",e=>{const b=e.target.closest(".mcat");if(!b)return;CAT=b.dataset.mc;
+ for(const x of document.querySelectorAll(".mcat"))x.setAttribute("aria-pressed",x===b);mineDraw()});
+$("offlOk").onclick=()=>{$("offl").hidden=true};
 async function flush(keep){
  if(!ME||inflight||!pending)return;
  inflight=true;const sent=pending;pending=0;
@@ -509,7 +638,8 @@ async function loadFriends(){
 }
 document.querySelector(".gtabs").addEventListener("click",e=>{const b=e.target.closest(".gt");if(!b)return;
  for(const x of document.querySelectorAll(".gt"))x.setAttribute("aria-selected",x===b);
- for(const k of ["boost","top","fr"])$("p-"+k).hidden=k!==b.dataset.t;
+ for(const k of ["mine","boost","top","fr"])$("p-"+k).hidden=k!==b.dataset.t;
+ if(b.dataset.t==="mine")mineDraw();
  if(b.dataset.t==="top")loadTop();if(b.dataset.t==="fr")loadFriends();gdraw()});
 $("invShare").onclick=()=>{const txt="Xayrullo Coin o'ynab ko'r! 💙 Shu havola orqali kirsang, darhol +"+fmt(BON.newbie)+" tanga olasan 🎁";
  const u="https://t.me/share/url?url="+encodeURIComponent(myLink())+"&text="+encodeURIComponent(txt);
@@ -521,7 +651,8 @@ $("invImg").src=IMG.friends;$("wImg").src=IMG.gift;$("wOk").onclick=()=>{$("welc
 async function boot(){
  if(!INIT){$("gWarn").hidden=false;return}
  try{const r=await api("login");if(r.error){msg(r.error);return}
-  setMe(r.me);BON=r.bonus||BON;$("bInv").textContent="+"+fmt(BON.inviter);$("bNew").textContent="+"+fmt(BON.newbie);
+  setMe(r.me);BON=r.bonus||BON;
+  if(r.offline&&r.offline.amount>0){$("offlT").textContent="Kartalaringiz sizga +"+fmt(r.offline.amount)+" tanga ishlab topdi! 💰"+(r.offline.capped?" (Ko'pi bilan 3 soatlik daromad to'planadi — tez-tez kirib turing)":"");$("offl").hidden=false}$("bInv").textContent="+"+fmt(BON.inviter);$("bNew").textContent="+"+fmt(BON.newbie);
   if(r.welcome){$("wTxt").textContent=r.welcome.from+" sizni taklif qildi. Sizga sovg'a: +"+fmt(r.welcome.bonus)+" tanga! 🎁";$("welcome").hidden=false}
   else if(TG&&TG.initDataUnsafe&&/^ref_/.test(TG.initDataUnsafe.start_param||""))show("game");
  }catch(e){msg("Serverga ulanib bo'lmadi")}

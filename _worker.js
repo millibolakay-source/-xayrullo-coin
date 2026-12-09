@@ -11,11 +11,55 @@ const REGEN_PER_SEC = 2;
 const MAX_TAPS_PER_SEC = 20;
 const REFILLS_PER_DAY = 3;
 const CHANNEL_BONUS = 1000;  // kanalga obuna uchun (bir marta)
+const OFFLINE_CAP_MS = 3 * 3600e3; // yo'qligingizda ko'pi bilan 3 soatlik daromad
+const DAILY_REWARDS = [500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 25000, 50000];
+const COMBO_REWARD = 20000;
+const CARD_MAX_LV = 20;
+
+// Kartalar (Hamster "Mine" g'oyasi): bc — boshlang'ich narx, bp — 1-darajadagi soatlik daromad
+const CARDS = [
+  { id: "phone",   cat: "ijod",   ic: "📱", n: "Telefon kamera",    d: "Hamma narsa shundan boshlangan", bc: 500,   bp: 40 },
+  { id: "edit",    cat: "ijod",   ic: "✂️", n: "Montaj",            d: "Videolarni kesib-ulash mahorati", bc: 1000,  bp: 80 },
+  { id: "mobi",    cat: "ijod",   ic: "🎥", n: "Mobilografiya",     d: "Biznes uchun video kontent", bc: 2000, bp: 150 },
+  { id: "insta",   cat: "ijod",   ic: "📸", n: "Instagram sahifa",  d: "12 000+ obunachi", bc: 5000, bp: 350, req: ["mobi", 1] },
+  { id: "film",    cat: "ijod",   ic: "🎭", n: "Kino rollari",      d: "Film va ko'rsatuvlarda", bc: 10000, bp: 600, req: ["edit", 3] },
+  { id: "clip",    cat: "ijod",   ic: "🎵", n: "\"Janze\" klipi",  d: "Birinchi musiqiy klip", bc: 25000, bp: 1300, req: ["film", 2] },
+  { id: "osiyo",   cat: "biznes", ic: "🍜", n: "Osiyo oshxonasi",   d: "Mijoz: restoran", bc: 3000, bp: 200 },
+  { id: "wedding", cat: "biznes", ic: "💍", n: "Yulduz Wedding",    d: "Mijoz: to'y saloni", bc: 6000, bp: 380 },
+  { id: "parfum",  cat: "biznes", ic: "🌸", n: "Elite parfum",      d: "Mijoz: atir do'koni", bc: 8000, bp: 480 },
+  { id: "almas",   cat: "biznes", ic: "🔧", n: "Almas texnika",     d: "Mijoz: santexnika va texnika", bc: 12000, bp: 700, req: ["osiyo", 2] },
+  { id: "ads",     cat: "biznes", ic: "📣", n: "Shahrixon reklamasi", d: "Shahar bo'ylab reklama", bc: 20000, bp: 1100, req: ["almas", 2] },
+  { id: "school",  cat: "hayot",  ic: "🏫", n: "25-maktab",         d: "2010-yildan boshlangan yo'l", bc: 800, bp: 60 },
+  { id: "korean",  cat: "hayot",  ic: "🇰🇷", n: "Koreys tili",       d: "26-maktabda o'rganilgan", bc: 4000, bp: 280, req: ["school", 2] },
+  { id: "abroriy", cat: "hayot",  ic: "🎓", n: "Ustoz Abroriy",     d: "San'atga ilk qadam (2019)", bc: 7000, bp: 450 },
+  { id: "ahad",    cat: "hayot",  ic: "🎞️", n: "Ustoz Ahad Qayum",  d: "Toshkentdagi shogirdlik", bc: 15000, bp: 900, req: ["abroriy", 3] },
+  { id: "tashkent",cat: "hayot",  ic: "🏙️", n: "Toshkent tajribasi", d: "2021–2023 yillar", bc: 30000, bp: 1600, req: ["ahad", 2] },
+];
+const CARD_BY_ID = Object.fromEntries(CARDS.map((c) => [c.id, c]));
+const cardCost = (c, lv) => Math.round((c.bc * 1.6 ** lv) / 10) * 10;          // keyingi darajaga narx
+const cardGain = (c, lv) => Math.round(c.bp * 1.18 ** lv);                     // keyingi daraja qo'shadigan soatlik daromad
+const cardPph = (c, lv) => { let s = 0; for (let k = 0; k < lv; k++) s += cardGain(c, k); return s; };
 
 const maxEnergy = (u) => 250 + u.en_lv * 250;
 const tapCost = (lv) => 200 * 2 ** (lv - 1);
 const enCost = (lv) => 300 * 2 ** (lv - 1);
-const day = () => new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10); // Toshkent vaqti
+const day = (ms = Date.now()) => new Date(ms + 5 * 3600e3).toISOString().slice(0, 10); // Toshkent vaqti
+const yesterday = () => day(Date.now() - 86400e3);
+
+// Bugungi combo: kun sanasiga qarab har kuni boshqa 3 ta karta
+function comboFor(d) {
+  let h = 2166136261;
+  for (const ch of "xayrullo:" + d) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
+  const pool = CARDS.map((c) => c.id), out = [];
+  while (out.length < 3) {
+    h = (Math.imul(h, 1103515245) + 12345) >>> 0;
+    const id = pool.splice(h % pool.length, 1)[0];
+    out.push(id);
+  }
+  return out;
+}
+function parseCards(u) { try { const o = JSON.parse(u.cards || "{}"); return o && typeof o === "object" ? o : {}; } catch { return {}; } }
+function totalPph(cards) { let s = 0; for (const [id, lv] of Object.entries(cards)) if (CARD_BY_ID[id]) s += cardPph(CARD_BY_ID[id], lv); return s; }
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
@@ -48,6 +92,20 @@ async function ensureSchema(db) {
     db.prepare(`CREATE INDEX IF NOT EXISTS users_bal ON users (bal DESC)`),
     db.prepare(`CREATE INDEX IF NOT EXISTS users_ref ON users (ref_by)`),
   ]);
+  // 2-versiya ustunlari (eski bazaga ham xavfsiz qo'shiladi)
+  const cols = new Set(((await db.prepare(`PRAGMA table_info(users)`).all()).results || []).map((r) => r.name));
+  const add = [
+    ["cards", "TEXT NOT NULL DEFAULT '{}'"],
+    ["pph", "INTEGER NOT NULL DEFAULT 0"],
+    ["pt", "INTEGER NOT NULL DEFAULT 0"],
+    ["streak", "INTEGER NOT NULL DEFAULT 0"],
+    ["streak_day", "TEXT"],
+    ["combo_day", "TEXT"],
+    ["combo_got", "TEXT NOT NULL DEFAULT ''"],
+  ].filter(([n]) => !cols.has(n));
+  for (const [n, def] of add) {
+    try { await db.prepare(`ALTER TABLE users ADD COLUMN ${n} ${def}`).run(); } catch { /* allaqachon bor */ }
+  }
   schemaReady = true;
 }
 
@@ -92,7 +150,43 @@ function tick(u) {
   u.energy = Math.min(maxEnergy(u), u.energy + ((now - u.t) / 1000) * REGEN_PER_SEC);
   const d = day();
   if (u.refill_day !== d) { u.refill_day = d; u.refills = REFILLS_PER_DAY; }
+  if (u.combo_day !== d) { u.combo_day = d; u.combo_got = ""; }
+  // Passiv (soatlik) daromad — ko'pi bilan 3 soat to'planadi
+  u.earned = 0;
+  if (!u.pt) u.pt = now;
+  else if (u.pph > 0) {
+    const gap = now - u.pt;
+    if (gap >= OFFLINE_CAP_MS) { u.earned = Math.floor((u.pph * OFFLINE_CAP_MS) / 3600e3); u.pt = now; }
+    else {
+      u.earned = Math.floor((u.pph * gap) / 3600e3);
+      if (u.earned > 0) u.pt += Math.ceil((u.earned * 3600e3) / u.pph);
+    }
+    u.bal += u.earned;
+  } else u.pt = now;
   return now;
+}
+
+function cardsState(u) {
+  const own = parseCards(u);
+  return CARDS.map((c) => {
+    const lv = own[c.id] || 0;
+    let lock = null;
+    if (c.req && (own[c.req[0]] || 0) < c.req[1]) lock = `${CARD_BY_ID[c.req[0]].n} ${c.req[1]}-daraja kerak`;
+    return { id: c.id, cat: c.cat, ic: c.ic, n: c.n, d: c.d, lv, max: lv >= CARD_MAX_LV,
+      cost: cardCost(c, lv), gain: cardGain(c, lv), pph: cardPph(c, lv), lock };
+  });
+}
+function dailyState(u) {
+  const d = day();
+  const claimed = u.streak_day === d;
+  const alive = claimed || u.streak_day === yesterday();
+  const cur = alive ? u.streak : 0;                       // ketma-ket olingan kunlar
+  const next = Math.min(cur, DAILY_REWARDS.length - 1);    // bugun olinadigan kun indeksi
+  return { claimed, streak: cur, today: claimed ? null : DAILY_REWARDS[next], rewards: DAILY_REWARDS };
+}
+function comboState(u) {
+  const got = (u.combo_got || "").split(",").filter(Boolean);
+  return { got: got.map((id) => ({ id, ic: CARD_BY_ID[id]?.ic, n: CARD_BY_ID[id]?.n })), done: got.length >= 3, reward: COMBO_REWARD };
 }
 
 function publicState(u) {
@@ -101,14 +195,17 @@ function publicState(u) {
     energy: Math.floor(u.energy), max_energy: maxEnergy(u), refills: u.refills,
     bonus_today: u.bonus_day === day(), invited: u.invited, sub: !!u.sub, channel_bonus: CHANNEL_BONUS,
     tap_cost: tapCost(u.tap_lv), en_cost: enCost(u.en_lv),
+    pph: u.pph || 0, cards: cardsState(u), daily: dailyState(u), combo: comboState(u),
     server_time: Date.now(),
   };
 }
 
 async function save(db, u) {
   await db.prepare(
-    `UPDATE users SET bal=?, tap_lv=?, en_lv=?, energy=?, t=?, refills=?, refill_day=?, bonus_day=? WHERE id=?`
-  ).bind(u.bal, u.tap_lv, u.en_lv, u.energy, u.t, u.refills, u.refill_day, u.bonus_day, u.id).run();
+    `UPDATE users SET bal=?, tap_lv=?, en_lv=?, energy=?, t=?, refills=?, refill_day=?, bonus_day=?,
+       cards=?, pph=?, pt=?, streak=?, streak_day=?, combo_day=?, combo_got=? WHERE id=?`
+  ).bind(u.bal, u.tap_lv, u.en_lv, u.energy, u.t, u.refills, u.refill_day, u.bonus_day,
+    u.cards || "{}", u.pph || 0, u.pt || 0, u.streak || 0, u.streak_day || null, u.combo_day || null, u.combo_got || "", u.id).run();
 }
 
 async function login(db, tg) {
@@ -140,9 +237,11 @@ async function login(db, tg) {
       .bind(name, user.username || null, user.photo_url || null, user.id).run();
     u.name = name;
   }
+  const gap = Date.now() - (u.pt || Date.now());
   u.t = tick(u);
   await save(db, u);
-  return { me: publicState(u), welcome, bonus: { inviter: INVITER_BONUS, newbie: NEWBIE_BONUS } };
+  const offline = gap > 5 * 60e3 && u.earned > 0 ? { amount: u.earned, capped: gap >= OFFLINE_CAP_MS } : null;
+  return { me: publicState(u), welcome, offline, bonus: { inviter: INVITER_BONUS, newbie: NEWBIE_BONUS } };
 }
 
 async function onRequest({ request, env, params }) {
@@ -183,10 +282,52 @@ async function onRequest({ request, env, params }) {
   if (path === "boost") {
     const k = body.k;
     let msg = null;
-    if (k === "bonus" && u.bonus_day !== day()) { u.bonus_day = day(); u.bal += DAILY_BONUS; msg = `+${DAILY_BONUS} tanga sovg'a! 🎉`; }
-    else if (k === "refill" && u.refills > 0) { u.refills -= 1; u.energy = maxEnergy(u); msg = "Energiya to'ldi ⚡"; }
+    if (k === "refill" && u.refills > 0) { u.refills -= 1; u.energy = maxEnergy(u); msg = "Energiya to'ldi ⚡"; }
     else if (k === "tap" && u.bal >= tapCost(u.tap_lv)) { u.bal -= tapCost(u.tap_lv); u.tap_lv += 1; msg = `Endi har bosish +${u.tap_lv} 💪`; }
     else if (k === "en" && u.bal >= enCost(u.en_lv)) { u.bal -= enCost(u.en_lv); u.en_lv += 1; msg = "Energiya limiti oshdi 🔋"; }
+    u.t = now;
+    await save(db, u);
+    return json({ me: publicState(u), msg });
+  }
+
+  if (path === "card") {
+    const c = CARD_BY_ID[body.id];
+    if (!c) return json({ me: publicState(u), msg: "Karta topilmadi" });
+    const own = parseCards(u);
+    const lv = own[c.id] || 0;
+    let msg;
+    if (lv >= CARD_MAX_LV) msg = "Bu karta eng yuqori darajada ✅";
+    else if (c.req && (own[c.req[0]] || 0) < c.req[1]) msg = `Avval: ${CARD_BY_ID[c.req[0]].n} ${c.req[1]}-daraja`;
+    else if (u.bal < cardCost(c, lv)) msg = "Tanga yetmayapti 🪙";
+    else {
+      u.bal -= cardCost(c, lv);
+      own[c.id] = lv + 1;
+      u.cards = JSON.stringify(own);
+      u.pph = totalPph(own);
+      msg = `${c.ic} ${c.n} ${lv + 1}-daraja! Soatiga +${cardGain(c, lv)}`;
+      // Daily combo
+      const got = (u.combo_got || "").split(",").filter(Boolean);
+      if (got.length < 3 && comboFor(day()).includes(c.id) && !got.includes(c.id)) {
+        got.push(c.id);
+        u.combo_got = got.join(",");
+        if (got.length === 3) { u.bal += COMBO_REWARD; msg = `🎉 Daily combo topildi! +${COMBO_REWARD.toLocaleString("ru-RU")} tanga`; }
+        else msg += ` · Combo kartasi! (${got.length}/3)`;
+      }
+    }
+    u.t = now;
+    await save(db, u);
+    return json({ me: publicState(u), msg });
+  }
+
+  if (path === "daily") {
+    const ds = dailyState(u);
+    let msg = "Bugungi sovg'a olingan. Ertaga keling! 🌙";
+    if (!ds.claimed) {
+      u.streak = ds.streak + 1;
+      u.streak_day = day();
+      u.bal += ds.today;
+      msg = `${u.streak}-kun sovg'asi: +${ds.today.toLocaleString("ru-RU")} tanga! 🎁`;
+    }
     u.t = now;
     await save(db, u);
     return json({ me: publicState(u), msg });
