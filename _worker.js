@@ -382,9 +382,94 @@ async function onRequest({ request, env, params }) {
   return json({ error: "Topilmadi" }, 404);
 }
 
+// ===================== Telegram bot: chatdagi xabarlar (video yuklash) =====================
+const VIDEO_SITES = [
+  [/(^|\.)instagram\.com$/, "Instagram"], [/(^|\.)tiktok\.com$/, "TikTok"],
+  [/(^|\.)(youtube\.com|youtu\.be)$/, "YouTube"], [/(^|\.)(facebook\.com|fb\.watch)$/, "Facebook"],
+  [/(^|\.)(x\.com|twitter\.com)$/, "X (Twitter)"], [/(^|\.)pinterest\.[a-z.]+$|(^|\.)pin\.it$/, "Pinterest"],
+  [/(^|\.)snapchat\.com$/, "Snapchat"], [/(^|\.)vk\.com$|(^|\.)vkvideo\.ru$/, "VK"],
+  [/(^|\.)reddit\.com$/, "Reddit"], [/(^|\.)likee\.video$/, "Likee"], [/(^|\.)threads\.(net|com)$/, "Threads"],
+];
+function findVideoLink(text) {
+  const m = (text || "").match(/https?:\/\/[^\s<>"]+/i);
+  if (!m) return null;
+  let u;
+  try { u = new URL(m[0]); } catch { return null; }
+  const host = u.hostname.toLowerCase().replace(/^www\.|^m\./, "");
+  const site = VIDEO_SITES.find(([re]) => re.test(host));
+  return { url: u.toString(), site: site ? site[1] : null };
+}
+async function tg(env, method, payload) {
+  try {
+    await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
+      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload),
+    });
+  } catch { /* tarmoq xatosi */ }
+}
+const webhookSecret = async (env) => hex(await hmac(env.BOT_TOKEN, "xayrullo-webhook")).slice(0, 40);
+
+async function onTelegram(request, env, origin) {
+  if (request.headers.get("x-telegram-bot-api-secret-token") !== (await webhookSecret(env))) return new Response("no", { status: 403 });
+  let up;
+  try { up = await request.json(); } catch { return new Response("ok"); }
+  const msg = up.message;
+  if (!msg || !msg.chat || msg.chat.type !== "private") return new Response("ok");
+  const chat = msg.chat.id;
+  const text = (msg.text || msg.caption || "").trim();
+  const gameBtn = [{ text: "🎮 Xayrullo Coin o'ynash", web_app: { url: origin } }];
+  const chanBtn = env.CHANNEL && /^@/.test(env.CHANNEL) ? [{ text: "📢 Kanalga obuna", url: `https://t.me/${env.CHANNEL.slice(1)}` }] : null;
+
+  if (/^\/start\b/.test(text) || /^\/help\b/.test(text)) {
+    await tg(env, "sendMessage", {
+      chat_id: chat, parse_mode: "HTML",
+      text: `Salom, ${escHtml(msg.from?.first_name || "do'stim")}! 👋\n\n` +
+        `📥 <b>Video yuklash</b> — menga Instagram, TikTok, YouTube, Facebook, Pinterest yoki boshqa saytdagi video havolasini yuboring, yuklab olish tugmasini beraman.\n\n` +
+        `🎮 <b>Xayrullo Coin</b> — tanga yig'ing, kartalarni oshiring va reytingda birinchi bo'ling!`,
+      reply_markup: { inline_keyboard: [gameBtn, ...(chanBtn ? [chanBtn] : [])] },
+    });
+    return new Response("ok");
+  }
+
+  const link = findVideoLink(text);
+  if (link) {
+    const dl = "https://cobalt.tools/#" + encodeURIComponent(link.url);
+    await tg(env, "sendMessage", {
+      chat_id: chat, parse_mode: "HTML", reply_to_message_id: msg.message_id,
+      text: `✅ ${link.site ? `<b>${link.site}</b> videosi topildi!` : "Havola qabul qilindi!"}\n\n` +
+        `Pastdagi <b>📥 Yuklab olish</b> tugmasini bosing — ochilgan sahifada video avtomatik yuklanadi.\n\n` +
+        `📱 <i>iPhone'da:</i> yuklangan faylni oching → ulashish belgisi → <b>Сохранить видео</b>.\n` +
+        `🔒 Faqat ochiq (public) videolar yuklanadi.`,
+      reply_markup: { inline_keyboard: [[{ text: "📥 Yuklab olish", url: dl }], gameBtn] },
+    });
+    return new Response("ok");
+  }
+
+  await tg(env, "sendMessage", {
+    chat_id: chat,
+    text: "Video yuklash uchun menga video havolasini yuboring 🔗\nMasalan: https://www.instagram.com/reel/...",
+    reply_markup: { inline_keyboard: [gameBtn] },
+  });
+  return new Response("ok");
+}
+const escHtml = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+
+// Bir martalik sozlash: brauzerda /api/tg-setup ni ochish kifoya
+async function setupWebhook(env, origin) {
+  const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/setWebhook`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ url: origin + "/api/tg", secret_token: await webhookSecret(env), allowed_updates: ["message"], drop_pending_updates: true }),
+  });
+  const d = await r.json().catch(() => ({}));
+  await tg(env, "setMyCommands", { commands: [{ command: "start", description: "Boshlash" }, { command: "help", description: "Yordam" }] });
+  return new Response(d.ok ? "✅ Bot ulandi! Endi botga video havolasini yuborib ko'ring." : "❌ Xato: " + (d.description || "noma'lum"),
+    { headers: { "content-type": "text/plain; charset=utf-8" } });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/tg" && request.method === "POST" && env.BOT_TOKEN) return onTelegram(request, env, url.origin);
+    if (url.pathname === "/api/tg-setup" && env.BOT_TOKEN) return setupWebhook(env, url.origin);
     if (url.pathname.startsWith("/api/")) {
       return onRequest({ request, env, params: { path: url.pathname.slice(5).split("/").filter(Boolean) } });
     }
