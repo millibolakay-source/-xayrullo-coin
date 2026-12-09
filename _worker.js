@@ -42,8 +42,8 @@ const cardGain = (c, lv) => Math.round(c.bp * 1.18 ** lv);                     /
 const cardPph = (c, lv) => { let s = 0; for (let k = 0; k < lv; k++) s += cardGain(c, k); return s; };
 
 const maxEnergy = (u) => 250 + u.en_lv * 250;
-const tapCost = (lv) => 200 * 2 ** (lv - 1);
-const enCost = (lv) => 300 * 2 ** (lv - 1);
+const tapCost = (lv) => Math.round((200 * 1.7 ** (lv - 1)) / 10) * 10; // cheksiz daraja, narx sekin oshadi
+const enCost = (lv) => Math.round((300 * 1.55 ** (lv - 1)) / 10) * 10;
 const day = (ms = Date.now()) => new Date(ms + 5 * 3600e3).toISOString().slice(0, 10); // Toshkent vaqti
 const yesterday = () => day(Date.now() - 86400e3);
 
@@ -294,8 +294,12 @@ async function onRequest({ request, env, params }) {
     u.energy -= ok * u.tap_lv;
     u.bal += ok * u.tap_lv;
     u.t = now;
-    await save(db, u);
-    return json({ me: publicState(u), accepted: ok });
+    // Faqat tanga/energiyani yozamiz — bir vaqtda kelgan kuchaytirish yoki karta xaridini o'chirib yubormaslik uchun
+    await db.prepare(`UPDATE users SET bal = bal + ?, energy=?, t=?, pt=? WHERE id=?`)
+      .bind(ok * u.tap_lv + (u.earned || 0), u.energy, u.t, u.pt || 0, u.id).run();
+    const fresh = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first();
+    tick(fresh);
+    return json({ me: publicState(fresh), accepted: ok });
   }
 
   if (path === "boost") {

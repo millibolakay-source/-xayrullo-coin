@@ -523,7 +523,8 @@ const CH_URL="https://t.me/xayrullo_Akhmadjonov";
 if(TG){try{TG.ready();TG.expand();TG.setHeaderColor("#03060f");TG.setBackgroundColor("#03060f")}catch(e){}}
 const LEAGUES=[[0,"🥉","Bronza"],[5000,"🥈","Kumush"],[25000,"🥇","Oltin"],[100000,"💠","Platina"],[250000,"💎","Olmos"],[500000,"🎖️","Usta"],[1000000,"🏅","Grand usta"],[2500000,"🦸","Qahramon"],[5000000,"🌟","Afsona"],[10000000,"👑","Imperator"]];
 const fmt=n=>Math.floor(n).toLocaleString("ru-RU").replace(/ /g," ");
-const api=(p,b={},keep)=>fetch("/api/"+p,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({initData:INIT,...b}),keepalive:!!keep}).then(r=>r.json());
+let apiQ=Promise.resolve();
+const api=(p,b={},keep)=>{const run=()=>fetch("/api/"+p,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({initData:INIT,...b}),keepalive:!!keep}).then(r=>r.json());const pr=apiQ.then(run,run);apiQ=pr.catch(()=>{});return pr}; // so'rovlar navbat bilan
 let ME=null, recvAt=0, pending=0, sending=0, inflight=false, BON={inviter:2500,newbie:1000};
 const perTap=()=>ME?ME.tap_lv:1;
 const localEn=()=>ME?Math.min(ME.max_energy,ME.energy+(Date.now()-recvAt)/1000*2)-(pending+sending)*perTap():0;
