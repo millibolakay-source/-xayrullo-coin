@@ -277,7 +277,6 @@ async function onRequest({ request, env, params }) {
 
   if (path === "login") {
     const res = await login(db, tg);
-    res.gate = !(await isSubscribed(env, tg.user.id)); // kanalga obuna bo'lmasa — ilova yopiq
     return json(res);
   }
 

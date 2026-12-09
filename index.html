@@ -661,7 +661,6 @@ $("gateChk").onclick=async()=>{$("gateChk").disabled=true;await boot();$("gateCh
 async function boot(){
  if(!INIT){$("gWarn").hidden=false;return}
  try{const r=await api("login");if(r.error){msg(r.error);return}
-  if(r.gate){$("gate").hidden=false;return}$("gate").hidden=true;
   setMe(r.me);BON=r.bonus||BON;
   if(r.offline&&r.offline.amount>0){$("offlT").textContent="Kartalaringiz sizga +"+fmt(r.offline.amount)+" tanga ishlab topdi! 💰"+(r.offline.capped?" (Ko'pi bilan 3 soatlik daromad to'planadi — tez-tez kirib turing)":"");$("offl").hidden=false}$("bInv").textContent="+"+fmt(BON.inviter);$("bNew").textContent="+"+fmt(BON.newbie);
   if(r.welcome){$("wTxt").textContent=r.welcome.from+" sizni taklif qildi. Sizga sovg'a: +"+fmt(r.welcome.bonus)+" tanga! 🎁";$("welcome").hidden=false}
