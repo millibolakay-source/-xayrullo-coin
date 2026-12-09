@@ -35,6 +35,14 @@ const CARDS = [
   { id: "abroriy", cat: "hayot",  ic: "🎓", n: "Ustoz Abroriy",     d: "San'atga ilk qadam (2019)", bc: 7000, bp: 450 },
   { id: "ahad",    cat: "hayot",  ic: "🎞️", n: "Ustoz Ahad Qayum",  d: "Toshkentdagi shogirdlik", bc: 15000, bp: 900, req: ["abroriy", 3] },
   { id: "tashkent",cat: "hayot",  ic: "🏙️", n: "Toshkent tajribasi", d: "2021–2023 yillar", bc: 30000, bp: 1600, req: ["ahad", 2] },
+  // Yangi kartalar
+  { id: "podcast", cat: "ijod",   ic: "🎙️", n: "Podkast",           d: "O'z ko'rsatuvim", bc: 40000, bp: 2000, req: ["clip", 2] },
+  { id: "shop",    cat: "biznes", ic: "🛍️", n: "Onlayn do'kon",     d: "Telegram orqali savdo", bc: 50000, bp: 2500, req: ["ads", 2] },
+  { id: "korea",   cat: "hayot",  ic: "✈️", n: "Koreyaga sayohat",  d: "Orzu qilingan safar", bc: 60000, bp: 3000, req: ["korean", 5] },
+  // Do'st taklif qilganlar uchun maxsus kartalar (fr — kerakli do'stlar soni)
+  { id: "team3",   cat: "dost",   ic: "🤝", n: "Jamoa",              d: "3 ta do'st taklif qilganlarga", bc: 15000, bp: 1500, fr: 3, img: "xayrullo.jpg" },
+  { id: "team5",   cat: "dost",   ic: "🎬", n: "Suratga olish guruhi", d: "5 ta do'st taklif qilganlarga", bc: 40000, bp: 3500, fr: 5, img: "xayrullo.jpg" },
+  { id: "team10",  cat: "dost",   ic: "🏆", n: "Prodyuserlik markazi", d: "10 ta do'st taklif qilganlarga", bc: 100000, bp: 9000, fr: 10, img: "xayrullo.jpg" },
 ];
 const CARD_BY_ID = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 const cardCost = (c, lv) => Math.round((c.bc * 1.6 ** lv) / 10) * 10;          // keyingi darajaga narx
@@ -51,7 +59,7 @@ const yesterday = () => day(Date.now() - 86400e3);
 function comboFor(d) {
   let h = 2166136261;
   for (const ch of "xayrullo:" + d) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; }
-  const pool = CARDS.map((c) => c.id), out = [];
+  const pool = CARDS.slice(0, 16).map((c) => c.id), out = []; // combo faqat asosiy 16 kartadan
   while (out.length < 3) {
     h = (Math.imul(h, 1103515245) + 12345) >>> 0;
     const id = pool.splice(h % pool.length, 1)[0];
@@ -183,7 +191,8 @@ function cardsState(u) {
     const lv = own[c.id] || 0;
     let lock = null;
     if (c.req && (own[c.req[0]] || 0) < c.req[1]) lock = `${CARD_BY_ID[c.req[0]].n} ${c.req[1]}-daraja kerak`;
-    return { id: c.id, cat: c.cat, ic: c.ic, n: c.n, d: c.d, lv, max: lv >= CARD_MAX_LV,
+    if (c.fr && (u.invited || 0) < c.fr) lock = `${c.fr} ta do'st taklif qiling (${u.invited || 0}/${c.fr})`;
+    return { id: c.id, cat: c.cat, ic: c.ic, img: c.img || null, n: c.n, d: c.d, lv, max: lv >= CARD_MAX_LV,
       cost: cardCost(c, lv), gain: cardGain(c, lv), pph: cardPph(c, lv), lock };
   });
 }
@@ -332,6 +341,7 @@ async function onRequest({ request, env, params }) {
     let msg;
     if (lv >= CARD_MAX_LV) msg = "Bu karta eng yuqori darajada ✅";
     else if (c.req && (own[c.req[0]] || 0) < c.req[1]) msg = `Avval: ${CARD_BY_ID[c.req[0]].n} ${c.req[1]}-daraja`;
+    else if (c.fr && (u.invited || 0) < c.fr) msg = `Bu karta ${c.fr} ta do'st taklif qilganlar uchun 🤝 (${u.invited || 0}/${c.fr})`;
     else if (u.bal < cardCost(c, lv)) msg = "Tanga yetmayapti 🪙";
     else {
       u.spent += cardCost(c, lv);

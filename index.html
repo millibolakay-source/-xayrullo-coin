@@ -313,12 +313,15 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .slot i{font-style:normal;font-size:30px;font-weight:900;color:#8ea5e6}
 .slot.got{border-style:solid;border-color:#4b95ff;background:linear-gradient(180deg,rgba(75,149,255,.35),rgba(24,70,201,.35))}
 .slot.got i{font-size:30px}.slot small{display:block;font-size:11px;font-weight:800;line-height:1.15}
-.mcats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.mcats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
 .mcat{min-height:38px;border-radius:14px;font-weight:900;font-size:13px;color:#c3cde6;border:1px solid var(--line)}
 .mcat[aria-pressed=true]{background:rgba(75,149,255,.3);color:#fff;border-color:#4b95ff}
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px;border-radius:20px;text-align:left;width:100%;min-height:150px}
 .card .ic{font-size:34px;line-height:1}
+.card.vip{background:linear-gradient(160deg,rgba(255,200,60,.22),rgba(30,40,90,.6));border-color:rgba(255,210,90,.75);box-shadow:0 0 22px rgba(255,190,40,.25)}
+.cph{width:54px;height:54px;border-radius:50%;object-fit:cover;object-position:50% 15%;border:3px solid #ffd54a;box-shadow:0 0 14px rgba(255,200,60,.55)}
+.big .cph{width:110px;height:110px;border-width:5px}
 .card b{font-size:14px;font-weight:900;line-height:1.2}
 .card .pp{font-size:12px;font-weight:800;color:var(--soft)}
 .card .pp em{font-style:normal;color:#7fe0a8}
@@ -358,6 +361,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
       <button class="mcat" data-mc="ijod" aria-pressed="true">Ijod</button>
       <button class="mcat" data-mc="biznes" aria-pressed="false">Biznes</button>
       <button class="mcat" data-mc="hayot" aria-pressed="false">Hayot</button>
+      <button class="mcat" data-mc="dost" aria-pressed="false">🤝 Do'stlar</button>
     </div>
     <div class="cards" id="cards"><p class="lbinfo">Telegram'da oching</p></div>
   </div>
@@ -568,8 +572,8 @@ function mineDraw(){
  let sl="";for(let k=0;k<3;k++){const g=cb.got[k];sl+=g?`<div class="slot got"><span><i>${g.ic}</i><small>${esc(g.n)}</small></span></div>`:`<div class="slot"><i>?</i></div>`}
  $("slots").innerHTML=sl;
  const gotIds=new Set(cb.got.map(g=>g.id));const bal=localBal();
- $("cards").innerHTML=ME.cards.filter(c=>c.cat===CAT).map(c=>`<button class="card glass ${c.lock?"locked":""} ${bal<c.cost&&!c.max?"poor":""} ${gotIds.has(c.id)?"cmb":""}" data-c="${c.id}" ${c.max?"":`data-cost="${c.cost}"`}>
-  <span class="ic">${c.ic}</span><b>${esc(c.n)}</b>
+ $("cards").innerHTML=ME.cards.filter(c=>c.cat===CAT).map(c=>`<button class="card glass ${c.img?"vip":""} ${c.lock?"locked":""} ${bal<c.cost&&!c.max?"poor":""} ${gotIds.has(c.id)?"cmb":""}" data-c="${c.id}" ${c.max?"":`data-cost="${c.cost}"`}>
+  <span class="ic">${c.img?`<img class="cph" src="${c.img}" alt="">`:c.ic}</span><b>${esc(c.n)}</b>
   <span class="pp">Soatiga <em>+${short(c.lv?c.pph:c.gain)}</em></span>
   ${c.lock?`<span class="lk">🔒 ${esc(c.lock)}</span>`:""}
   <span class="ft"><span>${c.lv}-dar.</span><span class="co">${c.max?"MAX":fmt(c.cost)+" 🪙"}</span></span></button>`).join("");
@@ -579,7 +583,7 @@ $("sheet").addEventListener("click",e=>{if(e.target===$("sheet")||e.target.close
 function openCard(id){
  const c=ME.cards.find(x=>x.id===id);if(!c)return;
  const can=!c.lock&&!c.max&&localBal()>=c.cost;
- sheet(`<div class="big">${c.ic}</div><h3>${esc(c.n)}</h3><p>${esc(c.d)}</p>
+ sheet(`<div class="big">${c.img?`<img class="cph" src="${c.img}" alt="">`:c.ic}</div><h3>${esc(c.n)}</h3><p>${esc(c.d)}</p>
   <p>Hozir: ${c.lv}-daraja · soatiga +${fmt(c.pph)}</p>
   ${c.max?'<div class="gain">Eng yuqori daraja ✅</div>':`<div class="gain">Soatlik daromad: +${fmt(c.gain)}</div>
   <div class="cost">${fmt(c.cost)} 🪙</div>`}
