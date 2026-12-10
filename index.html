@@ -548,7 +548,7 @@ function setMe(m){ME=m;recvAt=Date.now();try{mineDraw()}catch(e){}}
 let mt;function msg(t){$("gMsg").textContent=t;clearTimeout(mt);mt=setTimeout(()=>$("gMsg").textContent="",2400)}
 function haptic(){try{TG&&TG.HapticFeedback.impactOccurred("light")}catch(e){}}
 const BOOSTS=[
- {k:"refill",ic:"⚡",n:"To'liq energiya",d:()=>"Bugun qoldi: "+ME.refills+" / 3",cost:()=>0,ok:()=>ME.refills>0&&localEn()<ME.max_energy-1},
+ {k:"refill",ic:"⚡",n:"To'liq energiya",d:()=>{const n=ME.refill_next-Date.now();if(ME.refills<3&&n>0){const h=Math.floor(n/3600e3),m=Math.floor(n%3600e3/60e3);return "Qoldi: "+ME.refills+" / 3 · to'ladi: "+h+" soat "+m+" daq"}return "Qoldi: "+ME.refills+" / 3 · har 3 soatda to'ladi"},cost:()=>0,ok:()=>ME.refills>0&&localEn()<ME.max_energy-1},
  {k:"tap",ic:"👆",n:"Multitap",d:()=>"Har bosish: +"+ME.tap_lv+" → +"+(ME.tap_lv+1),cost:()=>ME.tap_cost,ok:()=>localBal()>=ME.tap_cost},
  {k:"en",ic:"🔋",n:"Energiya limiti",d:()=>ME.max_energy+" → "+(ME.max_energy+250),cost:()=>ME.en_cost,ok:()=>localBal()>=ME.en_cost}
 ];

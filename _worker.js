@@ -10,6 +10,7 @@ const DAILY_BONUS = 500;
 const REGEN_PER_SEC = 2;
 const MAX_TAPS_PER_SEC = 20;
 const REFILLS_PER_DAY = 3;
+const REFILL_MS = 3 * 3600e3; // "To'liq energiya" bonuslari ishlatilgandan 3 soat o'tib yana to'ladi
 const CHANNEL_BONUS = 1000;  // kanalga obuna uchun (bir marta)
 const OFFLINE_CAP_MS = 3 * 3600e3; // yo'qligingizda ko'pi bilan 3 soatlik daromad
 const DAILY_REWARDS = [500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 25000, 50000];
@@ -168,7 +169,10 @@ function tick(u) {
   const now = Date.now();
   u.energy = Math.min(maxEnergy(u), u.energy + ((now - u.t) / 1000) * REGEN_PER_SEC);
   const d = day();
-  if (u.refill_day !== d) { u.refill_day = d; u.refills = REFILLS_PER_DAY; }
+  // refill_day — birinchi bonus ishlatilgan vaqt (ms). 3 soat o'tsa, hammasi qayta to'ladi
+  const rs = Number(u.refill_day);
+  if (u.refills >= REFILLS_PER_DAY) u.refill_day = "";
+  else if (!rs || now >= rs + REFILL_MS) { u.refills = REFILLS_PER_DAY; u.refill_day = ""; }
   if (u.combo_day !== d) { u.combo_day = d; u.combo_got = ""; }
   // Passiv (soatlik) daromad — ko'pi bilan 3 soat to'planadi
   u.earned = 0;
@@ -212,7 +216,7 @@ function comboState(u) {
 function publicState(u) {
   return {
     id: u.id, name: u.name, bal: u.bal, tap_lv: u.tap_lv, en_lv: u.en_lv,
-    energy: Math.floor(u.energy), max_energy: maxEnergy(u), refills: u.refills,
+    energy: Math.floor(u.energy), max_energy: maxEnergy(u), refills: u.refills, refill_next: Number(u.refill_day) ? Number(u.refill_day) + REFILL_MS : 0,
     bonus_today: u.bonus_day === day(), invited: u.invited, sub: !!u.sub, channel_bonus: CHANNEL_BONUS,
     tap_cost: tapCost(u.tap_lv), en_cost: enCost(u.en_lv),
     pph: u.pph || 0, spent: u.spent ?? calcSpent(u), cards: cardsState(u), daily: dailyState(u), combo: comboState(u),
@@ -247,7 +251,7 @@ async function login(db, tg) {
       db.prepare(
         `INSERT INTO users (id, name, username, photo, bal, energy, t, refills, refill_day, ref_by, created)
          VALUES (?, ?, ?, ?, ?, 500, ?, ?, ?, ?, ?)`
-      ).bind(user.id, name, user.username || null, user.photo_url || null, start_bal, now, REFILLS_PER_DAY, day(), refBy, now),
+      ).bind(user.id, name, user.username || null, user.photo_url || null, start_bal, now, REFILLS_PER_DAY, "", refBy, now),
     ];
     if (refBy) stmts.push(db.prepare(`UPDATE users SET bal = bal + ?, invited = invited + 1 WHERE id=?`).bind(INVITER_BONUS, refBy));
     await db.batch(stmts);
@@ -330,7 +334,7 @@ async function onRequest({ request, env, params }) {
   if (path === "boost") {
     const k = body.k;
     let msg = null;
-    if (k === "refill" && u.refills > 0) { u.refills -= 1; u.energy = maxEnergy(u); msg = "Energiya to'ldi ⚡"; }
+    if (k === "refill" && u.refills > 0) { if (u.refills >= REFILLS_PER_DAY) u.refill_day = String(now); u.refills -= 1; u.energy = maxEnergy(u); msg = "Energiya to'ldi ⚡"; }
     else if (k === "tap" && u.bal >= tapCost(u.tap_lv)) { u.spent += tapCost(u.tap_lv); u.bal -= tapCost(u.tap_lv); u.tap_lv += 1; msg = `Endi har bosish +${u.tap_lv} 💪`; }
     else if (k === "en" && u.bal >= enCost(u.en_lv)) { u.spent += enCost(u.en_lv); u.bal -= enCost(u.en_lv); u.en_lv += 1; msg = "Energiya limiti oshdi 🔋"; }
     u.t = now;
