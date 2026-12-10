@@ -505,6 +505,7 @@ function show(v){
  for(const b of document.querySelectorAll(".nv"))b.classList.toggle("on",b.dataset.nav===tab);
  $("hello").hidden=tab!=="home";
  if(v==="friends")try{loadFriends()}catch(e){}
+ clearInterval(window.__frT);if(v==="friends")window.__frT=setInterval(()=>{if(!document.hidden)loadFriends()},10000);
  if(v==="game")try{gdraw()}catch(e){}
  scrollTo(0,0);
 }

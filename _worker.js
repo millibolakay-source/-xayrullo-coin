@@ -796,6 +796,22 @@ async function onTelegram(request, env, origin) {
   if (refStart && Number(refStart[1]) !== chat && env.DB) {
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
     await env.DB.prepare(`INSERT OR IGNORE INTO kv (k, v) VALUES (?, ?)`).bind("ref_" + chat, refStart[1]).run();
+    // Darhol hisoblash: do'st o'yinga kirishini kutmasdan ro'yxatga qo'shamiz va taklif qilganga xabar beramiz
+    try {
+      const inviterId = Number(refStart[1]);
+      const before = await env.DB.prepare(`SELECT ref_by FROM users WHERE id=?`).bind(chat).first();
+      if (!before || !before.ref_by) {
+        await ensureSchema(env.DB);
+        await login(env.DB, { user: { id: chat, first_name: msg.from?.first_name, last_name: msg.from?.last_name, username: msg.from?.username }, start: "ref_" + inviterId });
+        const after = await env.DB.prepare(`SELECT ref_by FROM users WHERE id=?`).bind(chat).first();
+        if (after?.ref_by === inviterId) {
+          const nm = `${msg.from?.first_name || ""} ${msg.from?.last_name || ""}`.trim() || "Do'stingiz";
+          await tg(env, "sendMessage", { chat_id: inviterId, parse_mode: "HTML",
+            text: `🎉 <b>${escHtml(nm)}</b> sizning havolangiz orqali qo'shildi!\n+${INVITER_BONUS.toLocaleString("ru-RU")} tanga hisobingizga tushdi 🪙`,
+            reply_markup: { inline_keyboard: [[{ text: "🎮 O'yinni ochish", web_app: { url: origin } }]] } });
+        }
+      }
+    } catch (e) {}
   }
   if (anonStart) {
     const target = anonId(anonStart[1]);
