@@ -295,6 +295,10 @@ async function onRequest({ request, env, params }) {
   if (!tg) return json({ error: "Telegram orqali oching" }, 401);
 
   if (path === "login") {
+    // Bot orqali kelgan taklif (t.me/bot?start=ref_ID) — mini ilovaga parametr kelmasa, saqlanganidan olamiz
+    if (!/^ref_\d+$/.test(tg.start || "")) {
+      try { const pr = await db.prepare(`SELECT v FROM kv WHERE k=?`).bind("ref_" + tg.user.id).first(); if (pr?.v) tg.start = "ref_" + pr.v; } catch {}
+    }
     const res = await login(db, tg);
     checkMilestone(db, env).catch(() => {});
     return json(res);
@@ -788,6 +792,11 @@ async function onTelegram(request, env, origin) {
 
   const isStart = /^\/start\b/.test(text) || /^\/help\b/.test(text);
   const anonStart = text.match(/^\/start\s+a_([0-9a-z]+)/);
+  const refStart = text.match(/^\/start\s+ref_(\d{1,20})/);
+  if (refStart && Number(refStart[1]) !== chat && env.DB) {
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
+    await env.DB.prepare(`INSERT OR IGNORE INTO kv (k, v) VALUES (?, ?)`).bind("ref_" + chat, refStart[1]).run();
+  }
   if (anonStart) {
     const target = anonId(anonStart[1]);
     if (target === chat) { await showAnonLink(env, chat); return new Response("ok"); }
@@ -815,6 +824,7 @@ async function onTelegram(request, env, origin) {
     await tg(env, "sendMessage", {
       chat_id: chat, parse_mode: "HTML",
       text: `Salom, ${escHtml(msg.from?.first_name || "do'stim")}! 👋\n\n` +
+        (refStart ? `🎁 Sizni do'stingiz taklif qildi! Pastdagi <b>🎮 Xayrullo Coin o'ynash</b> tugmasini bosing — sizga <b>+${NEWBIE_BONUS.toLocaleString("ru-RU")}</b> tanga sovg'a!\n\n` : "") +
         `📥 <b>Video yuklash</b> — menga Instagram, TikTok, YouTube, Facebook, Pinterest yoki boshqa saytdagi video havolasini yuboring, videoni o'zim yuklab beraman.\n\n🎵 <b>Musiqa</b> — video tagidagi tugmalar orqali qo'shiqni topaman va MP3 qilib yuboraman.\n\n` +
         `💌 <b>Anonim xabarlar</b> — shaxsiy havolangizni oling, do'stlaringiz sizga ismsiz yozadi.\n\n` +
         `🎮 <b>Xayrullo Coin</b> — tanga yig'ing, kartalarni oshiring va reytingda birinchi bo'ling!`,

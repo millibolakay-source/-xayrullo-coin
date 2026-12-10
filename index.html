@@ -654,7 +654,7 @@ async function loadTop(){
  }catch(e){$("lbList").innerHTML='<p class="lbinfo">Yuklab bo\'lmadi. Internetni tekshiring.</p>'}
  gdraw();
 }
-const myLink=()=>ME?`https://t.me/${BOT}?startapp=ref_${ME.id}`:`https://t.me/${BOT}`;
+const myLink=()=>ME?`https://t.me/${BOT}?start=ref_${ME.id}`:`https://t.me/${BOT}`; // bot orqali — har doim ishlaydi
 async function loadFriends(){
  $("invLink").textContent=myLink().replace("https://","");
  if(!INIT)return;
