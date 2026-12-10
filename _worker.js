@@ -950,6 +950,14 @@ export default {
     if (url.pathname.startsWith("/api/")) {
       return onRequest({ request, env, params: { path: url.pathname.slice(5).split("/").filter(Boolean) } });
     }
-    return env.ASSETS.fetch(request);
+    const res = await env.ASSETS.fetch(request);
+    // Sahifa (HTML) keshlanmasin — Telegram har safar eng yangi versiyani ochsin
+    const ct = res.headers.get("content-type") || "";
+    if (ct.includes("text/html")) {
+      const h = new Headers(res.headers);
+      h.set("Cache-Control", "no-cache, no-store, must-revalidate");
+      return new Response(res.body, { status: res.status, headers: h });
+    }
+    return res;
   },
 };
