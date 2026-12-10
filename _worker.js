@@ -562,6 +562,7 @@ async function refInfo(env, chat, origin) {
   const myPend = pend.filter((p) => String(p.v) === String(chat)).length;
   const err = await one(`SELECT v FROM kv WHERE k='referr_last'`);
   const recent = (await db.prepare(`SELECT name, ref_by, created FROM users ORDER BY created DESC LIMIT 8`).all()).results || [];
+  const tops = (await db.prepare(`SELECT f.ref_by AS ref_by, COUNT(*) AS n, (SELECT name FROM users u WHERE u.id = f.ref_by) AS name FROM users f WHERE f.ref_by IS NOT NULL GROUP BY f.ref_by ORDER BY n DESC LIMIT 10`).all()).results || [];
   const ago = (ms) => { const h = Math.floor((Date.now() - ms) / 3600e3); return h < 24 ? h + " soat" : Math.floor(h / 24) + " kun"; };
   await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text:
     `🔎 <b>Takliflar tekshiruvi</b>\n\n` +
@@ -570,6 +571,8 @@ async function refInfo(env, chat, origin) {
     `🛠 Hozir tuzatildi: <b>${fixed}</b>\n✅ Avvaldan hisoblangan: ${already}\n⌛ 14 kundan eski akkaunt: ${old}\n❌ Xato: ${failed}\n\n` +
     `🤝 <b>Sizning do'stlaringiz (${mine.length}):</b>\n${mine.map((m) => "• " + escHtml(m.name || "—") + " — " + ago(m.created) + " oldin").join("\n") || "—"}\n\n` +
     `🆕 Oxirgi qo'shilgan o'yinchilar:\n${recent.map((r) => "• " + escHtml(r.name || "—") + (r.ref_by ? " (taklif ✓)" : " (taklifsiz)") + " — " + ago(r.created)).join("\n")}` +
+    `\n\n🏅 <b>Kim nechta taklif qilgan:</b>\n${tops.map((t) => "• " + escHtml(t.name || "—") + " (id:" + t.ref_by + ") — " + t.n + " ta").join("\n") || "—"}` +
+    `\n\n🆔 Siz hozir yozayotgan akkaunt: ${chat}` +
     (err.v ? `\n\n⚠️ Oxirgi xato: ${escHtml(String(err.v).slice(0, 200))}` : ""),
   });
 }
