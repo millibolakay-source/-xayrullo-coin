@@ -16,7 +16,7 @@ const OFFLINE_CAP_MS = 3 * 3600e3; // yo'qligingizda ko'pi bilan 3 soatlik darom
 const DAILY_REWARDS = [500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 25000, 50000];
 const COMBO_REWARD = 20000;
 const CARD_MAX_LV = 20;
-const LATE_REF_MS = 48 * 3600e3; // yangi o'yinchi 48 soat ichida taklif havolasi bilan kirsa ham hisoblanadi
+const LATE_REF_MS = 14 * 24 * 3600e3; // yangi o'yinchi 48 soat ichida taklif havolasi bilan kirsa ham hisoblanadi
 
 // Kartalar (Hamster "Mine" g'oyasi): bc — boshlang'ich narx, bp — 1-darajadagi soatlik daromad
 const CARDS = [
@@ -530,6 +530,50 @@ async function checkMilestone(db, env) {
     text: `🎉 <b>Tabriklaymiz!</b> Siz Xayrullo Coin reytingi bo'yicha g'olib bo'ldingiz va <b>${MILESTONE_PRIZE.toLocaleString("ru-RU")} so'm</b> yutdingiz! 🏆\n\nSovrinni olish uchun tez orada siz bilan bog'lanamiz.` });
 }
 
+// ---- Takliflarni tekshirish va hisoblanmay qolganlarini tuzatish (faqat admin) ----
+async function refInfo(env, chat, origin) {
+  const db = env.DB;
+  await ensureSchema(db);
+  await db.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
+  const pend = (await db.prepare(`SELECT k, v FROM kv WHERE k GLOB 'ref_[0-9]*'`).all()).results || [];
+  let fixed = 0, already = 0, old = 0, nouser = 0, failed = 0;
+  for (const p of pend) {
+    const fid = Number(p.k.slice(4)), inv = Number(p.v);
+    if (!fid || !inv || fid === inv) continue;
+    const f = await db.prepare(`SELECT id, ref_by, created FROM users WHERE id=?`).bind(fid).first();
+    const inviter = await db.prepare(`SELECT id, ref_by FROM users WHERE id=?`).bind(inv).first();
+    if (!inviter) { failed++; continue; }
+    if (!f) { // o'yin akkaunti yo'q — yaratib, hisoblaymiz
+      try { await login(db, { user: { id: fid, first_name: "Do'st" }, start: "ref_" + inv }); fixed++; } catch { failed++; }
+      continue;
+    }
+    if (f.ref_by) { already++; continue; }
+    if (Date.now() - f.created > LATE_REF_MS) { old++; continue; }
+    if (inviter.ref_by === fid) { failed++; continue; }
+    const r = await db.prepare(`UPDATE users SET ref_by=?, bal = bal + ? WHERE id=? AND ref_by IS NULL`).bind(inv, NEWBIE_BONUS, fid).run();
+    if (r.meta?.changes) { await db.prepare(`UPDATE users SET bal = bal + ?, invited = invited + 1 WHERE id=?`).bind(INVITER_BONUS, inv).run(); fixed++; }
+  }
+  // invited sonini haqiqiy ro'yxat bilan tenglashtirish
+  await db.prepare(`UPDATE users SET invited = (SELECT COUNT(*) FROM users f WHERE f.ref_by = users.id) WHERE id IN (SELECT DISTINCT ref_by FROM users WHERE ref_by IS NOT NULL) OR invited > 0`).run();
+  const one = async (q, ...b) => (await db.prepare(q).bind(...b).first()) || {};
+  const tot = await one(`SELECT COUNT(*) AS n FROM users`);
+  const refd = await one(`SELECT COUNT(*) AS n FROM users WHERE ref_by IS NOT NULL`);
+  const mine = (await db.prepare(`SELECT name, created FROM users WHERE ref_by=? ORDER BY created DESC LIMIT 15`).bind(Number(chat)).all()).results || [];
+  const myPend = pend.filter((p) => String(p.v) === String(chat)).length;
+  const err = await one(`SELECT v FROM kv WHERE k='referr_last'`);
+  const recent = (await db.prepare(`SELECT name, ref_by, created FROM users ORDER BY created DESC LIMIT 8`).all()).results || [];
+  const ago = (ms) => { const h = Math.floor((Date.now() - ms) / 3600e3); return h < 24 ? h + " soat" : Math.floor(h / 24) + " kun"; };
+  await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text:
+    `🔎 <b>Takliflar tekshiruvi</b>\n\n` +
+    `👥 Jami o'yinchilar: ${tot.n || 0}\n🔗 Taklif bilan kelganlar: ${refd.n || 0}\n` +
+    `📨 Yangi havola bosilgan (jami): ${pend.length}, shundan sizniki: ${myPend}\n\n` +
+    `🛠 Hozir tuzatildi: <b>${fixed}</b>\n✅ Avvaldan hisoblangan: ${already}\n⌛ 14 kundan eski akkaunt: ${old}\n❌ Xato: ${failed}\n\n` +
+    `🤝 <b>Sizning do'stlaringiz (${mine.length}):</b>\n${mine.map((m) => "• " + escHtml(m.name || "—") + " — " + ago(m.created) + " oldin").join("\n") || "—"}\n\n` +
+    `🆕 Oxirgi qo'shilgan o'yinchilar:\n${recent.map((r) => "• " + escHtml(r.name || "—") + (r.ref_by ? " (taklif ✓)" : " (taklifsiz)") + " — " + ago(r.created)).join("\n")}` +
+    (err.v ? `\n\n⚠️ Oxirgi xato: ${escHtml(String(err.v).slice(0, 200))}` : ""),
+  });
+}
+
 // ---- Admin (kanal egasi) va statistika ----
 let adminCache = null;
 async function getAdmin(env) {
@@ -779,6 +823,7 @@ async function onTelegram(request, env, origin) {
     else await tg(env, "sendMessage", { chat_id: chat, text: "Bu buyruq faqat bot egasi uchun 🙂" });
     return new Response("ok");
   }
+  if (/^\/refinfo\b/.test(text) && isAdmin) { await refInfo(env, chat, origin); return new Response("ok"); }
   if (/^\/id\b/.test(text)) {
     await tg(env, "sendMessage", { chat_id: chat, text: `Sizning ID raqamingiz: ${chat}` });
     return new Response("ok");
@@ -815,7 +860,9 @@ async function onTelegram(request, env, origin) {
             reply_markup: { inline_keyboard: [[{ text: "🎮 O'yinni ochish", web_app: { url: origin } }]] } });
         }
       }
-    } catch (e) {}
+    } catch (e) {
+      try { await env.DB.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind("referr_last", new Date().toISOString() + " " + chat + ": " + (e?.message || e)).run(); } catch {}
+    }
   }
   if (anonStart) {
     const target = anonId(anonStart[1]);
