@@ -595,7 +595,7 @@ function openCard(id){
   ${c.lock?`<p style="color:#ffd36e">🔒 ${esc(c.lock)}</p>`:""}
   <button class="go" id="buyGo" data-card="${c.id}" ${can?"":"disabled"}>${c.max?"Tayyor":c.lock?"Qulflangan":localBal()<c.cost?"Tanga yetmayapti":"Oshirish 🚀"}</button>`);
 }
-$("prize").onclick=()=>sheet(`<img src="spark.jpg" alt="" style="width:100%;border-radius:18px;margin-bottom:12px"><h3>🏆 Bosh sovrin — Chevrolet Spark</h3><p>Reytingda <b>1-o'rinni</b> egallagan o'yinchiga Spark avtomobili sovg'a qilinadi!</p><p>Tanga yig'ing, kartalarni oshiring va do'stlaringizni taklif qiling. Shartlar va muddat kanalda e'lon qilinadi.</p>`);
+$("prize").onclick=()=>sheet(`<img src="spark.jpg" alt="" style="width:100%;border-radius:18px;margin-bottom:12px"><h3>🏆 Bosh sovrin — Chevrolet Spark</h3><p>Reytingda <b>1-o'rinni</b> egallagan o'yinchiga Spark avtomobili sovg'a qilinadi!</p><p>Tanga yig'ing, kartalarni oshiring va do'stlaringizni taklif qiling.</p><p style="color:#ffd36e">⏳ Konkurs muddati o'yinchilar soni belgilangan maqsadga yetganda e'lon qilinadi. Kanalimizni kuzatib boring!</p>`);
 $("cards").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(b&&ME)openCard(b.dataset.c)});
 $("sbox").addEventListener("click",async e=>{
  const b=e.target.closest("#buyGo");if(b&&!b.disabled){b.disabled=true;await flush();
