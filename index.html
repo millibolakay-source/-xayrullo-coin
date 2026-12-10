@@ -313,6 +313,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .slot i{font-style:normal;font-size:30px;font-weight:900;color:#8ea5e6}
 .slot.got{border-style:solid;border-color:#4b95ff;background:linear-gradient(180deg,rgba(75,149,255,.35),rgba(24,70,201,.35))}
 .slot.got i{font-size:30px}.slot small{display:block;font-size:11px;font-weight:800;line-height:1.15}
+.prize{position:relative;display:block;width:100%;border-radius:22px;overflow:hidden;margin-bottom:12px;border:2px solid rgba(255,210,90,.8);box-shadow:0 0 26px rgba(255,190,40,.35)}
+.prize img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
+.prize .pz{position:absolute;left:0;right:0;bottom:0;padding:22px 14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.85));text-align:left}
+.prize .pz b{display:block;font-size:13px;color:#ffd54a;letter-spacing:.5px}.prize .pz em{font-style:normal;font-weight:900;font-size:19px;color:#fff}
 .mcats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
 .mcat{min-height:38px;border-radius:14px;font-weight:900;font-size:13px;color:#c3cde6;border:1px solid var(--line)}
 .mcat[aria-pressed=true]{background:rgba(75,149,255,.3);color:#fff;border-color:#4b95ff}
@@ -380,6 +384,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     <div class="boosts" id="boosts"></div>
   </div>
   <div class="gpane" id="p-top" hidden>
+    <button class="prize" id="prize"><img src="spark.jpg" alt="Bosh sovrin — Spark"><span class="pz"><b>🏆 1-o'rin uchun</b><em>BOSH SOVRIN — SPARK 🚗</em></span></button>
     <div class="lbme" id="lbMe"></div>
     <div class="lbl" id="lbList"><p class="lbinfo">Yuklanmoqda…</p></div>
     <p class="lbinfo" id="lbInfo"></p>
@@ -590,6 +595,7 @@ function openCard(id){
   ${c.lock?`<p style="color:#ffd36e">🔒 ${esc(c.lock)}</p>`:""}
   <button class="go" id="buyGo" data-card="${c.id}" ${can?"":"disabled"}>${c.max?"Tayyor":c.lock?"Qulflangan":localBal()<c.cost?"Tanga yetmayapti":"Oshirish 🚀"}</button>`);
 }
+$("prize").onclick=()=>sheet(`<img src="spark.jpg" alt="" style="width:100%;border-radius:18px;margin-bottom:12px"><h3>🏆 Bosh sovrin — Chevrolet Spark</h3><p>Reytingda <b>1-o'rinni</b> egallagan o'yinchiga Spark avtomobili sovg'a qilinadi!</p><p>Tanga yig'ing, kartalarni oshiring va do'stlaringizni taklif qiling. Shartlar va muddat kanalda e'lon qilinadi.</p>`);
 $("cards").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(b&&ME)openCard(b.dataset.c)});
 $("sbox").addEventListener("click",async e=>{
  const b=e.target.closest("#buyGo");if(b&&!b.disabled){b.disabled=true;await flush();
