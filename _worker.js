@@ -510,10 +510,16 @@ async function checkMilestone(db, env) {
   if (!ins.meta?.changes) return; // allaqachon xabar berilgan
   const admin = await getAdmin(env);
   if (!admin) return;
-  const top = (await db.prepare(`SELECT id, name, bal + COALESCE(spent, 0) AS s FROM users ORDER BY s DESC LIMIT 10`).all()).results || [];
-  const list = top.map((p, i) => `${i + 1}. ${escHtml(p.name || "—")} — ${Number(p.s).toLocaleString("ru-RU")} 🪙 (id:${p.id})`).join("\n");
+  const top = (await db.prepare(`SELECT id, name, username, bal + COALESCE(spent, 0) AS s FROM users ORDER BY s DESC LIMIT 20`).all()).results || [];
+  const past = new Set(((await db.prepare(`SELECT v FROM kv WHERE k LIKE 'winner_%'`).all()).results || []).map((r) => String(r.v)));
+  const win = top.find((p) => !past.has(String(p.id))); // oldin yutmagan eng yuqori o'yinchi
+  if (win) await db.prepare(`INSERT OR IGNORE INTO kv (k, v) VALUES (?, ?)`).bind("winner_" + n, String(win.id)).run();
+  const list = top.slice(0, 10).map((p, i) => `${i + 1}. ${escHtml(p.name || "—")} — ${Number(p.s).toLocaleString("ru-RU")} 🪙${past.has(String(p.id)) ? " (oldin yutgan)" : ""}`).join("\n");
+  const w = win ? `🏆 <b>G'olib: ${escHtml(win.name || "—")}</b>${win.username ? " @" + escHtml(win.username) : ""} — <a href="tg://user?id=${win.id}">profilini ochish</a> (id:${win.id})\n\n` : "";
   await tg(env, "sendMessage", { chat_id: admin, parse_mode: "HTML",
-    text: `🎉 <b>O'yinchilar soni ${n.toLocaleString("ru-RU")} ga yetdi!</b>\n\n${MILESTONE_PRIZE.toLocaleString("ru-RU")} so'mlik sovrin vaqti. Hozirgi reyting top-10:\n\n${list}` });
+    text: `🎉 <b>O'yinchilar soni ${n.toLocaleString("ru-RU")} ga yetdi!</b>\n${MILESTONE_PRIZE.toLocaleString("ru-RU")} so'mlik sovrin vaqti.\n\n${w}Reyting top-10:\n${list}` });
+  if (win) await tg(env, "sendMessage", { chat_id: win.id, parse_mode: "HTML",
+    text: `🎉 <b>Tabriklaymiz!</b> Siz Xayrullo Coin reytingi bo'yicha g'olib bo'ldingiz va <b>${MILESTONE_PRIZE.toLocaleString("ru-RU")} so'm</b> yutdingiz! 🏆\n\nSovrinni olish uchun tez orada siz bilan bog'lanamiz.` });
 }
 
 // ---- Admin (kanal egasi) va statistika ----
