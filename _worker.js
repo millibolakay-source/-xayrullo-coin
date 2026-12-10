@@ -296,6 +296,7 @@ async function onRequest({ request, env, params }) {
 
   if (path === "login") {
     const res = await login(db, tg);
+    checkMilestone(db, env).catch(() => {});
     return json(res);
   }
 
@@ -397,10 +398,11 @@ async function onRequest({ request, env, params }) {
   }
 
   if (path === "top") {
-    const top = await db.prepare(`SELECT id, name, photo, bal FROM users ORDER BY bal DESC, created ASC LIMIT 50`).all();
-    const rank = await db.prepare(`SELECT COUNT(*) + 1 AS r FROM users WHERE bal > ?`).bind(u.bal).first();
+    // Reyting jami ishlab topilgan tanga bo'yicha (balans + sarflangan) — karta olgan o'yinchi pastga tushmaydi
+    const top = await db.prepare(`SELECT id, name, photo, bal + COALESCE(spent, 0) AS bal FROM users ORDER BY bal DESC, created ASC LIMIT 50`).all();
+    const rank = await db.prepare(`SELECT COUNT(*) + 1 AS r FROM users WHERE bal + COALESCE(spent, 0) > ?`).bind(u.bal + (u.spent || 0)).first();
     const total = await db.prepare(`SELECT COUNT(*) AS n FROM users`).first();
-    return json({ top: top.results, rank: rank.r, total: total.n, me: publicState(u) });
+    return json({ top: top.results, rank: rank.r, total: total.n, milestone: MILESTONE, prize: MILESTONE_PRIZE, me: publicState(u) });
   }
 
   if (path === "friends") {
@@ -496,6 +498,22 @@ async function getMedia(env, id) {
   if (!env.DB) return null;
   await mediaTable(env);
   return await env.DB.prepare("SELECT * FROM media WHERE id=?").bind(id).first();
+}
+
+// ---- Har 1000 o'yinchida sovrin: admin'ga xabar ----
+const MILESTONE = 1000, MILESTONE_PRIZE = 200000;
+async function checkMilestone(db, env) {
+  const n = (await db.prepare(`SELECT COUNT(*) AS n FROM users`).first())?.n || 0;
+  if (!n || n % MILESTONE !== 0) return;
+  await db.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
+  const ins = await db.prepare(`INSERT OR IGNORE INTO kv (k, v) VALUES (?, ?)`).bind("milestone_" + n, String(Date.now())).run();
+  if (!ins.meta?.changes) return; // allaqachon xabar berilgan
+  const admin = await getAdmin(env);
+  if (!admin) return;
+  const top = (await db.prepare(`SELECT id, name, bal + COALESCE(spent, 0) AS s FROM users ORDER BY s DESC LIMIT 10`).all()).results || [];
+  const list = top.map((p, i) => `${i + 1}. ${escHtml(p.name || "—")} — ${Number(p.s).toLocaleString("ru-RU")} 🪙 (id:${p.id})`).join("\n");
+  await tg(env, "sendMessage", { chat_id: admin, parse_mode: "HTML",
+    text: `🎉 <b>O'yinchilar soni ${n.toLocaleString("ru-RU")} ga yetdi!</b>\n\n${MILESTONE_PRIZE.toLocaleString("ru-RU")} so'mlik sovrin vaqti. Hozirgi reyting top-10:\n\n${list}` });
 }
 
 // ---- Admin (kanal egasi) va statistika ----

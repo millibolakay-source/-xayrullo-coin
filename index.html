@@ -317,6 +317,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .prize img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover}
 .prize .pz{position:absolute;left:0;right:0;bottom:0;padding:22px 14px 12px;background:linear-gradient(transparent,rgba(0,0,0,.85));text-align:left}
 .prize .pz b{display:block;font-size:13px;color:#ffd54a;letter-spacing:.5px}.prize .pz em{font-style:normal;font-weight:900;font-size:19px;color:#fff}
+.mile{border-radius:20px;padding:12px 14px;margin-bottom:12px;border:1px solid rgba(255,210,90,.5)}
+.mile .mt{font-size:14px;font-weight:700;line-height:1.35}.mile .gd{color:#ffd54a}
+.mbar{height:12px;border-radius:99px;background:rgba(255,255,255,.1);margin:10px 0 6px;overflow:hidden}.mbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffd54a,#ff9d00);transition:width .4s}
+.mile .ms{font-size:12.5px;color:#c3cde6}
 .mcats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
 .mcat{min-height:38px;border-radius:14px;font-weight:900;font-size:13px;color:#c3cde6;border:1px solid var(--line)}
 .mcat[aria-pressed=true]{background:rgba(75,149,255,.3);color:#fff;border-color:#4b95ff}
@@ -385,6 +389,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   </div>
   <div class="gpane" id="p-top" hidden>
     <button class="prize" id="prize"><img src="spark.jpg" alt="Bosh sovrin — Spark"><span class="pz"><b>🏆 1-o'rin uchun</b><em>BOSH SOVRIN — SPARK 🚗</em></span></button>
+    <div class="mile glass" id="mile"><div class="mt">🎁 Har <b>1 000</b> ta yangi o'yinchida — <b class="gd">200 000 so'm</b> sovrin!</div><div class="mbar"><i id="mileBar"></i></div><div class="ms" id="mileTxt">…</div></div>
     <div class="lbme" id="lbMe"></div>
     <div class="lbl" id="lbList"><p class="lbinfo">Yuklanmoqda…</p></div>
     <p class="lbinfo" id="lbInfo"></p>
@@ -641,9 +646,11 @@ const medal=r=>r===1?"🥇":r===2?"🥈":r===3?"🥉":r;
 async function loadTop(){
  if(!INIT)return;await flush();
  try{const r=await api("top");if(r.me)setMe(r.me);
-  $("lbMe").innerHTML=`<span class="rk" style="width:auto;font-weight:900">#${esc(r.rank)}</span>${av(ME)}<span class="nm2">Siz · ${esc(ME.name)}</span><span class="sc">${fmt(ME.bal)} 🪙</span>`;
+  $("lbMe").innerHTML=`<span class="rk" style="width:auto;font-weight:900">#${esc(r.rank)}</span>${av(ME)}<span class="nm2">Siz · ${esc(ME.name)}</span><span class="sc">${fmt(ME.bal+(ME.spent||0))} 🪙</span>`;
   $("lbList").innerHTML=r.top.length?r.top.map((p,i)=>`<div class="lr glass ${p.id===ME.id?"mine":""}"><span class="rk">${medal(i+1)}</span>${av(p)}<span class="nm2">${esc(p.name)}</span><span class="sc">${fmt(p.bal)}</span></div>`).join(""):'<p class="lbinfo">Hali o\'yinchilar yo\'q.</p>';
-  $("lbInfo").textContent="Jami o'yinchilar: "+fmt(r.total);
+  $("lbInfo").textContent="Jami o'yinchilar: "+fmt(r.total)+" · reyting jami ishlab topilgan tanga bo'yicha";
+  const M=r.milestone||1000,done=r.total%M,next=r.total-done+M;
+  $("mileBar").style.width=(done/M*100)+"%";$("mileTxt").textContent=fmt(r.total)+" / "+fmt(next)+" o'yinchi · keyingi sovringacha "+fmt(next-r.total)+" ta qoldi";
  }catch(e){$("lbList").innerHTML='<p class="lbinfo">Yuklab bo\'lmadi. Internetni tekshiring.</p>'}
  gdraw();
 }
