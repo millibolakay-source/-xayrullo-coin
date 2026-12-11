@@ -250,6 +250,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
       <div class="st glass"><small>Darajagacha</small><b id="sNext">5 000</b></div>
       <div class="st glass"><small>Soatlik daromad</small><b id="sPph">+0</b></div>
     </div>
+    <button class="r10" id="r10"><span class="r10i">🎁</span><span class="r10t"><b id="r10a">10 ta do'st taklif qil va <em>100 000</em> tanga yutib ol!</b><span class="r10bar"><i id="r10bar"></i></span><small id="r10s">0 / 10 do'st</small></span><span class="r10go" id="r10go">›</span></button>
   </div>
   <div class="stage"><button class="tap" id="tap" aria-label="Tangani bosing"><svg class="coin" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="cf" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#d6e6ff"/><stop offset=".45" stop-color="#3d86ff"/><stop offset="1" stop-color="#0d2f9a"/></radialGradient><linearGradient id="ce" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".5" stop-color="#f3b733"/><stop offset="1" stop-color="#b9780e"/></linearGradient></defs><circle cx="100" cy="104" r="92" fill="#071c5c"/><circle cx="100" cy="98" r="92" fill="url(#ce)"/><circle cx="100" cy="98" r="78" fill="url(#cf)"/><clipPath id="cph"><circle cx="100" cy="98" r="74"/></clipPath><image href="xayrullo.jpg" x="26" y="24" width="148" height="148" preserveAspectRatio="xMidYMin slice" clip-path="url(#cph)"/><circle cx="100" cy="98" r="74" fill="none" stroke="#0d2f9a" stroke-width="3"/><circle cx="100" cy="98" r="69" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2" stroke-dasharray="4 7"/><ellipse cx="70" cy="56" rx="24" ry="10" fill="#fff" opacity=".18" transform="rotate(-30 70 56)"/></svg></button></div>
   <div class="en"><span>⚡</span><div class="eb"><i id="enBar"></i></div><span id="enTxt">500 / 500</span></div>
@@ -321,6 +322,12 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .mile .mt{font-size:14px;font-weight:700;line-height:1.35}.mile .gd{color:#ffd54a}
 .mbar{height:12px;border-radius:99px;background:rgba(255,255,255,.1);margin:10px 0 6px;overflow:hidden}.mbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ffd54a,#ff9d00);transition:width .4s}
 .mile .ms{font-size:12.5px;color:#c3cde6}
+.r10{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:10px 12px;border-radius:18px;text-align:left;background:linear-gradient(100deg,rgba(255,196,50,.25),rgba(40,70,170,.35));border:1.5px solid rgba(255,210,90,.75);box-shadow:0 0 22px rgba(255,185,40,.25);animation:r10p 2.4s ease-in-out infinite}
+@keyframes r10p{50%{box-shadow:0 0 34px rgba(255,185,40,.5)}}
+.r10i{font-size:30px}.r10t{flex:1;min-width:0}.r10t b{display:block;font-size:13.5px;line-height:1.25}.r10t em{font-style:normal;color:#ffd54a}
+.r10bar{display:block;height:7px;border-radius:9px;background:rgba(255,255,255,.12);margin:6px 0 3px;overflow:hidden}.r10bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd54a,#ff9d00);border-radius:9px}
+.r10t small{font-size:11.5px;color:#c3cde6}.r10go{font-size:26px;color:#ffd54a;font-weight:900}
+.r10.ready .r10go{font-size:13px;background:#ffd54a;color:#2a1600;padding:8px 10px;border-radius:12px}
 .mcats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
 .mcat{min-height:38px;border-radius:14px;font-weight:900;font-size:13px;color:#c3cde6;border:1px solid var(--line)}
 .mcat[aria-pressed=true]{background:rgba(75,149,255,.3);color:#fff;border-color:#4b95ff}
@@ -544,7 +551,11 @@ const perTap=()=>ME?ME.tap_lv:1;
 const localEn=()=>ME?Math.min(ME.max_energy,ME.energy+(Date.now()-recvAt)/1000*2)-(pending+sending)*perTap():0;
 const passive=()=>ME&&ME.pph?ME.pph*(Date.now()-recvAt)/3600e3:0;
 const localBal=()=>ME?ME.bal+(pending+sending)*perTap()+passive():0;
-function setMe(m){ME=m;recvAt=Date.now();try{mineDraw()}catch(e){}}
+function setMe(m){ME=m;recvAt=Date.now();try{mineDraw()}catch(e){}try{r10draw()}catch(e){}}
+function r10draw(){if(!ME)return;const g=ME.ref10_goal||10,n=Math.min(g,ME.invited||0),b=$("r10");
+ if(ME.ref10){b.hidden=true;return}b.hidden=false;
+ $("r10bar").style.width=(n/g*100)+"%";$("r10s").textContent=n+" / "+g+" do'st"+(n<g?" · yana "+(g-n)+" ta":"");
+ b.classList.toggle("ready",n>=g);$("r10go").textContent=n>=g?"OLISH":"›";}
 let mt;function msg(t){$("gMsg").textContent=t;clearTimeout(mt);mt=setTimeout(()=>$("gMsg").textContent="",2400)}
 function haptic(){try{TG&&TG.HapticFeedback.impactOccurred("light")}catch(e){}}
 const BOOSTS=[
@@ -601,6 +612,7 @@ function openCard(id){
   ${c.lock?`<p style="color:#ffd36e">🔒 ${esc(c.lock)}</p>`:""}
   <button class="go" id="buyGo" data-card="${c.id}" ${can?"":"disabled"}>${c.max?"Tayyor":c.lock?"Qulflangan":localBal()<c.cost?"Tanga yetmayapti":"Oshirish 🚀"}</button>`);
 }
+$("r10").onclick=async()=>{if(!ME)return;if((ME.invited||0)>=(ME.ref10_goal||10)&&!ME.ref10){await flush();const r=await api("ref10");if(r.me)setMe(r.me);if(r.msg)msg(r.msg);haptic();gdraw()}else show("friends")};
 $("prize").onclick=()=>sheet(`<img src="spark.jpg" alt="" style="width:100%;border-radius:18px;margin-bottom:12px"><h3>🏆 Bosh sovrin — Chevrolet Spark</h3><p>Reytingda <b>1-o'rinni</b> egallagan o'yinchiga Spark avtomobili sovg'a qilinadi!</p><p>Tanga yig'ing, kartalarni oshiring va do'stlaringizni taklif qiling.</p><p style="color:#ffd36e">⏳ Konkurs muddati o'yinchilar soni belgilangan maqsadga yetganda e'lon qilinadi. Kanalimizni kuzatib boring!</p>`);
 $("cards").addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(b&&ME)openCard(b.dataset.c)});
 $("sbox").addEventListener("click",async e=>{

@@ -16,6 +16,7 @@ const OFFLINE_CAP_MS = 3 * 3600e3; // yo'qligingizda ko'pi bilan 3 soatlik darom
 const DAILY_REWARDS = [500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 25000, 50000];
 const COMBO_REWARD = 20000;
 const CARD_MAX_LV = 50;
+const REF10_GOAL = 10, REF10_PRIZE = 100000; // 10 ta do'st — 100 000 tanga
 const LATE_REF_MS = 14 * 24 * 3600e3; // yangi o'yinchi 48 soat ichida taklif havolasi bilan kirsa ham hisoblanadi
 
 // Kartalar (Hamster "Mine" g'oyasi): bc — boshlang'ich narx, bp — 1-darajadagi soatlik daromad
@@ -136,6 +137,7 @@ async function ensureSchema(db) {
     ["combo_day", "TEXT"],
     ["combo_got", "TEXT NOT NULL DEFAULT ''"],
     ["spent", "INTEGER"], // jami sarflangan tanga (liga tushmasligi uchun)
+    ["ref10", "INTEGER NOT NULL DEFAULT 0"], // 10 do'st uchun 100 000 tanga olinganmi
   ].filter(([n]) => !cols.has(n));
   for (const [n, def] of add) {
     try { await db.prepare(`ALTER TABLE users ADD COLUMN ${n} ${def}`).run(); } catch { /* allaqachon bor */ }
@@ -231,7 +233,7 @@ function publicState(u) {
   return {
     id: u.id, name: u.name, bal: u.bal, tap_lv: u.tap_lv, en_lv: u.en_lv,
     energy: Math.floor(u.energy), max_energy: maxEnergy(u), refills: u.refills, refill_next: Number(u.refill_day) ? Number(u.refill_day) + REFILL_MS : 0,
-    bonus_today: u.bonus_day === day(), invited: u.invited, sub: !!u.sub, channel_bonus: CHANNEL_BONUS,
+    bonus_today: u.bonus_day === day(), invited: u.invited, ref10: !!u.ref10, ref10_goal: REF10_GOAL, ref10_prize: REF10_PRIZE, sub: !!u.sub, channel_bonus: CHANNEL_BONUS,
     tap_cost: tapCost(u.tap_lv), en_cost: enCost(u.en_lv),
     pph: u.pph || 0, spent: u.spent ?? calcSpent(u), cards: cardsState(u), daily: dailyState(u), combo: comboState(u),
     server_time: Date.now(),
@@ -387,6 +389,16 @@ async function onRequest({ request, env, params }) {
     return json({ me: publicState(u), msg });
   }
 
+  if (path === "ref10") {
+    let msg = null;
+    if (u.ref10) msg = "Bu sovg'a allaqachon olingan ✅";
+    else if ((u.invited || 0) < REF10_GOAL) msg = `Yana ${REF10_GOAL - (u.invited || 0)} ta do'st taklif qiling 🤝`;
+    else {
+      const r = await db.prepare(`UPDATE users SET bal = bal + ?, ref10 = 1 WHERE id=? AND ref10 = 0`).bind(REF10_PRIZE, u.id).run();
+      if (r.meta?.changes) { u.bal += REF10_PRIZE; u.ref10 = 1; msg = `🎉 +${REF10_PRIZE.toLocaleString("ru-RU")} tanga!`; }
+    }
+    return json({ me: publicState(u), msg });
+  }
   if (path === "daily") {
     const ds = dailyState(u);
     let msg = "Bugungi sovg'a olingan. Ertaga keling! 🌙";
