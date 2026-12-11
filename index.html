@@ -241,7 +241,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 </style>
 <div class="wrap">
   <div class="gtop">
-    <span class="lg glass" id="lgName">🥉 1/10 · Bronza</span>
+    <span class="lg glass" id="lgName">🥉 1/25 · Bronza</span>
     <div class="bal"><svg class="mc" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="cf3" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#d6e6ff"/><stop offset=".45" stop-color="#3d86ff"/><stop offset="1" stop-color="#0d2f9a"/></radialGradient><linearGradient id="ce3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".5" stop-color="#f3b733"/><stop offset="1" stop-color="#b9780e"/></linearGradient></defs><circle cx="100" cy="104" r="92" fill="#071c5c"/><circle cx="100" cy="98" r="92" fill="url(#ce3)"/><circle cx="100" cy="98" r="78" fill="url(#cf3)"/><circle cx="100" cy="98" r="70" fill="none" stroke="#d6e6ff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 7"/><path d="M100 140s-38-22-38-48a20 20 0 0 1 38-8 20 20 0 0 1 38 8c0 26-38 48-38 48z" fill="#fff" fill-opacity=".18"/><text x="100" y="124" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="78" fill="#fff" style="paint-order:stroke" stroke="#0b2a8a" stroke-width="6">X</text><ellipse cx="70" cy="56" rx="26" ry="12" fill="#fff" opacity=".35" transform="rotate(-30 70 56)"/></svg><b id="gBal">0</b></div>
     <div class="lgbar"><i id="lgBar" style="width:0"></i></div>
     <div class="lgt" id="lgNext">2-daraja (Kumush): 5 000 qoldi</div>
@@ -535,7 +535,7 @@ const TG=window.Telegram&&Telegram.WebApp; const INIT=TG&&TG.initData||"";
 const BOT="Xayrullo_akhmadjonov_bot";
 const CH_URL="https://t.me/xayrullo_Akhmadjonov";
 if(TG){try{TG.ready();TG.expand();TG.setHeaderColor("#03060f");TG.setBackgroundColor("#03060f")}catch(e){}}
-const LEAGUES=[[0,"🥉","Bronza"],[5000,"🥈","Kumush"],[25000,"🥇","Oltin"],[100000,"💠","Platina"],[250000,"💎","Olmos"],[500000,"🎖️","Usta"],[1000000,"🏅","Grand usta"],[2500000,"🦸","Qahramon"],[5000000,"🌟","Afsona"],[10000000,"👑","Imperator"]];
+const LEAGUES=[[0,"🥉","Bronza"],[5000,"🥈","Kumush"],[25000,"🥇","Oltin"],[100000,"💠","Platina"],[250000,"💎","Olmos"],[500000,"🎖️","Usta"],[1000000,"🏅","Grand usta"],[2500000,"🦸","Qahramon"],[5000000,"🌟","Afsona"],[10000000,"🤴","Shahzoda"],[20000000,"🔥","Olov"],[35000000,"⚡","Chaqmoq"],[50000000,"🌙","Oy"],[75000000,"☀️","Quyosh"],[100000000,"🌍","Sayyora"],[150000000,"🌌","Galaktika"],[250000000,"🚀","Kosmos"],[400000000,"🐉","Ajdar"],[600000000,"🦁","Sher"],[1000000000,"🦅","Burgut"],[1500000000,"🏰","Sulton"],[2500000000,"💫","Yulduz"],[4000000000,"🔱","Titan"],[6000000000,"🌠","Abadiy"],[10000000000,"👑","Imperator"]];
 const fmt=n=>Math.floor(n).toLocaleString("ru-RU").replace(/ /g," ");
 let apiQ=Promise.resolve();
 const api=(p,b={},keep)=>{const run=()=>fetch("/api/"+p,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({initData:INIT,...b}),keepalive:!!keep}).then(r=>r.json());const pr=apiQ.then(run,run);apiQ=pr.catch(()=>{});return pr}; // so'rovlar navbat bilan
@@ -560,7 +560,7 @@ function gdraw(){
  $("gBal").textContent=fmt(bal);$("banBal").textContent=fmt(bal)+" tanga yig'ildi";
  const tot=bal+(ME.spent||0); // liga jami ishlab topilganga qarab — tanga sarflasa ham tushmaydi
  let i=LEAGUES.length-1;while(tot<LEAGUES[i][0])i--;
- $("lgName").textContent=LEAGUES[i][1]+" "+(i+1)+"/10 · "+LEAGUES[i][2];
+ $("lgName").textContent=LEAGUES[i][1]+" "+(i+1)+"/"+LEAGUES.length+" · "+LEAGUES[i][2];
  const nx=LEAGUES[i+1];
  $("lgBar").style.width=nx?Math.min(100,(tot-LEAGUES[i][0])/(nx[0]-LEAGUES[i][0])*100)+"%":"100%";
  $("lgNext").textContent=nx?(i+2)+"-daraja ("+nx[2]+"): "+fmt(nx[0]-tot)+" qoldi":"Eng yuqori daraja! 👑";

@@ -15,7 +15,7 @@ const CHANNEL_BONUS = 1000;  // kanalga obuna uchun (bir marta)
 const OFFLINE_CAP_MS = 3 * 3600e3; // yo'qligingizda ko'pi bilan 3 soatlik daromad
 const DAILY_REWARDS = [500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 25000, 50000];
 const COMBO_REWARD = 20000;
-const CARD_MAX_LV = 20;
+const CARD_MAX_LV = 50;
 const LATE_REF_MS = 14 * 24 * 3600e3; // yangi o'yinchi 48 soat ichida taklif havolasi bilan kirsa ham hisoblanadi
 
 // Kartalar (Hamster "Mine" g'oyasi): bc — boshlang'ich narx, bp — 1-darajadagi soatlik daromad
@@ -40,10 +40,24 @@ const CARDS = [
   { id: "podcast", cat: "ijod",   ic: "🎙️", n: "Podkast",           d: "O'z ko'rsatuvim", bc: 40000, bp: 2000, req: ["clip", 2] },
   { id: "shop",    cat: "biznes", ic: "🛍️", n: "Onlayn do'kon",     d: "Telegram orqali savdo", bc: 50000, bp: 2500, req: ["ads", 2] },
   { id: "korea",   cat: "hayot",  ic: "✈️", n: "Koreyaga sayohat",  d: "Orzu qilingan safar", bc: 60000, bp: 3000, req: ["korean", 5] },
+  // 2-to'plam: katta kartalar
+  { id: "fans",    cat: "hayot",  ic: "❤️", n: "Muxlislar mehri",   d: "Minglab obunachilar", bc: 60000, bp: 2800, req: ["insta", 5] },
+  { id: "youtube", cat: "ijod",   ic: "📺", n: "YouTube kanal",     d: "Katta auditoriya", bc: 70000, bp: 3200, req: ["podcast", 2] },
+  { id: "studio",  cat: "biznes", ic: "🎚️", n: "Shaxsiy studiya",   d: "O'z studiyam", bc: 80000, bp: 3600, req: ["shop", 2] },
+  { id: "serial",  cat: "ijod",   ic: "🎞️", n: "Serialda bosh rol", d: "Televizorda", bc: 90000, bp: 4000, req: ["film", 5] },
+  { id: "car",     cat: "hayot",  ic: "🚗", n: "Birinchi mashina",  d: "Orzu ushaldi", bc: 100000, bp: 4500, req: ["korea", 2] },
+  { id: "agency",  cat: "biznes", ic: "🏢", n: "SMM agentlik",      d: "O'z jamoam bilan", bc: 120000, bp: 5200, req: ["ads", 5] },
+  { id: "concert", cat: "ijod",   ic: "🎤", n: "Yakkaxon konsert",  d: "To'la zal", bc: 150000, bp: 6500, req: ["clip", 5] },
+  { id: "brand",   cat: "biznes", ic: "👕", n: "Shaxsiy brend",     d: "Kiyim va aksessuarlar", bc: 200000, bp: 8500, req: ["agency", 3] },
+  { id: "album",   cat: "ijod",   ic: "💿", n: "Albom",             d: "Birinchi albomim", bc: 250000, bp: 10000, req: ["concert", 3] },
+  { id: "house",   cat: "hayot",  ic: "🏡", n: "O'z uyim",          d: "Yangi uy", bc: 300000, bp: 12000, req: ["car", 5] },
+  { id: "franchise", cat: "biznes", ic: "🌐", n: "Franchayzing",    d: "Butun O'zbekiston bo'ylab", bc: 350000, bp: 14000, req: ["brand", 3] },
+  { id: "family",  cat: "hayot",  ic: "👨‍👩‍👧", n: "Oila baxti",   d: "Eng katta boylik", bc: 500000, bp: 20000, req: ["house", 3] },
   // Do'st taklif qilganlar uchun maxsus kartalar (fr — kerakli do'stlar soni)
   { id: "team3",   cat: "dost",   ic: "🤝", n: "Jamoa",              d: "3 ta do'st taklif qilganlarga", bc: 15000, bp: 1500, fr: 3, img: "xayrullo.jpg" },
   { id: "team5",   cat: "dost",   ic: "🎬", n: "Suratga olish guruhi", d: "5 ta do'st taklif qilganlarga", bc: 40000, bp: 3500, fr: 5, img: "xayrullo2.jpg" },
   { id: "team10",  cat: "dost",   ic: "🏆", n: "Prodyuserlik markazi", d: "10 ta do'st taklif qilganlarga", bc: 100000, bp: 9000, fr: 10, img: "xayrullo3.jpg" },
+  { id: "team25",  cat: "dost",   ic: "👑", n: "Xayrullo jamoasi", d: "25 ta do'st taklif qilganlarga", bc: 300000, bp: 25000, fr: 25, img: "xayrullo.jpg" },
 ];
 const CARD_BY_ID = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 const cardCost = (c, lv) => Math.round((c.bc * 1.6 ** lv) / 10) * 10;          // keyingi darajaga narx
