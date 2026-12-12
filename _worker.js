@@ -17,7 +17,7 @@ const DAILY_REWARDS = [500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 25000, 5
 const COMBO_REWARD = 20000;
 const CARD_MAX_LV = 50;
 const REF10_GOAL = 10, REF10_PRIZE = 100000; // 10 ta do'st — 100 000 tanga
-const REF_TIERS = [{ k: "ref10", g: 10, p: 100000 }, { k: "ref15", g: 15, p: 300000 }, { k: "ref20", g: 20, p: 600000 }];
+const REF_TIERS = [{ k: "ref3", g: 3, p: 25000 }, { k: "ref5", g: 5, p: 50000 }, { k: "ref10", g: 10, p: 100000 }, { k: "ref15", g: 15, p: 300000 }, { k: "ref20", g: 20, p: 600000 }];
 const LATE_REF_MS = 14 * 24 * 3600e3; // yangi o'yinchi 48 soat ichida taklif havolasi bilan kirsa ham hisoblanadi
 
 // Kartalar (Hamster "Mine" g'oyasi): bc — boshlang'ich narx, bp — 1-darajadagi soatlik daromad
@@ -138,6 +138,8 @@ async function ensureSchema(db) {
     ["combo_day", "TEXT"],
     ["combo_got", "TEXT NOT NULL DEFAULT ''"],
     ["spent", "INTEGER"], // jami sarflangan tanga (liga tushmasligi uchun)
+    ["ref3", "INTEGER NOT NULL DEFAULT 0"], // 3 do'st uchun 25 000 tanga olinganmi
+    ["ref5", "INTEGER NOT NULL DEFAULT 0"], // 5 do'st uchun 50 000 tanga olinganmi
     ["ref10", "INTEGER NOT NULL DEFAULT 0"], // 10 do'st uchun 100 000 tanga olinganmi
     ["ref15", "INTEGER NOT NULL DEFAULT 0"], // 15 do'st uchun 300 000 tanga olinganmi
     ["ref20", "INTEGER NOT NULL DEFAULT 0"], // 20 do'st uchun 600 000 tanga olinganmi
