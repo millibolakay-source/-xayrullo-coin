@@ -55,11 +55,27 @@ const CARDS = [
   { id: "house",   cat: "hayot",  ic: "🏡", n: "O'z uyim",          d: "Yangi uy", bc: 300000, bp: 12000, req: ["car", 5] },
   { id: "franchise", cat: "biznes", ic: "🌐", n: "Franchayzing",    d: "Butun O'zbekiston bo'ylab", bc: 350000, bp: 14000, req: ["brand", 3] },
   { id: "family",  cat: "hayot",  ic: "👨‍👩‍👧", n: "Oila baxti",   d: "Eng katta boylik", bc: 500000, bp: 20000, req: ["house", 3] },
+  // 3-to'plam: eng katta kartalar
+  { id: "sport",    cat: "hayot",  ic: "🏋️", n: "Sport zali",          d: "Sog'lom tana", bc: 50000, bp: 2400, req: ["school", 3] },
+  { id: "tiktok",   cat: "ijod",   ic: "🎶", n: "TikTok sahifa",       d: "Millionlab ko'rishlar", bc: 45000, bp: 2200, req: ["insta", 3] },
+  { id: "dubbing",  cat: "ijod",   ic: "🎧", n: "Dublyaj",             d: "Ovozim filmlarda", bc: 110000, bp: 4800, req: ["serial", 2] },
+  { id: "course",   cat: "biznes", ic: "🧑‍🏫", n: "Mobilograflar kursi", d: "Shogirdlar tayyorlash", bc: 140000, bp: 6000, req: ["agency", 2] },
+  { id: "cafe",     cat: "biznes", ic: "☕", n: "Kofexona",            d: "O'z kofexonam", bc: 180000, bp: 7500, req: ["studio", 3] },
+  { id: "travel",   cat: "hayot",  ic: "🏝️", n: "Dubayga sayohat",     d: "Dam olish", bc: 220000, bp: 9000, req: ["korea", 5] },
+  { id: "director", cat: "ijod",   ic: "🎭", n: "Rejissyorlik",        d: "O'z filmimni olaman", bc: 400000, bp: 15000, req: ["serial", 5] },
+  { id: "app",      cat: "biznes", ic: "📲", n: "Mobil ilova",         d: "Play Market va App Store", bc: 450000, bp: 17000, req: ["franchise", 2] },
+  { id: "charity",  cat: "hayot",  ic: "🤲", n: "Xayriya jamg'armasi", d: "Yaxshilik qilish", bc: 600000, bp: 22000, req: ["family", 2] },
+  { id: "festival", cat: "ijod",   ic: "🏅", n: "Kinofestival mukofoti", d: "Eng yaxshi film", bc: 800000, bp: 28000, req: ["director", 3] },
+  { id: "invest",   cat: "biznes", ic: "📈", n: "Investitsiya",        d: "Pul ishlaydi", bc: 1000000, bp: 35000, req: ["app", 3] },
+  { id: "tour",     cat: "ijod",   ic: "🌍", n: "Gastrol safari",      d: "Dunyo bo'ylab konsertlar", bc: 1200000, bp: 40000, req: ["album", 3] },
+  { id: "holding",  cat: "biznes", ic: "🏦", n: "Xolding",             d: "Kompaniyalar guruhi", bc: 2000000, bp: 65000, req: ["invest", 5] },
+  { id: "legend",   cat: "hayot",  ic: "🌟", n: "Afsonaviy hayot",     d: "Orzular ro'yobi", bc: 3000000, bp: 90000, req: ["charity", 5] },
   // Do'st taklif qilganlar uchun maxsus kartalar (fr — kerakli do'stlar soni)
   { id: "team3",   cat: "dost",   ic: "🤝", n: "Jamoa",              d: "3 ta do'st taklif qilganlarga", bc: 15000, bp: 1500, fr: 3, img: "xayrullo.jpg" },
   { id: "team5",   cat: "dost",   ic: "🎬", n: "Suratga olish guruhi", d: "5 ta do'st taklif qilganlarga", bc: 40000, bp: 3500, fr: 5, img: "xayrullo2.jpg" },
   { id: "team10",  cat: "dost",   ic: "🏆", n: "Prodyuserlik markazi", d: "10 ta do'st taklif qilganlarga", bc: 100000, bp: 9000, fr: 10, img: "xayrullo3.jpg" },
   { id: "team25",  cat: "dost",   ic: "👑", n: "Xayrullo jamoasi", d: "25 ta do'st taklif qilganlarga", bc: 300000, bp: 25000, fr: 25, img: "xayrullo.jpg" },
+  { id: "team50",  cat: "dost",   ic: "💎", n: "Xayrullo oilasi",   d: "50 ta do'st taklif qilganlarga", bc: 1000000, bp: 80000, fr: 50, img: "xayrullo2.jpg" },
 ];
 const CARD_BY_ID = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 const cardCost = (c, lv) => Math.round((c.bc * 1.6 ** lv) / 10) * 10;          // keyingi darajaga narx
