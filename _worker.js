@@ -17,7 +17,7 @@ const DAILY_REWARDS = [500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 25000, 5
 const COMBO_REWARD = 20000;
 const CARD_MAX_LV = 50;
 const REF10_GOAL = 10, REF10_PRIZE = 100000; // 10 ta do'st — 100 000 tanga
-const REF_TIERS = [{ k: "ref10", g: 10, p: 100000 }, { k: "ref15", g: 15, p: 300000 }];
+const REF_TIERS = [{ k: "ref10", g: 10, p: 100000 }, { k: "ref15", g: 15, p: 300000 }, { k: "ref20", g: 20, p: 600000 }];
 const LATE_REF_MS = 14 * 24 * 3600e3; // yangi o'yinchi 48 soat ichida taklif havolasi bilan kirsa ham hisoblanadi
 
 // Kartalar (Hamster "Mine" g'oyasi): bc — boshlang'ich narx, bp — 1-darajadagi soatlik daromad
@@ -140,6 +140,7 @@ async function ensureSchema(db) {
     ["spent", "INTEGER"], // jami sarflangan tanga (liga tushmasligi uchun)
     ["ref10", "INTEGER NOT NULL DEFAULT 0"], // 10 do'st uchun 100 000 tanga olinganmi
     ["ref15", "INTEGER NOT NULL DEFAULT 0"], // 15 do'st uchun 300 000 tanga olinganmi
+    ["ref20", "INTEGER NOT NULL DEFAULT 0"], // 20 do'st uchun 600 000 tanga olinganmi
   ].filter(([n]) => !cols.has(n));
   for (const [n, def] of add) {
     try { await db.prepare(`ALTER TABLE users ADD COLUMN ${n} ${def}`).run(); } catch { /* allaqachon bor */ }
