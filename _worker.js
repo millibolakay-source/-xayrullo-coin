@@ -457,7 +457,7 @@ async function onRequest({ request, env, params }) {
 
   if (path === "top") {
     // Reyting jami ishlab topilgan tanga bo'yicha (balans + sarflangan) — karta olgan o'yinchi pastga tushmaydi
-    const top = await db.prepare(`SELECT id, name, photo, bal + COALESCE(spent, 0) AS bal FROM users ORDER BY bal DESC, created ASC LIMIT 50`).all();
+    const top = await db.prepare(`SELECT id, name, photo, bal + COALESCE(spent, 0) AS bal FROM users ORDER BY bal DESC, created ASC LIMIT 1000`).all();
     const rank = await db.prepare(`SELECT COUNT(*) + 1 AS r FROM users WHERE bal + COALESCE(spent, 0) > ?`).bind(u.bal + (u.spent || 0)).first();
     const total = await db.prepare(`SELECT COUNT(*) AS n FROM users`).first();
     return json({ top: top.results, rank: rank.r, total: total.n, milestone: MILESTONE, prize: MILESTONE_PRIZE, me: publicState(u) });
