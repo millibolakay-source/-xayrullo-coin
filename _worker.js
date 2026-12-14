@@ -412,6 +412,72 @@ async function onRequest({ request, env, params }) {
     return json({ me: publicState(u), msg });
   }
 
+  if (path.startsWith("arena_")) {
+    await arTables(db);
+    const origin = new URL(request.url).origin;
+    await arExpire(db, env, origin).catch(() => {});
+    const fresh = async () => { const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return publicState(f); };
+    const getA = async (id) => await db.prepare(`SELECT * FROM arenas WHERE id=?`).bind(Number(id) || 0).first();
+    const link = (id) => `https://t.me/${env.BOT_USERNAME || "Xayrullo_akhmadjonov_bot"}?start=r_${id}`;
+    const joinIt = async (ar) => {
+      const cnt = (await db.prepare(`SELECT COUNT(*) AS n FROM arena_p WHERE arena=?`).bind(ar.id).first()).n;
+      if (cnt >= ar.size) return "Xona to'lgan";
+      const r = await db.prepare(`UPDATE users SET bal = bal - ?, spent = COALESCE(spent, 0) + ? WHERE id=? AND bal >= ?`).bind(ar.stake, ar.stake, u.id, ar.stake).run();
+      if (!r.meta?.changes) return "Tanga yetmaydi 🙂";
+      const ins = await db.prepare(`INSERT OR IGNORE INTO arena_p (arena, user, joined) VALUES (?,?,?)`).bind(ar.id, u.id, now).run();
+      if (!ins.meta?.changes) { await duelPay(db, u.id, ar.stake, ar.stake); return "Siz allaqachon shu xonadasiz"; }
+      const n2 = (await db.prepare(`SELECT COUNT(*) AS n FROM arena_p WHERE arena=?`).bind(ar.id).first()).n;
+      if (n2 > ar.size) { await db.prepare(`DELETE FROM arena_p WHERE arena=? AND user=?`).bind(ar.id, u.id).run(); await duelPay(db, u.id, ar.stake, ar.stake); return "Xona to'lgan"; }
+      if (n2 === ar.size) {
+        const f = await db.prepare(`UPDATE arenas SET status='full', full_at=? WHERE id=? AND status='open'`).bind(now, ar.id).run();
+        if (f.meta?.changes) {
+          const ps = (await db.prepare(`SELECT user FROM arena_p WHERE arena=?`).bind(ar.id).all()).results || [];
+          for (const p of ps) { try { await tgApi(env, "sendMessage", { chat_id: p.user, parse_mode: "HTML", text: `🏟 <b>Xona #${ar.id} to'ldi!</b> ${ar.size} kishi, jami <b>${(ar.stake * ar.size).toLocaleString("ru-RU")}</b> tanga 💰\n\n⏱ 1 soat ichida o'ynang — bitta g'olib hammasini oladi!`, reply_markup: { inline_keyboard: [[{ text: "⚔️ Jangga kirish", web_app: { url: origin + "/?arena=" + ar.id } }]] } }); } catch {} }
+        }
+      }
+      return null;
+    };
+    if (path === "arena_new") {
+      const size = Number(body.size), stake = Number(body.stake);
+      if (!AR_SIZES.includes(size) || !AR_STAKES.includes(stake)) return json({ msg: "Noto'g'ri tanlov" });
+      const cnt = (await db.prepare(`SELECT COUNT(*) AS n FROM arenas WHERE a=? AND created > ?`).bind(u.id, now - 86400e3).first())?.n || 0;
+      if (cnt >= 10) return json({ msg: "Bir kunda 10 tadan ortiq xona ochib bo'lmaydi" });
+      if (u.bal < stake) return json({ msg: "Tanga yetmaydi 🙂" });
+      const ins = await db.prepare(`INSERT INTO arenas (a, size, stake, status, created) VALUES (?,?,?,?,?)`).bind(u.id, size, stake, "open", now).run();
+      const ar = await getA(ins.meta.last_row_id);
+      const err = await joinIt(ar);
+      if (err) { await db.prepare(`DELETE FROM arenas WHERE id=?`).bind(ar.id).run(); return json({ msg: err }); }
+      return json({ me: await fresh(), arena: await arView(db, await getA(ar.id), u.id), link: link(ar.id) });
+    }
+    if (path === "arena_join") {
+      const ar = await getA(body.id);
+      if (!ar || ar.status !== "open") return json({ msg: "Bu xona endi ochiq emas" });
+      const err = await joinIt(ar);
+      return json({ me: await fresh(), arena: await arView(db, await getA(ar.id), u.id), link: link(ar.id), msg: err || "✅ Xonaga qo'shildingiz!" });
+    }
+    if (path === "arena_get") { const ar = await getA(body.id); return json(ar ? { arena: await arView(db, ar, u.id), link: link(ar.id) } : { msg: "Xona topilmadi" }); }
+    if (path === "arena_list") {
+      const mine = (await db.prepare(`SELECT a.* FROM arenas a JOIN arena_p p ON p.arena=a.id WHERE p.user=? ORDER BY a.id DESC LIMIT 12`).bind(u.id).all()).results || [];
+      const open = (await db.prepare(`SELECT * FROM arenas WHERE status='open' AND id NOT IN (SELECT arena FROM arena_p WHERE user=?) ORDER BY id DESC LIMIT 15`).bind(u.id).all()).results || [];
+      return json({ me: await fresh(), mine: await Promise.all(mine.map((a) => arView(db, a, u.id))), open: await Promise.all(open.map((a) => arView(db, a, u.id))) });
+    }
+    if (path === "arena_start" || path === "arena_end") {
+      const ar = await getA(body.id);
+      const p = ar ? await db.prepare(`SELECT * FROM arena_p WHERE arena=? AND user=?`).bind(ar.id, u.id).first() : null;
+      if (!ar || !p) return json({ msg: "Xona topilmadi" });
+      if (ar.status !== "full") return json({ msg: ar.status === "open" ? "Xona hali to'lmagan — hamma yig'ilsin" : "Bu jang tugagan" });
+      if (p.score != null) return json({ msg: "Siz allaqachon o'ynagansiz", arena: await arView(db, ar, u.id) });
+      if (path === "arena_start") { await db.prepare(`UPDATE arena_p SET t0=? WHERE arena=? AND user=?`).bind(now, ar.id, u.id).run(); return json({ ok: true, sec: AR_SEC }); }
+      if (!p.t0) return json({ msg: "Avval boshlang" });
+      const el = Math.min(now - p.t0, (AR_SEC + 6) * 1000) / 1000;
+      const score = Math.max(0, Math.min(Math.floor(Number(body.score) || 0), Math.floor(Math.min(el, AR_SEC + 1) * AR_MAX_RATE)));
+      await db.prepare(`UPDATE arena_p SET score=? WHERE arena=? AND user=? AND score IS NULL`).bind(score, ar.id, u.id).run();
+      const left = (await db.prepare(`SELECT COUNT(*) AS n FROM arena_p WHERE arena=? AND score IS NULL`).bind(ar.id).first()).n;
+      if (!left) await arFinish(db, env, ar, origin);
+      return json({ me: await fresh(), arena: await arView(db, await getA(ar.id), u.id), score });
+    }
+    return json({ msg: "?" });
+  }
   if (path.startsWith("duel_")) {
     await duelTable(db);
     const origin = new URL(request.url).origin;
@@ -435,7 +501,7 @@ async function onRequest({ request, env, params }) {
       if (!r.meta?.changes) return json({ msg: "Tanga yetmaydi 🙂" });
       const ins = await db.prepare(`INSERT INTO duels (a, stake, status, created, t) VALUES (?,?,?,?,?)`).bind(u.id, stake, "open", now, target ? target.id : null).run();
       const d = await getD(ins.meta.last_row_id);
-      if (target) { try { await tg(env, "sendMessage", { chat_id: target.id, parse_mode: "HTML", text: `⚔️ <b>${escHtml(u.name || "O'yinchi")}</b> sizni duelga chaqirdi!\n\n💰 Tikish: <b>${stake.toLocaleString("ru-RU")}</b> tanga\n⏱ 10 soniya — kim ko'p bossa, ikkala tikishni oladi!\n⌛ 1 soat ichida javob bering.`, reply_markup: { inline_keyboard: [[{ text: "⚔️ Qabul qilish", web_app: { url: origin + "/?duel=" + d.id } }]] } }); } catch {} }
+      if (target) { try { await tgApi(env, "sendMessage", { chat_id: target.id, parse_mode: "HTML", text: `⚔️ <b>${escHtml(u.name || "O'yinchi")}</b> sizni duelga chaqirdi!\n\n💰 Tikish: <b>${stake.toLocaleString("ru-RU")}</b> tanga\n⏱ 10 soniya — kim ko'p bossa, ikkala tikishni oladi!\n⌛ 1 soat ichida javob bering.`, reply_markup: { inline_keyboard: [[{ text: "⚔️ Qabul qilish", web_app: { url: origin + "/?duel=" + d.id } }]] } }); } catch {} }
       return json({ me: await fresh(), duel: await duelView(db, d, u.id), link: `https://t.me/${env.BOT_USERNAME || "Xayrullo_akhmadjonov_bot"}?start=d_${d.id}` });
     }
     if (path === "duel_players") { // chaqirish uchun o'yinchilar: oxirgi faollar, qidiruv bilan
@@ -460,7 +526,7 @@ async function onRequest({ request, env, params }) {
       if (!r1.meta?.changes) return json({ msg: "Bu duelga allaqachon kimdir qo'shilgan" });
       const r2 = await db.prepare(`UPDATE users SET bal = bal - ?, spent = COALESCE(spent, 0) + ? WHERE id=? AND bal >= ?`).bind(d.stake, d.stake, u.id, d.stake).run();
       if (!r2.meta?.changes) { await db.prepare(`UPDATE duels SET b=NULL, status='open' WHERE id=?`).bind(d.id).run(); return json({ msg: "Tanga yetmaydi" }); }
-      try { await tg(env, "sendMessage", { chat_id: d.a, parse_mode: "HTML", text: `⚔️ <b>${escHtml(u.name || "Do'stingiz")}</b> duelingizni qabul qildi! Tikish: ${d.stake.toLocaleString("ru-RU")} 🪙`, reply_markup: { inline_keyboard: [[{ text: "⚔️ Duelga kirish", web_app: { url: origin + "/?duel=" + d.id } }]] } }); } catch {}
+      try { await tgApi(env, "sendMessage", { chat_id: d.a, parse_mode: "HTML", text: `⚔️ <b>${escHtml(u.name || "Do'stingiz")}</b> duelingizni qabul qildi! Tikish: ${d.stake.toLocaleString("ru-RU")} 🪙`, reply_markup: { inline_keyboard: [[{ text: "⚔️ Duelga kirish", web_app: { url: origin + "/?duel=" + d.id } }]] } }); } catch {}
       return json({ me: await fresh(), duel: await duelView(db, await getD(d.id), u.id) });
     }
     if (path === "duel_start" || path === "duel_end") {
@@ -598,6 +664,7 @@ function findVideoLink(text) {
   const site = VIDEO_SITES.find(([re]) => re.test(host));
   return { url: u.toString(), site: site ? site[1] : null };
 }
+const tgApi = (...a) => tg(...a); // onRequest ichida "tg" nomi initData uchun band
 async function tg(env, method, payload) {
   try {
     const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
@@ -718,6 +785,15 @@ async function duelInvite(env, chat, duelRow, origin) {
       `⚔️ <b>${escHtml(A)}</b> sizni duelga chaqirdi!\n\n💰 Tikish: <b>${duelRow.stake.toLocaleString("ru-RU")}</b> tanga\n⏱ 10 soniya — kim ko'p bossa, ikkala tikishni oladi!\n⌛ Duel 1 soat ichida o'ynalishi kerak.`,
     reply_markup: { inline_keyboard: [[{ text: own || off ? "🎮 O'yinni ochish" : "⚔️ Duelni qabul qilish", web_app: { url: origin + "/?duel=" + duelRow.id } }]] } });
 }
+async function arInvite(env, chat, ar, origin) {
+  if (!ar) { await tg(env, "sendMessage", { chat_id: chat, text: "Bu xona topilmadi 🤷" }); return; }
+  const A = (await env.DB.prepare(`SELECT name FROM users WHERE id=?`).bind(ar.a).first())?.name || "Do'stingiz";
+  const n = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM arena_p WHERE arena=?`).bind(ar.id).first())?.n || 0;
+  const open = ar.status === "open";
+  await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML",
+    text: open ? `🏟 <b>${escHtml(A)}</b> sizni <b>Omon qolish</b> jangiga chaqirdi!\n\n👥 ${n} / ${ar.size} o'yinchi\n💰 Tikish: <b>${ar.stake.toLocaleString("ru-RU")}</b> · Jami yutuq: <b>${(ar.stake * ar.size).toLocaleString("ru-RU")}</b> tanga\n☠️ Bitta g'olib hammasini oladi!` : `🏟 Bu xona endi ochiq emas. O'zingiz yangi jang oching!`,
+    reply_markup: { inline_keyboard: [[{ text: open ? "⚔️ Jangga qo'shilish" : "🎮 O'yinni ochish", web_app: { url: origin + "/?arena=" + ar.id } }]] } });
+}
 async function duelNotify(env, origin, d, db) {
   if (!env.BOT_TOKEN) return;
   const A = (await db.prepare(`SELECT name FROM users WHERE id=?`).bind(d.a).first())?.name || "O'yinchi";
@@ -729,6 +805,55 @@ async function duelNotify(env, origin, d, db) {
   const kb = { inline_keyboard: [[{ text: "⚔️ Yangi duel", web_app: { url: origin + "/?duel=new" } }]] };
   await tg(env, "sendMessage", { chat_id: d.a, parse_mode: "HTML", text: res(d.a, B, d.a_score, d.b_score), reply_markup: kb });
   await tg(env, "sendMessage", { chat_id: d.b, parse_mode: "HTML", text: res(d.b, A, d.b_score, d.a_score), reply_markup: kb });
+}
+
+// ---- 🏟 Omon qolish (Arena): 5/10 kishi tikadi, "Tanga ushlash" o'ynaydi, bitta g'olib hammasini oladi ----
+const AR_SIZES = [5, 10], AR_STAKES = [1000, 5000, 10000, 50000], AR_SEC = 20, AR_TTL = 3600e3, AR_MAX_RATE = 8;
+let arReady = false;
+async function arTables(db) {
+  if (arReady) return;
+  await db.prepare(`CREATE TABLE IF NOT EXISTS arenas (id INTEGER PRIMARY KEY AUTOINCREMENT, a INTEGER, size INTEGER, stake INTEGER, status TEXT, created INTEGER, full_at INTEGER, winner INTEGER)`).run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS arena_p (arena INTEGER, user INTEGER, score INTEGER, t0 INTEGER, joined INTEGER, PRIMARY KEY (arena, user))`).run();
+  arReady = true;
+}
+async function arView(db, ar, me) {
+  const ps = (await db.prepare(`SELECT p.user, p.score, p.joined, u.name, u.photo FROM arena_p p LEFT JOIN users u ON u.id = p.user WHERE p.arena=? ORDER BY p.joined`).bind(ar.id).all()).results || [];
+  const done = ar.status === "done";
+  const mine = ps.find((p) => p.user === me);
+  return { id: ar.id, size: ar.size, stake: ar.stake, pot: ar.stake * ps.length, status: ar.status, created: ar.created, full_at: ar.full_at, winner: ar.winner, own: ar.a === me,
+    joined: !!mine, played: !!mine && mine.score != null, myScore: mine ? mine.score : null,
+    players: ps.map((p) => ({ id: p.user, name: p.name || "—", photo: p.photo || null, played: p.score != null, score: done || p.user === me ? p.score : null })) };
+}
+async function arFinish(db, env, ar, origin) {
+  const r = await db.prepare(`UPDATE arenas SET status='done' WHERE id=? AND status='full'`).bind(ar.id).run();
+  if (!r.meta?.changes) return;
+  const ps = (await db.prepare(`SELECT p.user, p.score, u.name FROM arena_p p LEFT JOIN users u ON u.id=p.user WHERE p.arena=?`).bind(ar.id).all()).results || [];
+  for (const p of ps) if (p.score == null) { p.score = -1; await db.prepare(`UPDATE arena_p SET score=-1 WHERE arena=? AND user=?`).bind(ar.id, p.user).run(); }
+  ps.sort((x, y) => y.score - x.score);
+  const pot = ar.stake * ps.length, best = ps[0].score, tops = ps.filter((p) => p.score === best);
+  const share = Math.floor(pot / tops.length);
+  for (const w of tops) await duelPay(db, w.user, share, ar.stake);
+  await db.prepare(`UPDATE arenas SET winner=? WHERE id=?`).bind(tops[0].user, ar.id).run();
+  if (!env.BOT_TOKEN) return;
+  const list = ps.map((p, i) => `${i === 0 ? "👑" : "☠️"} ${escHtml(p.name || "—")} — ${p.score < 0 ? "o'ynamadi" : p.score}`).join("\n");
+  for (const p of ps) {
+    const won = tops.some((t) => t.user === p.user);
+    try { await tg(env, "sendMessage", { chat_id: p.user, parse_mode: "HTML",
+      text: (won ? `👑 <b>SIZ OMON QOLDINGIZ!</b> +${share.toLocaleString("ru-RU")} tanga sizniki! 🎉` : `☠️ Omon qolish tugadi. G'olib: <b>${escHtml(tops[0].name || "—")}</b>`) + `\n\n🏟 Xona #${ar.id} natijasi:\n${list}`,
+      reply_markup: { inline_keyboard: [[{ text: "🏟 Yangi jang", web_app: { url: origin + "/?arena=new" } }]] } }); } catch {}
+  }
+}
+async function arExpire(db, env, origin) {
+  const now = Date.now();
+  const open = (await db.prepare(`SELECT * FROM arenas WHERE status='open' AND created < ?`).bind(now - AR_TTL).all()).results || [];
+  for (const ar of open) {
+    const r = await db.prepare(`UPDATE arenas SET status='expired' WHERE id=? AND status='open'`).bind(ar.id).run();
+    if (!r.meta?.changes) continue;
+    const ps = (await db.prepare(`SELECT user FROM arena_p WHERE arena=?`).bind(ar.id).all()).results || [];
+    for (const p of ps) { await duelPay(db, p.user, ar.stake, ar.stake); try { await tg(env, "sendMessage", { chat_id: p.user, text: `⌛ 🏟 Xona #${ar.id} 1 soatda to'lmadi — ${ar.stake.toLocaleString("ru-RU")} tanga qaytarildi.` }); } catch {} }
+  }
+  const full = (await db.prepare(`SELECT * FROM arenas WHERE status='full' AND full_at < ?`).bind(now - AR_TTL).all()).results || [];
+  for (const ar of full) await arFinish(db, env, ar, origin);
 }
 
 // ---- 🏦 Xayrullo Bank (Idle Bank Tycoon uslubidagi mini-o'yin) ----
@@ -1052,6 +1177,15 @@ async function onCallback(env, cq, origin) {
     if (await isSubscribed(env, cq.from.id)) {
       await answer("✅ Rahmat!");
       try {
+        const ap = await env.DB.prepare(`SELECT v FROM kv WHERE k=?`).bind("arenap_" + chat).first();
+        if (ap?.v) {
+          await env.DB.prepare(`DELETE FROM kv WHERE k=?`).bind("arenap_" + chat).run();
+          await arTables(env.DB);
+          const arow = await env.DB.prepare(`SELECT * FROM arenas WHERE id=?`).bind(Number(ap.v)).first();
+          await tg(env, "deleteMessage", { chat_id: chat, message_id: cq.message.message_id });
+          await arInvite(env, chat, arow, origin);
+          return;
+        }
         const dp = await env.DB.prepare(`SELECT v FROM kv WHERE k=?`).bind("duelp_" + chat).first();
         if (dp?.v) {
           await env.DB.prepare(`DELETE FROM kv WHERE k=?`).bind("duelp_" + chat).run();
@@ -1241,10 +1375,14 @@ async function onTelegram(request, env, origin) {
   const anonStart = text.match(/^\/start\s+a_([0-9a-z]+)/);
   const refStart0 = text.match(/^\/start\s+ref_(\d{1,20})/);
   const dStart = text.match(/^\/start\s+d_(\d{1,10})/);
+  const rStart = text.match(/^\/start\s+r_(\d{1,10})/);
   let duelRow = null;
+  if (rStart && env.DB) { try { await env.DB.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run(); await env.DB.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind("arenap_" + chat, rStart[1]).run(); } catch {} }
   if (dStart && env.DB) { try { await duelTable(env.DB); duelRow = await env.DB.prepare(`SELECT * FROM duels WHERE id=?`).bind(Number(dStart[1])).first(); } catch {} }
-  // Duel havolasi ham taklif hisoblanadi (duel egasi — taklif qilgan)
-  const refStart = refStart0 || (duelRow ? [null, String(duelRow.a)] : null);
+  let arRow = null;
+  if (rStart && env.DB) { try { await arTables(env.DB); arRow = await env.DB.prepare(`SELECT * FROM arenas WHERE id=?`).bind(Number(rStart[1])).first(); } catch {} }
+  // Duel / Arena havolasi ham taklif hisoblanadi (egasi — taklif qilgan)
+  const refStart = refStart0 || (duelRow ? [null, String(duelRow.a)] : arRow ? [null, String(arRow.a)] : null);
   if (refStart && Number(refStart[1]) !== chat && env.DB) {
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
     await env.DB.prepare(`INSERT OR IGNORE INTO kv (k, v) VALUES (?, ?)`).bind("ref_" + chat, refStart[1]).run();
@@ -1284,6 +1422,7 @@ async function onTelegram(request, env, origin) {
     return new Response("ok");
   }
   if (dStart) { await duelInvite(env, chat, duelRow, origin); return new Response("ok"); }
+  if (rStart) { await arInvite(env, chat, arRow, origin); return new Response("ok"); }
   if (/^\/anon\b/.test(text) || text === "💌 Anonim xabarlar") { await showAnonLink(env, chat); return new Response("ok"); }
   if (/^\/tabrik\b/.test(text)) { await vtBegin(env, chat, msg.from); return new Response("ok"); }
   if (/^\//.test(text)) { try { await vtClear(env, chat); } catch {} }
