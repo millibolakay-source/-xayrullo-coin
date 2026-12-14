@@ -256,8 +256,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   <div class="en"><span>⚡</span><div class="eb"><i id="enBar"></i></div><span id="enTxt">500 / 500</span></div>
   <p class="gmsg" id="gMsg" aria-live="polite"></p>
 <style>
-.gtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:16px 0 12px;padding:5px;border-radius:22px}
-.gt{min-height:44px;border-radius:17px;font-weight:900;font-size:13px;color:#c3cde6;padding:0 2px;line-height:1.1}
+.gtabs{display:grid;grid-template-columns:1.05fr 1.25fr 1fr .95fr;gap:6px;margin:16px 0 12px;padding:5px;border-radius:22px}
+.gt{min-height:44px;border-radius:17px;font-weight:900;font-size:12px;color:#c3cde6;padding:0 2px;line-height:1.1}
 .gt[aria-selected=true]{background:linear-gradient(180deg,#4b95ff,#1846c9);color:#fff;box-shadow:0 0 14px rgba(47,125,255,.5)}
 .gpane[hidden]{display:none}
 .lbme{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:22px;margin-bottom:10px;background:linear-gradient(135deg,rgba(24,70,201,.6),rgba(75,149,255,.35))}
@@ -296,6 +296,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     <button class="gt" role="tab" data-t="mine" aria-selected="true">Kartalar</button>
     <button class="gt" role="tab" data-t="boost" aria-selected="false">Kuchaytirish</button>
     <button class="gt" role="tab" data-t="top" aria-selected="false">Reyting</button>
+    <button class="gt gtb" role="tab" data-t="bank" aria-selected="false">🏦 Bank</button>
   </div>
   <div class="gpane" id="p-mine">
 <style>
@@ -393,6 +394,43 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 </style>
     <div class="chn glass" id="chn"><span class="ci"><svg viewBox="0 0 24 24" fill="#fff"><path d="M21.5 4.3 2.9 11.4c-1.3.5-1.2 1.3-.2 1.6l4.7 1.5 1.8 5.6c.2.6.4.8.9.8.4 0 .6-.2.9-.4l2.3-2.2 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.3-.5-1.9-1.3-1.5zM9.3 14.1l9-5.7c.4-.3.8-.1.5.2l-7.5 6.8-.3 3.2z"/></svg></span><span><b>Telegram kanalga obuna</b><small id="chnTxt">+1 000 tanga</small></span><span class="acts2" id="chnActs"><button id="chnGo">Obuna bo'lish</button><button class="sec" id="chnCheck">Tekshirish</button></span></div>
     <div class="boosts" id="boosts"></div>
+  </div>
+  <div class="gpane" id="p-bank" hidden>
+<style>
+.bkh{position:relative;height:230px;border-radius:24px;overflow:hidden;margin-bottom:12px;background:linear-gradient(180deg,#1a2f6e 0%,#16285c 38%,#d9c8a6 38%,#c9b48c 100%);border:1.5px solid rgba(255,210,90,.6);box-shadow:0 0 26px rgba(255,190,40,.18)}
+.bkh .ttl{position:absolute;top:8px;left:0;right:0;text-align:center;font-weight:900;font-size:15px;letter-spacing:2px;color:#ffd54a;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+.bkh .desk{position:absolute;top:58px;height:62px;width:15%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end}
+.bkh .desk .tl{font-size:22px;line-height:1}.bkh .desk .cn{width:100%;height:26px;border-radius:6px 6px 0 0;background:linear-gradient(180deg,#8a5a2b,#5e3b1a);display:grid;place-items:center;font-size:15px;box-shadow:0 3px 0 #3d2610}
+.bkh .desk.off{opacity:.35;filter:grayscale(1)}.bkh .desk.off .tl{visibility:hidden}
+.bkh .floorline{position:absolute;left:0;right:0;top:120px;height:3px;background:rgba(0,0,0,.15)}
+.bkh .cust{position:absolute;font-size:26px;line-height:1;transition:left 1.6s linear,top 1.6s linear;will-change:left,top}
+.bkh .pop{position:absolute;font-weight:900;font-size:14px;color:#ffd54a;text-shadow:0 1px 4px #000;animation:bkpop 1.1s ease-out forwards;pointer-events:none}
+@keyframes bkpop{to{transform:translateY(-34px);opacity:0}}
+.bkh .door{position:absolute;bottom:0;left:6px;width:40px;height:52px;border-radius:20px 20px 0 0;background:#3a2a18;border:3px solid #ffd54a}
+.bkv{padding:14px;border-radius:22px;margin-bottom:12px}
+.bkv .r1{display:flex;align-items:center;gap:10px}.bkv .r1 .ic{font-size:34px}
+.bkv b{font-size:15px}.bkv .amt{font-size:22px;font-weight:900;color:#ffd54a}
+.bkv .bar{height:9px;border-radius:9px;background:rgba(255,255,255,.1);margin:10px 0 6px;overflow:hidden}.bkv .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffd54a,#ff9d00)}
+.bkv small{color:#c3cde6;font-size:12.5px}
+.bkbtn{min-height:44px;padding:0 18px;border-radius:22px;font-weight:900;font-size:15px;background:linear-gradient(180deg,#ffe27a,#ffb300);color:#2a1500;margin-left:auto}
+.bkbtn:disabled{opacity:.45}
+.bkt{padding:14px;border-radius:22px;margin-bottom:12px}.bkt h4{margin:0 0 8px;font-size:15px}
+.bkt .tk{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(255,255,255,.08)}
+.bkt .tk .tx{flex:1;min-width:0;font-size:13.5px;font-weight:700}.bkt .tk .tx em{font-style:normal;color:#ffd54a;font-weight:900}
+.bkt .tk .pb{height:6px;border-radius:6px;background:rgba(255,255,255,.1);margin-top:6px;overflow:hidden}.bkt .tk .pb i{display:block;height:100%;background:#4b95ff}
+.bkt .tk button{min-height:36px;padding:0 12px;border-radius:18px;font-weight:900;font-size:13px;background:#ffd54a;color:#2a1600}
+.bks .row{display:flex;align-items:center;gap:12px;padding:12px;border-radius:20px;margin-bottom:8px}
+.bks .row .ic{width:50px;height:50px;border-radius:16px;display:grid;place-items:center;font-size:28px;background:rgba(255,255,255,.08);flex:none}
+.bks .row .nm{flex:1;min-width:0}.bks .row b{display:block;font-size:15px}.bks .row small{display:block;color:#c3cde6;font-size:12.5px}.bks .row small i{font-style:normal;color:#7ee2a1;font-weight:800}
+.bks .row button{min-width:92px;min-height:42px;padding:0 10px;border-radius:21px;font-weight:900;font-size:13px;background:linear-gradient(180deg,#4b95ff,#1846c9);color:#fff}
+.bks .row button.op{background:linear-gradient(180deg,#ffe27a,#ffb300);color:#2a1500}
+.bks .row button:disabled{opacity:.45}.bks .row.lk{opacity:.55}
+</style>
+    <div class="bkh" id="bkHall"><div class="ttl">🏦 XAYRULLO BANK</div><div class="floorline"></div><div class="door"></div></div>
+    <div class="bkv glass"><div class="r1"><span class="ic">💰</span><div><b>Bank kassasi</b><div class="amt" id="bkV">0</div></div><button class="bkbtn" id="bkCollect">Yig'ish</button></div>
+      <div class="bar"><i id="bkBar" style="width:0"></i></div><small id="bkInfo">Soatiga +0 · kassa 3 soatda to'ladi</small></div>
+    <div class="bkt glass"><h4 id="bkTh">📋 Topshiriqlar</h4><div id="bkTasks"></div></div>
+    <div class="bks" id="bkSt"></div>
   </div>
   <div class="gpane" id="p-top" hidden>
     <button class="prize" id="prize"><img src="spark.jpg" alt="Bosh sovrin — Spark"><span class="pz"><b>🏆 1-o'rin uchun</b><em>BOSH SOVRIN — SPARK 🚗</em></span></button>
@@ -661,6 +699,35 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)flush(true)
 addEventListener("pagehide",()=>flush(true));
 const av=(p)=>{const i=esc((p.name||"?").trim().charAt(0).toUpperCase());return `<span class="av2">${p.photo&&/^https:\/\//.test(p.photo)?`<img alt="" src="${esc(p.photo)}">`:i}</span>`};
 const medal=r=>r===1?"🥇":r===2?"🥈":r===3?"🥉":r;
+// ---- 🏦 Xayrullo Bank ----
+let BANK=null,bankAt=0;
+const bankV=()=>BANK?Math.min(BANK.cap,BANK.v+BANK.inc*(Date.now()-bankAt)/3600e3):0;
+async function loadBank(){if(!INIT)return;try{await flush();const r=await api("bank");if(r.me)setMe(r.me);if(r.bank){BANK=r.bank;bankAt=Date.now();bankDraw()}}catch(e){}}
+async function bankAct(p,b){await flush();const r=await api(p,b||{});if(r.me)setMe(r.me);if(r.bank){BANK=r.bank;bankAt=Date.now();bankDraw()}if(r.msg)msg(r.msg);haptic();gdraw()}
+function bankDraw(){if(!BANK)return;
+ const hall=$("bkHall");hall.querySelectorAll(".desk").forEach(d=>d.remove());
+ BANK.st.forEach((s,i)=>{const d=document.createElement("div");d.className="desk"+(s.lv?"":" off");d.style.left=(4+i*16)+"%";d.dataset.i=i;d.innerHTML=`<span class="tl">🧑‍💼</span><span class="cn">${s.ic}</span>`;hall.appendChild(d)});
+ const tasks=BANK.tasks;$("bkTh").textContent="📋 Topshiriqlar ("+BANK.done+" / "+BANK.total+")";
+ $("bkTasks").innerHTML=tasks.length?tasks.map(t=>`<div class="tk"><div class="tx">${esc(t.t)} · <em>+${fmt(t.r)}</em><div class="pb"><i style="width:${Math.round(t.p*100)}%"></i></div></div>${t.ok?`<button data-bt="${t.id}">Olish</button>`:""}</div>`).join(""):'<p class="lbinfo">Barcha topshiriqlar bajarildi 🏆</p>';
+ let prevOpen=true;
+ $("bkSt").innerHTML=BANK.st.map((s,i)=>{const lock=!s.lv&&!prevOpen;prevOpen=s.lv>0;const can=ME&&localBal()>=s.cost&&!s.max&&!lock;
+  return `<div class="row glass ${lock?"lk":""}"><span class="ic">${lock?"🔒":s.ic}</span><div class="nm"><b>${esc(s.n)}</b><small>${s.lv?s.lv+"-daraja · soatiga <i>+"+fmt(s.inc)+"</i>":lock?"Avval oldingi bo'limni oching":"Yopiq · ochsa soatiga <i>+"+fmt(s.next)+"</i>"}</small></div>${s.max?"<small>MAX</small>":`<button class="${s.lv?"":"op"}" data-bu="${s.id}" data-c="${lock?1e18:s.cost}" ${can?"":"disabled"}>${s.lv?"⬆ ":"Ochish "}${short(s.cost)}</button>`}</div>`}).join("");
+ bankTickUI()}
+function bankTickUI(){if(!BANK)return;const v=bankV();$("bkV").textContent=fmt(Math.floor(v))+" / "+fmt(BANK.cap);$("bkBar").style.width=(BANK.cap?v/BANK.cap*100:0)+"%";
+ $("bkInfo").textContent=BANK.inc?"Soatiga +"+fmt(BANK.inc)+" · kassa 3 soatda to'ladi"+(v>=BANK.cap?" — TO'LDI, yig'ing!":""):"Kassani oching va daromad boshlansin 👇";$("bkCollect").disabled=v<1;
+ const bal=localBal();document.querySelectorAll("#bkSt [data-bu]").forEach(x=>x.disabled=bal<Number(x.dataset.c))}
+$("bkCollect").onclick=()=>bankAct("bank_collect");
+$("p-bank").addEventListener("click",e=>{const u=e.target.closest("[data-bu]"),t=e.target.closest("[data-bt]");if(u)bankAct("bank_up",{id:u.dataset.bu});if(t)bankAct("bank_task",{id:t.dataset.bt})});
+// Mijozlar animatsiyasi
+const CUST=["🧍‍♂️","🧍‍♀️","👨‍💼","👩‍💼","👴","👵","🧔","👩‍🦱","👨‍🦱","🧑‍🎓"];
+setInterval(()=>{const pane=$("p-bank");if(!BANK||pane.hidden||document.hidden)return;const open=BANK.st.map((s,i)=>s.lv?i:-1).filter(i=>i>=0);if(!open.length)return;
+ const hall=$("bkHall");if(hall.querySelectorAll(".cust").length>6)return;
+ const i=open[Math.floor(Math.random()*open.length)],c=document.createElement("span");c.className="cust";c.textContent=CUST[Math.floor(Math.random()*CUST.length)];
+ c.style.left="12px";c.style.top="190px";hall.appendChild(c);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.left=(4+i*16+3)+"%";c.style.top="128px"}));
+ setTimeout(()=>{const s=BANK.st[i];const p=document.createElement("span");p.className="pop";p.textContent="+"+short(Math.max(1,Math.round(s.inc/60)));p.style.left=(4+i*16+2)+"%";p.style.top="108px";hall.appendChild(p);setTimeout(()=>p.remove(),1200);
+  c.style.left="92%";c.style.top="196px";setTimeout(()=>c.remove(),1700)},2400)},900);
+setInterval(()=>{if(BANK&&!$("p-bank").hidden)bankTickUI()},1000);
 let TOP=[],topShown=50;
 const topRows=(a,b)=>TOP.slice(a,b).map((p,i)=>`<div class="lr glass ${p.id===ME.id?"mine":""}"><span class="rk">${medal(a+i+1)}</span>${av(p)}<span class="nm2">${esc(p.name)}</span><span class="sc">${fmt(p.bal)}</span></div>`).join("");
 const topMoreBtn=()=>TOP.length>topShown?`<button id="lbMore" style="width:100%;margin-top:10px;padding:14px;border-radius:16px;background:rgba(255,255,255,.08);border:1px solid rgba(140,170,255,.35);color:#fff;font-weight:800;font-size:15px">Yana ko'rsatish (${fmt(TOP.length-topShown)} ta qoldi)</button>`:"";
@@ -687,7 +754,8 @@ async function loadFriends(){
 }
 document.querySelector(".gtabs").addEventListener("click",e=>{const b=e.target.closest(".gt");if(!b)return;
  for(const x of document.querySelectorAll(".gt"))x.setAttribute("aria-selected",x===b);
- for(const k of ["mine","boost","top"])$("p-"+k).hidden=k!==b.dataset.t;
+ for(const k of ["mine","boost","top","bank"])$("p-"+k).hidden=k!==b.dataset.t;
+ if(b.dataset.t==="bank")loadBank();
  if(b.dataset.t==="mine")mineDraw();
  if(b.dataset.t==="top")loadTop();gdraw()});
 $("invShare").onclick=()=>{const txt="Xayrullo Coin o'ynab ko'r! 💙 Shu havola orqali kirsang, darhol +"+fmt(BON.newbie)+" tanga olasan 🎁";

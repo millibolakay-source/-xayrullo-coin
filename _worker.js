@@ -154,6 +154,7 @@ async function ensureSchema(db) {
     ["combo_day", "TEXT"],
     ["combo_got", "TEXT NOT NULL DEFAULT ''"],
     ["spent", "INTEGER"], // jami sarflangan tanga (liga tushmasligi uchun)
+    ["bank", "TEXT NOT NULL DEFAULT '{}'"], // Xayrullo Bank mini-o'yini
     ["ref3", "INTEGER NOT NULL DEFAULT 0"], // 3 do'st uchun 25 000 tanga olinganmi
     ["ref5", "INTEGER NOT NULL DEFAULT 0"], // 5 do'st uchun 50 000 tanga olinganmi
     ["ref10", "INTEGER NOT NULL DEFAULT 0"], // 10 do'st uchun 100 000 tanga olinganmi
@@ -265,9 +266,9 @@ function publicState(u) {
 async function save(db, u) {
   await db.prepare(
     `UPDATE users SET bal=?, tap_lv=?, en_lv=?, energy=?, t=?, refills=?, refill_day=?, bonus_day=?,
-       cards=?, pph=?, pt=?, streak=?, streak_day=?, combo_day=?, combo_got=?, spent=? WHERE id=?`
+       cards=?, pph=?, pt=?, streak=?, streak_day=?, combo_day=?, combo_got=?, spent=?, bank=? WHERE id=?`
   ).bind(u.bal, u.tap_lv, u.en_lv, u.energy, u.t, u.refills, u.refill_day, u.bonus_day,
-    u.cards || "{}", u.pph || 0, u.pt || 0, u.streak || 0, u.streak_day || null, u.combo_day || null, u.combo_got || "", u.spent ?? calcSpent(u), u.id).run();
+    u.cards || "{}", u.pph || 0, u.pt || 0, u.streak || 0, u.streak_day || null, u.combo_day || null, u.combo_got || "", u.spent ?? calcSpent(u), u.bank || "{}", u.id).run();
 }
 
 async function login(db, tg) {
@@ -411,6 +412,35 @@ async function onRequest({ request, env, params }) {
     return json({ me: publicState(u), msg });
   }
 
+  if (path === "bank") return json({ me: publicState(u), bank: bankState(u, now) });
+  if (path === "bank_up" || path === "bank_collect" || path === "bank_task") {
+    const b = bankTick(bankGet(u), now);
+    let msg = null;
+    if (path === "bank_up") {
+      const st = BANK_BY[body.id];
+      const lv = st ? b.lv[st.id] || 0 : 0;
+      const cost = st ? (lv === 0 ? st.open : bankUpCost(st, lv)) : 0;
+      const idx = st ? BANK_ST.indexOf(st) : -1;
+      if (!st) msg = "Bunday bo'lim yo'q";
+      else if (lv === 0 && idx > 0 && !(b.lv[BANK_ST[idx - 1].id] > 0)) msg = `Avval ${BANK_ST[idx - 1].n} bo'limini oching`;
+      else if (lv >= BANK_MAX_LV) msg = "Eng yuqori daraja ✅";
+      else if (u.bal < cost) msg = "Tanga yetmaydi 🙂";
+      else { u.bal -= cost; u.spent = (u.spent ?? calcSpent(u)) + cost; b.lv[st.id] = lv + 1; msg = lv === 0 ? `${st.ic} ${st.n} ochildi!` : `${st.n}: ${lv + 1}-daraja`; }
+    } else if (path === "bank_collect") {
+      const got = Math.floor(b.v);
+      if (got <= 0) msg = "Kassa hozircha bo'sh";
+      else { u.bal += got; b.coll += got; b.v -= got; msg = `+${got.toLocaleString("ru-RU")} tanga yig'ildi 💰`; }
+    } else {
+      const t = BANK_TASKS.find((x) => x.id === body.id);
+      if (!t || b.done.includes(t.id)) msg = "Topshiriq topilmadi";
+      else if (!bankTaskOk(b, t)) msg = "Topshiriq hali bajarilmagan";
+      else { b.done.push(t.id); u.bal += t.r; msg = `🎉 Topshiriq bajarildi: +${t.r.toLocaleString("ru-RU")}`; }
+    }
+    delete b.cap;
+    u.bank = JSON.stringify(b);
+    await save(db, u);
+    return json({ me: publicState(u), bank: bankState(u, now), msg });
+  }
   if (path === "ref10") {
     // Navbatdagi olinmagan bosqich (10 do'st — 100 000, 15 do'st — 300 000)
     const t = REF_TIERS.find((x) => !u[x.k]);
@@ -556,6 +586,59 @@ async function getMedia(env, id) {
   if (!env.DB) return null;
   await mediaTable(env);
   return await env.DB.prepare("SELECT * FROM media WHERE id=?").bind(id).first();
+}
+
+// ---- 🏦 Xayrullo Bank (Idle Bank Tycoon uslubidagi mini-o'yin) ----
+// Bo'limlar: ochiladi va darajasi oshiriladi; daromad bank kassasiga yig'iladi (3 soatlik sig'im), o'yinchi "Yig'ish" bosadi
+const BANK_ST = [
+  { id: "kassa",  ic: "💁", n: "Kassa",                 open: 0,       c0: 150,    inc: 120 },
+  { id: "atm",    ic: "🏧", n: "Bankomat",              open: 5000,    c0: 1500,   inc: 450 },
+  { id: "kredit", ic: "📝", n: "Kredit bo'limi",        open: 25000,   c0: 8000,   inc: 1600 },
+  { id: "valyuta",ic: "💱", n: "Valyuta ayirboshlash",  open: 100000,  c0: 30000,  inc: 5200 },
+  { id: "karta",  ic: "💳", n: "Plastik kartalar",      open: 300000,  c0: 90000,  inc: 13000 },
+  { id: "seyf",   ic: "🔐", n: "Seyf xonasi",           open: 800000,  c0: 250000, inc: 32000 },
+];
+const BANK_BY = Object.fromEntries(BANK_ST.map((x) => [x.id, x]));
+const BANK_CAP_MS = 3 * 3600e3; // kassa 3 soatlik daromadni sig'diradi
+const BANK_MAX_LV = 100;
+const bankUpCost = (st, lv) => Math.round((st.c0 * Math.pow(1.13, lv - 1)) / 10) * 10; // lv → lv+1
+const bankStInc = (st, lv) => (lv > 0 ? Math.round(st.inc * lv * Math.pow(2, Math.floor(lv / 25))) : 0); // 25, 50, 75-darajada x2
+const BANK_TASKS = [
+  { id: "t1",  t: "Kassani 5-darajaga ko'tar",            k: "lv",   a: "kassa", n: 5,  r: 3000 },
+  { id: "t2",  t: "Bankomatni och",                        k: "lv",   a: "atm", n: 1,    r: 5000 },
+  { id: "t3",  t: "Bankdan jami 10 000 tanga yig'",       k: "coll", n: 10000,          r: 5000 },
+  { id: "t4",  t: "Kassani 15-darajaga ko'tar",           k: "lv",   a: "kassa", n: 15, r: 10000 },
+  { id: "t5",  t: "Kredit bo'limini och",                  k: "lv",   a: "kredit", n: 1, r: 15000 },
+  { id: "t6",  t: "Bankomatni 10-darajaga ko'tar",        k: "lv",   a: "atm", n: 10,   r: 20000 },
+  { id: "t7",  t: "Bankdan jami 100 000 tanga yig'",      k: "coll", n: 100000,         r: 30000 },
+  { id: "t8",  t: "Valyuta ayirboshlashni och",            k: "lv",   a: "valyuta", n: 1, r: 50000 },
+  { id: "t9",  t: "Kassani 25-darajaga ko'tar (x2 daromad)", k: "lv", a: "kassa", n: 25, r: 60000 },
+  { id: "t10", t: "Plastik kartalar bo'limini och",        k: "lv",   a: "karta", n: 1,  r: 100000 },
+  { id: "t11", t: "Bankdan jami 1 000 000 tanga yig'",    k: "coll", n: 1000000,        r: 150000 },
+  { id: "t12", t: "Seyf xonasini och",                     k: "lv",   a: "seyf", n: 1,   r: 250000 },
+  { id: "t13", t: "Barcha bo'limlarni 25-darajaga ko'tar", k: "all",  n: 25,             r: 1000000 },
+];
+function bankGet(u) { let b; try { b = JSON.parse(u.bank || "{}"); } catch { b = {}; } b.lv = b.lv || {}; b.done = b.done || []; b.coll = b.coll || 0; b.v = b.v || 0; b.vt = b.vt || Date.now(); return b; }
+const bankIncH = (b) => BANK_ST.reduce((s, st) => s + bankStInc(st, b.lv[st.id] || 0), 0);
+function bankTick(b, now) { // kassaga daromad tushadi (sig'imgacha)
+  const inc = bankIncH(b), cap = Math.floor((inc * BANK_CAP_MS) / 3600e3);
+  b.v = Math.min(cap, b.v + (inc * Math.max(0, now - b.vt)) / 3600e3); b.vt = now; b.cap = cap; return b;
+}
+function bankTaskOk(b, t) {
+  if (t.k === "lv") return (b.lv[t.a] || 0) >= t.n;
+  if (t.k === "coll") return b.coll >= t.n;
+  if (t.k === "all") return BANK_ST.every((st) => (b.lv[st.id] || 0) >= t.n);
+  return false;
+}
+function bankState(u, now = Date.now()) {
+  const b = bankTick(bankGet(u), now);
+  return {
+    v: Math.floor(b.v), cap: b.cap, inc: bankIncH(b), coll: Math.floor(b.coll),
+    st: BANK_ST.map((st) => { const lv = b.lv[st.id] || 0; return { id: st.id, ic: st.ic, n: st.n, lv, inc: bankStInc(st, lv), next: lv < BANK_MAX_LV ? bankStInc(st, lv + 1) - bankStInc(st, lv) : 0, cost: lv === 0 ? st.open : lv < BANK_MAX_LV ? bankUpCost(st, lv) : 0, max: lv >= BANK_MAX_LV }; }),
+    tasks: BANK_TASKS.filter((t) => !b.done.includes(t.id)).slice(0, 3).map((t) => ({ id: t.id, t: t.t, r: t.r, ok: bankTaskOk(b, t),
+      p: t.k === "coll" ? Math.min(1, b.coll / t.n) : t.k === "all" ? BANK_ST.reduce((s, st) => s + Math.min(t.n, b.lv[st.id] || 0), 0) / (t.n * BANK_ST.length) : Math.min(1, (b.lv[t.a] || 0) / t.n) })),
+    done: b.done.length, total: BANK_TASKS.length,
+  };
 }
 
 // ---- Har 1000 o'yinchida sovrin: admin'ga xabar ----
