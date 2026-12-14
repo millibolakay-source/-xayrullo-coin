@@ -902,7 +902,7 @@ async function vtTables(env) {
   await env.DB.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
   vtReady = true;
 }
-async function vtPrice(env) { await vtTables(env); const r = await env.DB.prepare(`SELECT v FROM kv WHERE k='vt_price'`).first(); return Number(r?.v) || 100; }
+async function vtPrice(env) { await vtTables(env); const r = await env.DB.prepare(`SELECT v FROM kv WHERE k='vt_price'`).first(); return Number(r?.v) || 200; }
 async function vtState(env, chat) { await vtTables(env); const r = await env.DB.prepare(`SELECT * FROM ostate WHERE chat=?`).bind(chat).first(); return r && Date.now() - r.created < 6 * 3600e3 ? r : null; }
 async function vtSet(env, chat, step, oid) { await env.DB.prepare(`INSERT OR REPLACE INTO ostate (chat, step, oid, created) VALUES (?,?,?,?)`).bind(chat, step, oid, Date.now()).run(); }
 async function vtClear(env, chat) { await vtTables(env); await env.DB.prepare(`DELETE FROM ostate WHERE chat=?`).bind(chat).run(); }
