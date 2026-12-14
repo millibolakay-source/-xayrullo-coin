@@ -424,21 +424,37 @@ async function onRequest({ request, env, params }) {
       const cnt = (await db.prepare(`SELECT COUNT(*) AS n FROM duels WHERE a=? AND created > ?`).bind(u.id, now - 86400e3).first())?.n || 0;
       if (cnt >= DUEL_DAY_LIMIT) return json({ msg: `Bir kunda ${DUEL_DAY_LIMIT} tadan ortiq duel ochib bo'lmaydi` });
       if (u.bal < stake) return json({ msg: "Tanga yetmaydi 🙂", me: publicState(u) });
+      const to = Number(body.to) || null;
+      let target = null;
+      if (to) {
+        if (to === u.id) return json({ msg: "O'zingizni chaqira olmaysiz 🙂" });
+        target = await db.prepare(`SELECT id, name FROM users WHERE id=?`).bind(to).first();
+        if (!target) return json({ msg: "O'yinchi topilmadi" });
+      }
       const r = await db.prepare(`UPDATE users SET bal = bal - ?, spent = COALESCE(spent, 0) + ? WHERE id=? AND bal >= ?`).bind(stake, stake, u.id, stake).run();
       if (!r.meta?.changes) return json({ msg: "Tanga yetmaydi 🙂" });
-      const ins = await db.prepare(`INSERT INTO duels (a, stake, status, created) VALUES (?,?,?,?)`).bind(u.id, stake, "open", now).run();
+      const ins = await db.prepare(`INSERT INTO duels (a, stake, status, created, t) VALUES (?,?,?,?,?)`).bind(u.id, stake, "open", now, target ? target.id : null).run();
       const d = await getD(ins.meta.last_row_id);
+      if (target) { try { await tg(env, "sendMessage", { chat_id: target.id, parse_mode: "HTML", text: `⚔️ <b>${escHtml(u.name || "O'yinchi")}</b> sizni duelga chaqirdi!\n\n💰 Tikish: <b>${stake.toLocaleString("ru-RU")}</b> tanga\n⏱ 10 soniya — kim ko'p bossa, ikkala tikishni oladi!\n⌛ 1 soat ichida javob bering.`, reply_markup: { inline_keyboard: [[{ text: "⚔️ Qabul qilish", web_app: { url: origin + "/?duel=" + d.id } }]] } }); } catch {} }
       return json({ me: await fresh(), duel: await duelView(db, d, u.id), link: `https://t.me/${env.BOT_USERNAME || "Xayrullo_akhmadjonov_bot"}?start=d_${d.id}` });
+    }
+    if (path === "duel_players") { // chaqirish uchun o'yinchilar: oxirgi faollar, qidiruv bilan
+      const q = String(body.q || "").trim().slice(0, 40);
+      const rows = q
+        ? (await db.prepare(`SELECT id, name, photo, bal + COALESCE(spent,0) AS s FROM users WHERE id<>? AND name LIKE ? ORDER BY t DESC LIMIT 30`).bind(u.id, "%" + q + "%").all()).results
+        : (await db.prepare(`SELECT id, name, photo, bal + COALESCE(spent,0) AS s FROM users WHERE id<>? ORDER BY t DESC LIMIT 30`).bind(u.id).all()).results;
+      return json({ players: (rows || []).map((p) => ({ id: p.id, name: p.name, photo: p.photo, s: p.s, on: false })) });
     }
     if (path === "duel_get") { const d = await getD(body.id); return json(d ? { duel: await duelView(db, d, u.id), link: `https://t.me/${env.BOT_USERNAME || "Xayrullo_akhmadjonov_bot"}?start=d_${d.id}` } : { msg: "Duel topilmadi" }); }
     if (path === "duel_list") {
-      const rows = (await db.prepare(`SELECT * FROM duels WHERE a=? OR b=? ORDER BY id DESC LIMIT 15`).bind(u.id, u.id).all()).results || [];
+      const rows = (await db.prepare(`SELECT * FROM duels WHERE a=? OR b=? OR (t=? AND status='open') ORDER BY id DESC LIMIT 15`).bind(u.id, u.id, u.id).all()).results || [];
       return json({ me: await fresh(), duels: await Promise.all(rows.map((d) => duelView(db, d, u.id))) });
     }
     if (path === "duel_join") {
       const d = await getD(body.id);
       if (!d || d.status !== "open") return json({ msg: "Bu duel endi faol emas" });
       if (d.a === u.id) return json({ msg: "O'z duelingizga qo'shila olmaysiz — havolani do'stingizga yuboring" });
+      if (d.t && d.t !== u.id) return json({ msg: "Bu duel boshqa o'yinchi uchun ochilgan" });
       if (u.bal < d.stake) return json({ msg: `Duel uchun ${d.stake.toLocaleString("ru-RU")} tanga kerak. Avval tanga yig'ing 🙂`, me: publicState(u) });
       const r1 = await db.prepare(`UPDATE duels SET b=?, status='ready' WHERE id=? AND status='open' AND b IS NULL`).bind(u.id, d.id).run();
       if (!r1.meta?.changes) return json({ msg: "Bu duelga allaqachon kimdir qo'shilgan" });
@@ -658,6 +674,7 @@ let duelReady = false;
 async function duelTable(db) {
   if (duelReady) return;
   await db.prepare(`CREATE TABLE IF NOT EXISTS duels (id INTEGER PRIMARY KEY AUTOINCREMENT, a INTEGER, b INTEGER, stake INTEGER, a_score INTEGER, b_score INTEGER, a_t0 INTEGER, b_t0 INTEGER, status TEXT, created INTEGER)`).run();
+  try { await db.prepare(`ALTER TABLE duels ADD COLUMN t INTEGER`).run(); } catch {} // t — chaqirilgan o'yinchi (bo'lsa)
   duelReady = true;
 }
 // tikish yo'qotilsa daraja tushmasin: tikilgan tanga "spent"ga yoziladi, qaytsa — ayiriladi
@@ -683,13 +700,14 @@ async function duelExpire(db, env, origin) {
 }
 async function duelView(db, d, me) {
   const nm = async (id) => (id ? (await db.prepare(`SELECT name, photo FROM users WHERE id=?`).bind(id).first()) || {} : {});
-  const A = await nm(d.a), B = await nm(d.b);
+  const A = await nm(d.a), B = await nm(d.b), T = d.t && !d.b ? await nm(d.t) : null;
   const mine = me === d.a ? "a" : me === d.b ? "b" : null;
   const done = d.status === "done";
   return { id: d.id, stake: d.stake, status: d.status, role: mine,
     a: { name: A.name || "—", photo: A.photo || null, played: d.a_score != null, score: done || mine === "a" ? d.a_score : null },
     b: d.b ? { name: B.name || "—", photo: B.photo || null, played: d.b_score != null, score: done || mine === "b" ? d.b_score : null } : null,
-    winner: done ? (d.a_score > d.b_score ? "a" : d.b_score > d.a_score ? "b" : "tie") : null, created: d.created };
+    winner: done ? (d.a_score > d.b_score ? "a" : d.b_score > d.a_score ? "b" : "tie") : null, created: d.created,
+    to: T ? { name: T.name || "—", photo: T.photo || null } : null, incoming: !!d.t && d.t === me && d.status === "open" };
 }
 async function duelInvite(env, chat, duelRow, origin) {
   if (!duelRow) { await tg(env, "sendMessage", { chat_id: chat, text: "Bu duel topilmadi 🤷" }); return; }

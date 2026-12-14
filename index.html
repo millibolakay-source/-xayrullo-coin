@@ -332,6 +332,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .r10.ready .r10go{font-size:13px;background:#ffd54a;color:#2a1600;padding:8px 10px;border-radius:12px}
 .dlc{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;padding:10px 12px;border-radius:18px;text-align:left;background:linear-gradient(100deg,rgba(255,60,120,.28),rgba(90,40,170,.4));border:1.5px solid rgba(255,110,160,.7);color:#fff}
 .dlc .dli{font-size:30px}.dlc .dlt{flex:1;min-width:0}.dlc b{display:block;font-size:13.5px}.dlc small{display:block;font-size:11.5px;color:#e3d6ff}
+.lrd{flex:none;width:34px;height:34px;border-radius:12px;margin-left:6px;background:rgba(255,92,138,.18);border:1px solid rgba(255,92,138,.5);font-size:16px}
 .mcats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
 .mcat{min-height:38px;border-radius:14px;font-weight:900;font-size:13px;color:#c3cde6;border:1px solid var(--line)}
 .mcat[aria-pressed=true]{background:rgba(75,149,255,.3);color:#fff;border-color:#4b95ff}
@@ -768,7 +769,8 @@ setInterval(()=>{const pane=$("p-bank");if(!BANK||pane.hidden||document.hidden)r
   c.style.left="92%";c.style.top="196px";setTimeout(()=>c.remove(),1700)},2400)},900);
 setInterval(()=>{if(BANK&&!$("p-bank").hidden)bankTickUI()},1000);
 let TOP=[],topShown=50;
-const topRows=(a,b)=>TOP.slice(a,b).map((p,i)=>`<div class="lr glass ${p.id===ME.id?"mine":""}"><span class="rk">${medal(a+i+1)}</span>${av(p)}<span class="nm2">${esc(p.name)}</span><span class="sc">${fmt(p.bal)}</span></div>`).join("");
+const topRows=(a,b)=>TOP.slice(a,b).map((p,i)=>`<div class="lr glass ${p.id===ME.id?"mine":""}"><span class="rk">${medal(a+i+1)}</span>${av(p)}<span class="nm2">${esc(p.name)}</span><span class="sc">${fmt(p.bal)}</span>${p.id!==ME.id?`<button class="lrd" data-duelto="${p.id}" data-dn="${esc(p.name)}" aria-label="Duelga chaqirish">⚔️</button>`:""}</div>`).join("");
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-duelto]");if(b&&window.openDuelV)openDuelV(null,{id:Number(b.dataset.duelto),name:b.dataset.dn})});
 const topMoreBtn=()=>TOP.length>topShown?`<button id="lbMore" style="width:100%;margin-top:10px;padding:14px;border-radius:16px;background:rgba(255,255,255,.08);border:1px solid rgba(140,170,255,.35);color:#fff;font-weight:800;font-size:15px">Yana ko'rsatish (${fmt(TOP.length-topShown)} ta qoldi)</button>`:"";
 document.addEventListener("click",e=>{if(e.target&&e.target.id==="lbMore"){const a=topShown;topShown+=50;e.target.remove();$("lbList").insertAdjacentHTML("beforeend",topRows(a,topShown)+topMoreBtn())}});
 async function loadTop(){
@@ -820,34 +822,42 @@ boot();
 tiles();render();if(!location.hash)show("game");route();gdraw();
 (function(){
 const $=id=>document.getElementById(id);
-let DST=5000,CUR=null;
+let DST=5000,CUR=null,TGT=null,PQ="",ptimer=0;
 const fmt2=n=>Math.floor(n).toLocaleString("ru-RU").replace(/\u00a0/g," ");
 const esc2=t=>String(t||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const dmsg=t=>{$("dMsg").textContent=t||"";if(t)setTimeout(()=>{if($("dMsg").textContent===t)$("dMsg").textContent=""},3500)};
 const avd=p=>p&&p.photo?`<img class="dav" src="${esc2(p.photo)}" alt="">`:`<span class="dav">👤</span>`;
 async function dApi(p,b){try{await flush()}catch(e){}const r=await api(p,b||{});if(r.me)setMe(r.me);if(r.msg)dmsg(r.msg);try{gdraw()}catch(e){}return r}
-function createUI(){$("dMain").innerHTML=`<div class="dbox"><h4>💰 Tikish miqdori</h4><div class="dst">${[1000,5000,10000,50000].map(v=>`<button data-st="${v}" aria-pressed="${v===DST}">${v>=1000?v/1000+"K":v}</button>`).join("")}</div>
- <button class="dbig" id="dNew">⚔️ Duel ochish va do'stni chaqirish</button><p style="font-size:12.5px;color:#c3cde6;margin:10px 2px 0">Tikish hisobingizdan olinadi. Do'stingiz 1 soat ichida qabul qilmasa — qaytadi. G'olib ikkala tikishni oladi.</p></div>`}
+function createUI(){const tg=TGT?`<div class="dbox" style="border-color:#ff5c8a"><h4>🎯 Raqib: ${esc2(TGT.name)}</h4><p style="font-size:12.5px;color:#c3cde6;margin:0">Unga bot orqali chaqiruv xabari boradi. <a href="#" id="dTgtX" style="color:#ffd54a">Bekor qilish</a></p></div>`:"";
+ $("dMain").innerHTML=tg+`<div class="dbox"><h4>💰 Tikish miqdori</h4><div class="dst">${[1000,5000,10000,50000].map(v=>`<button data-st="${v}" aria-pressed="${v===DST}">${v>=1000?v/1000+"K":v}</button>`).join("")}</div>
+ <button class="dbig" id="dNew">${TGT?"⚔️ "+esc2(TGT.name)+"ni chaqirish":"📤 Duel ochish va do'stga havola yuborish"}</button><p style="font-size:12.5px;color:#c3cde6;margin:10px 2px 0">Tikish hisobingizdan olinadi. 1 soat ichida qabul qilinmasa — qaytadi. G'olib ikkala tikishni oladi.</p></div>
+ ${TGT?"":`<div class="dbox"><h4>👥 O'yinchini chaqirish</h4><input id="dQ" placeholder="🔎 Ism bo'yicha qidirish" value="${esc2(PQ)}" style="width:100%;min-height:42px;border-radius:14px;padding:0 12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#fff;font-size:15px;margin-bottom:6px"><div id="dPl"><p class="lbinfo">…</p></div></div>`}`;
+ if(!TGT)loadPlayers()}
+async function loadPlayers(){const r=await api("duel_players",{q:PQ});const L=r.players||[];const el=$("dPl");if(!el)return;
+ el.innerHTML=L.length?L.map(p=>`<div class="drow">${avd(p)}<div class="vs">${esc2(p.name)}<small>${fmt2(p.s)} 🪙</small></div><button data-dto="${p.id}" data-dn="${esc2(p.name)}">⚔️ Chaqirish</button></div>`).join(""):'<p class="lbinfo">O\'yinchi topilmadi</p>'}
 function share(link,stake){const t=`⚔️ Seni duelga chaqiraman! Tikish: ${fmt2(stake)} tanga. 10 soniyada kim ko'p bosadi? 😎`;const u="https://t.me/share/url?url="+encodeURIComponent(link)+"&text="+encodeURIComponent(t);try{TG.openTelegramLink(u)}catch(e){location.href=u}}
 function duelUI(d,link){CUR={d,link};const me=d.role,A=d.a,B=d.b;
  const myScore=me?d[me].score:null,played=me&&d[me].played;
  let act="";
  if(!me&&d.status==="open")act=`<button class="dbig y" id="dJoin">✅ Qabul qilish (${fmt2(d.stake)} 🪙)</button>`;
  else if(me&&!played&&(me==="a"||d.status==="ready"))act=`<button class="dbig y" id="dPlay">▶️ O'ynash (10 soniya)</button>`;
- if(me==="a"&&d.status==="open")act+=`<button class="dbig" id="dShare" style="margin-top:10px">📤 Do'stga yuborish</button>`;
- let st=d.status==="done"?(d.winner==="tie"?"🤝 Durang":(d.winner===me?"🏆 Siz yutdingiz!":"😔 Raqib yutdi")):d.status==="expired"?"⌛ Muddati o'tdi, tikish qaytarildi":d.status==="open"?"⏳ Raqib kutilmoqda":played?"⏳ Raqib o'ynashi kutilmoqda":"⚔️ Duel tayyor";
- $("dMain").innerHTML=`<div class="dbox"><h4>${st} · ${fmt2(d.stake)} 🪙</h4><div class="dvs"><div class="p">${avd(A)}<b>${esc2(A.name)}</b><span>${A.score!=null?A.score:(A.played?"✓":"—")}</span></div><div class="x">VS</div><div class="p">${B?avd(B):'<span class="dav">❔</span>'}<b>${B?esc2(B.name):"Kutilmoqda"}</b><span>${B?(B.score!=null?B.score:(B.played?"✓":"—")):""}</span></div></div>${act}
+ if(me==="a"&&d.status==="open"&&!d.to)act+=`<button class="dbig" id="dShare" style="margin-top:10px">📤 Do'stga yuborish</button>`;
+ let st=d.incoming?"⚔️ Sizni duelga chaqirishdi!":d.status==="open"&&d.to&&me==="a"?"⏳ "+esc2(d.to.name)+" javobini kutmoqda":d.status==="done"?(d.winner==="tie"?"🤝 Durang":(d.winner===me?"🏆 Siz yutdingiz!":"😔 Raqib yutdi")):d.status==="expired"?"⌛ Muddati o'tdi, tikish qaytarildi":d.status==="open"?"⏳ Raqib kutilmoqda":played?"⏳ Raqib o'ynashi kutilmoqda":"⚔️ Duel tayyor";
+ $("dMain").innerHTML=`<div class="dbox"><h4>${st} · ${fmt2(d.stake)} 🪙</h4><div class="dvs"><div class="p">${avd(A)}<b>${esc2(A.name)}</b><span>${A.score!=null?A.score:(A.played?"✓":"—")}</span></div><div class="x">VS</div><div class="p">${B?avd(B):'<span class="dav">❔</span>'}<b>${B?esc2(B.name):d.to?esc2(d.to.name):"Kutilmoqda"}</b><span>${B?(B.score!=null?B.score:(B.played?"✓":"—")):""}</span></div></div>${act}
  <button class="dbig" id="dBack" style="margin-top:10px;background:rgba(255,255,255,.1);box-shadow:none">＋ Yangi duel</button></div>`}
 async function loadList(){const r=await dApi("duel_list");const L=r.duels||[];
- $("dList").innerHTML=L.length?L.map(d=>{const me=d.role,foe=me==="a"?d.b:d.a;const s=d.status==="done"?(d.winner==="tie"?"🤝 durang":d.winner===me?"🏆 yutdingiz":"😔 yutqazdingiz"):d.status==="expired"?"⌛ qaytarildi":d.status==="open"?"⏳ raqib kutilmoqda":d[me].played?"⏳ raqib o'ynamagan":"▶️ siz o'ynashingiz kerak";
-  return `<div class="drow"><div class="vs">vs ${foe?esc2(foe.name):"—"} · ${fmt2(d.stake)} 🪙<small>${s}</small></div><button data-dopen="${d.id}">Ochish</button></div>`}).join(""):'<p class="lbinfo">Hali duel yo\'q</p>'}
+ $("dList").innerHTML=L.length?L.map(d=>{const me=d.role,foe=me==="a"?d.b:d.a;const s=d.incoming?"⚔️ sizni chaqirdi — javob bering!":d.status==="done"?(d.winner==="tie"?"🤝 durang":d.winner===me?"🏆 yutdingiz":"😔 yutqazdingiz"):d.status==="expired"?"⌛ qaytarildi":d.status==="open"?"⏳ raqib kutilmoqda":d[me].played?"⏳ raqib o'ynamagan":"▶️ siz o'ynashingiz kerak";
+  const foeN=d.incoming?d.a.name:foe?foe.name:d.to?d.to.name:"—";return `<div class="drow"><div class="vs">vs ${esc2(foeN)} · ${fmt2(d.stake)} 🪙<small>${s}</small></div><button data-dopen="${d.id}">Ochish</button></div>`}).join(""):'<p class="lbinfo">Hali duel yo\'q</p>'}
 async function openDuel(id){const r=await dApi("duel_get",{id});if(r.duel)duelUI(r.duel,r.link)}
-window.openDuelV=async function(id){$("duelV").hidden=false;createUI();if(id&&id!=="new")await openDuel(id);loadList()};
+window.openDuelV=async function(id,target){$("duelV").hidden=false;TGT=target||null;CUR=null;createUI();if(id&&id!=="new")await openDuel(id);loadList()};
 $("dOpen").onclick=()=>openDuelV();
 $("dClose").onclick=()=>{$("duelV").hidden=true};
+$("duelV").addEventListener("input",e=>{if(e.target.id==="dQ"){PQ=e.target.value;clearTimeout(ptimer);ptimer=setTimeout(loadPlayers,400)}});
 $("duelV").addEventListener("click",async e=>{const t=e.target;
+ if(t.id==="dTgtX"){e.preventDefault();TGT=null;createUI();return}
+ if(t.dataset.dto){TGT={id:Number(t.dataset.dto),name:t.dataset.dn};createUI();$("duelV").scrollTop=0;return}
  if(t.dataset.st){DST=Number(t.dataset.st);createUI();return}
- if(t.id==="dNew"){t.disabled=true;const r=await dApi("duel_new",{stake:DST});t.disabled=false;if(r.duel){duelUI(r.duel,r.link);loadList();share(r.link,r.duel.stake)}return}
+ if(t.id==="dNew"){t.disabled=true;const r=await dApi("duel_new",TGT?{stake:DST,to:TGT.id}:{stake:DST});t.disabled=false;if(r.duel){const wasT=TGT;TGT=null;duelUI(r.duel,r.link);loadList();if(wasT)dmsg("⚔️ "+wasT.name+"ga chaqiruv yuborildi!");else share(r.link,r.duel.stake)}return}
  if(t.id==="dShare"&&CUR)share(CUR.link,CUR.d.stake);
  if(t.id==="dBack"){CUR=null;createUI()}
  if(t.id==="dJoin"&&CUR){t.disabled=true;const r=await dApi("duel_join",{id:CUR.d.id});if(r.duel){duelUI(r.duel,CUR.link);loadList()}else t.disabled=false}
