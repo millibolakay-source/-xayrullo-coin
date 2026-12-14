@@ -892,6 +892,44 @@ async function sendStats(env, chat) {
   });
 }
 
+// ---- 🎥 Video-tabrik buyurtmalari (Telegram Stars) ----
+const VT_OCC = ["🎂 Tug'ilgan kun", "💍 To'y", "🎓 Bitiruv", "💐 Bayram", "❤️ Sevgi izhori", "✍️ Boshqa"];
+let vtReady = false;
+async function vtTables(env) {
+  if (vtReady) return;
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS orders (id INTEGER PRIMARY KEY AUTOINCREMENT, user INTEGER, uname TEXT, who TEXT, occ TEXT, wish TEXT, price INTEGER, status TEXT, charge TEXT, created INTEGER)`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS ostate (chat INTEGER PRIMARY KEY, step TEXT, oid INTEGER, created INTEGER)`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
+  vtReady = true;
+}
+async function vtPrice(env) { await vtTables(env); const r = await env.DB.prepare(`SELECT v FROM kv WHERE k='vt_price'`).first(); return Number(r?.v) || 100; }
+async function vtState(env, chat) { await vtTables(env); const r = await env.DB.prepare(`SELECT * FROM ostate WHERE chat=?`).bind(chat).first(); return r && Date.now() - r.created < 6 * 3600e3 ? r : null; }
+async function vtSet(env, chat, step, oid) { await env.DB.prepare(`INSERT OR REPLACE INTO ostate (chat, step, oid, created) VALUES (?,?,?,?)`).bind(chat, step, oid, Date.now()).run(); }
+async function vtClear(env, chat) { await vtTables(env); await env.DB.prepare(`DELETE FROM ostate WHERE chat=?`).bind(chat).run(); }
+const vtCancelKb = { inline_keyboard: [[{ text: "❌ Bekor qilish", callback_data: "vtx" }]] };
+async function vtBegin(env, chat, from) {
+  await vtTables(env);
+  const price = await vtPrice(env);
+  const nm = `${from?.first_name || ""} ${from?.last_name || ""}`.trim() + (from?.username ? " @" + from.username : "");
+  const r = await env.DB.prepare(`INSERT INTO orders (user, uname, price, status, created) VALUES (?,?,?,?,?)`).bind(chat, nm, price, "draft", Date.now()).run();
+  await vtSet(env, chat, "who", r.meta.last_row_id);
+  await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML",
+    text: `🎥 <b>Xayrullo'dan shaxsiy video-tabrik!</b>\n\nXayrullo Akhmadjonov siz aytgan odamni ismi bilan video orqali tabriklaydi 🎬\n💰 Narxi: <b>${price} ⭐</b> (Telegram Stars)\n\n<b>1/3.</b> Kimni tabriklaymiz? Ismini yozing:`, reply_markup: vtCancelKb });
+}
+async function vtAskWish(env, chat) {
+  await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `<b>3/3.</b> Qo'shimcha istaklaringiz bormi? Masalan: <i>"Aziz, sen eng zo'r do'stsan, 20 yoshing muborak!"</i>\n\nYozing yoki o'tkazib yuboring:`,
+    reply_markup: { inline_keyboard: [[{ text: "⏭ O'tkazib yuborish", callback_data: "vtw" }], [{ text: "❌ Bekor qilish", callback_data: "vtx" }]] } });
+}
+async function vtInvoice(env, chat, oid) {
+  const o = await env.DB.prepare(`SELECT * FROM orders WHERE id=?`).bind(oid).first();
+  if (!o) return;
+  await vtClear(env, chat);
+  const desc = `Kimga: ${o.who}. ${o.occ || ""}${o.wish ? ". Istak: " + o.wish : ""}`.slice(0, 250);
+  await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `📋 <b>Buyurtma #${o.id}</b>\n👤 Kimga: ${escHtml(o.who)}\n🎉 Munosabat: ${escHtml(o.occ || "—")}\n💬 Istak: ${escHtml(o.wish || "—")}\n\nTo'lovdan keyin video 1–3 kun ichida shu yerga keladi 👇` });
+  const r = await tg(env, "sendInvoice", { chat_id: chat, title: "🎥 Video-tabrik", description: desc, payload: "vt_" + o.id, currency: "XTR", prices: [{ label: "Video-tabrik", amount: o.price }] });
+  if (!r?.ok) await tg(env, "sendMessage", { chat_id: chat, text: "To'lov oynasini ochib bo'lmadi, birozdan keyin urinib ko'ring 🙏" });
+}
+
 // ---- Kod bilan video jadvali ----
 let vidReady = false;
 async function vidTable(env) {
@@ -1023,6 +1061,18 @@ async function onCallback(env, cq, origin) {
   if (!(await isSubscribed(env, cq.from.id))) { await answer(); await askSubscribe(env, chat); return; }
 
   if (data === "anon") { await answer(); await showAnonLink(env, chat); return; }
+  if (data === "vt") { await answer(); await vtBegin(env, chat, cq.from); return; }
+  if (data === "vtx") { await answer("Bekor qilindi"); await vtClear(env, chat); await tg(env, "editMessageText", { chat_id: chat, message_id: cq.message.message_id, text: "❌ Buyurtma bekor qilindi." }); return; }
+  if (data.startsWith("vto:") || data === "vtw") {
+    const st = await vtState(env, chat);
+    if (!st) { await answer("Buyurtma eskirgan, qaytadan boshlang", true); return; }
+    await answer();
+    if (data.startsWith("vto:")) {
+      await env.DB.prepare(`UPDATE orders SET occ=? WHERE id=?`).bind(VT_OCC[Number(data.slice(4))] || "", st.oid).run();
+      await vtSet(env, chat, "wish", st.oid); await vtAskWish(env, chat);
+    } else await vtInvoice(env, chat, st.oid);
+    return;
+  }
   if (data === "x") { await answer("Bekor qilindi"); await clearAnon(env, chat); await tg(env, "editMessageText", { chat_id: chat, message_id: cq.message.message_id, text: "❌ Bekor qilindi." }); return; }
   if (data.startsWith("r:")) {
     await anonTables(env);
@@ -1086,11 +1136,31 @@ async function onTelegram(request, env, origin) {
   if (request.headers.get("x-telegram-bot-api-secret-token") !== (await webhookSecret(env))) return new Response("no", { status: 403 });
   let up;
   try { up = await request.json(); } catch { return new Response("ok"); }
+  if (up.pre_checkout_query) {
+    const q = up.pre_checkout_query, m = /^vt_(\d+)$/.exec(q.invoice_payload || "");
+    let ok = false;
+    if (m && env.DB) { await vtTables(env); const o = await env.DB.prepare(`SELECT * FROM orders WHERE id=?`).bind(Number(m[1])).first(); ok = !!o && o.status === "draft" && o.price === q.total_amount; }
+    await tg(env, "answerPreCheckoutQuery", ok ? { pre_checkout_query_id: q.id, ok: true } : { pre_checkout_query_id: q.id, ok: false, error_message: "Buyurtma topilmadi yoki eskirgan. Qaytadan /tabrik bosing." });
+    return new Response("ok");
+  }
   if (up.callback_query) { await onCallback(env, up.callback_query, origin); return new Response("ok"); }
   const msg = up.message;
   if (!msg || !msg.chat || msg.chat.type !== "private") return new Response("ok");
   const chat = msg.chat.id;
   const text = (msg.text || msg.caption || "").trim();
+  if (msg.successful_payment) {
+    const sp = msg.successful_payment, m = /^vt_(\d+)$/.exec(sp.invoice_payload || "");
+    if (m && env.DB) {
+      await vtTables(env);
+      await env.DB.prepare(`UPDATE orders SET status='paid', charge=? WHERE id=?`).bind(sp.telegram_payment_charge_id, Number(m[1])).run();
+      const o = await env.DB.prepare(`SELECT * FROM orders WHERE id=?`).bind(Number(m[1])).first();
+      await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `✅ <b>To'lov qabul qilindi!</b> Buyurtma #${o.id}\n\nXayrullo videoni tayyorlab, 1–3 kun ichida shu yerga yuboradi 🎬 Rahmat!` });
+      const admin = await getAdmin(env);
+      if (admin) await tg(env, "sendMessage", { chat_id: admin, parse_mode: "HTML",
+        text: `🎥 <b>Yangi video-tabrik buyurtma #${o.id}</b> (${o.price} ⭐ to'landi)\n\n👤 Kimga: <b>${escHtml(o.who)}</b>\n🎉 Munosabat: ${escHtml(o.occ || "—")}\n💬 Istak: ${escHtml(o.wish || "—")}\n🙋 Buyurtmachi: ${escHtml(o.uname || "—")}\n\n👉 Tayyor videoni <b>shu xabarga javob (Ответить)</b> qilib yuboring — bot uni buyurtmachiga yetkazadi.\nQaytarish: /refund ${o.id}` });
+    }
+    return new Response("ok");
+  }
   const gameBtn = [{ text: "🎮 Xayrullo Coin o'ynash", web_app: { url: origin } }];
   const chanBtn = env.CHANNEL && /^@/.test(env.CHANNEL) ? [{ text: "📢 Kanalga obuna", url: `https://t.me/${env.CHANNEL.slice(1)}` }] : null;
 
@@ -1109,6 +1179,36 @@ async function onTelegram(request, env, origin) {
     return new Response("ok");
   }
   // Admin xabarga "Javob berish" (reply) qilsa — javob o'sha odamga boradi
+  if (isAdmin && msg.reply_to_message && /buyurtma #(\d+)/.test(msg.reply_to_message.text || "")) {
+    await vtTables(env);
+    const oid = Number(/buyurtma #(\d+)/.exec(msg.reply_to_message.text)[1]);
+    const o = await env.DB.prepare(`SELECT * FROM orders WHERE id=?`).bind(oid).first();
+    if (!o) { await tg(env, "sendMessage", { chat_id: chat, text: "Buyurtma topilmadi" }); return new Response("ok"); }
+    await tg(env, "sendMessage", { chat_id: o.user, parse_mode: "HTML", text: `🎉 <b>Video-tabrikingiz tayyor!</b> (buyurtma #${o.id} — ${escHtml(o.who)} uchun)` });
+    const r = await tg(env, "copyMessage", { chat_id: o.user, from_chat_id: chat, message_id: msg.message_id });
+    if (r?.ok) await env.DB.prepare(`UPDATE orders SET status='done' WHERE id=?`).bind(oid).run();
+    await tg(env, "sendMessage", { chat_id: chat, reply_to_message_id: msg.message_id, text: r?.ok ? `✅ #${oid} buyurtmachiga yuborildi` : "❌ Yuborilmadi (buyurtmachi botni to'xtatgan bo'lishi mumkin)" });
+    return new Response("ok");
+  }
+  if (isAdmin && /^\/narx\s+\d+/.test(text)) {
+    await vtTables(env); const n = Math.max(1, Math.min(10000, Number(text.match(/\d+/)[0])));
+    await env.DB.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES ('vt_price', ?)`).bind(String(n)).run();
+    await tg(env, "sendMessage", { chat_id: chat, text: `✅ Video-tabrik narxi: ${n} ⭐` }); return new Response("ok");
+  }
+  if (isAdmin && /^\/buyurtmalar\b/.test(text)) {
+    await vtTables(env);
+    const rows = (await env.DB.prepare(`SELECT * FROM orders WHERE status='paid' ORDER BY id`).all()).results || [];
+    await tg(env, "sendMessage", { chat_id: chat, text: rows.length ? "🎥 Bajarilmagan buyurtmalar:\n\n" + rows.map((o) => `#${o.id} — ${o.who} · ${o.occ || ""} · ${o.uname || ""}`).join("\n") + "\n\nVideo yuborish uchun bot yuborgan buyurtma xabariga javob qiling." : "Bajarilmagan buyurtma yo'q ✅" });
+    return new Response("ok");
+  }
+  if (isAdmin && /^\/refund\s+\d+/.test(text)) {
+    await vtTables(env); const oid = Number(text.match(/\d+/)[0]);
+    const o = await env.DB.prepare(`SELECT * FROM orders WHERE id=?`).bind(oid).first();
+    if (!o || !o.charge || o.status === "refunded") { await tg(env, "sendMessage", { chat_id: chat, text: "Qaytarib bo'lmaydi (topilmadi yoki to'lanmagan)" }); return new Response("ok"); }
+    const r = await tg(env, "refundStarPayment", { user_id: o.user, telegram_payment_charge_id: o.charge });
+    if (r?.ok) { await env.DB.prepare(`UPDATE orders SET status='refunded' WHERE id=?`).bind(oid).run(); await tg(env, "sendMessage", { chat_id: o.user, text: `↩️ Buyurtma #${oid} uchun ${o.price} ⭐ qaytarildi.` }); }
+    await tg(env, "sendMessage", { chat_id: chat, text: r?.ok ? `✅ #${oid} uchun pul qaytarildi` : "❌ Qaytarilmadi: " + (r?.description || "") }); return new Response("ok");
+  }
   if (isAdmin && msg.reply_to_message) {
     const src = msg.reply_to_message.text || msg.reply_to_message.caption || "";
     const m = src.match(/id:(\d+)/);
@@ -1167,6 +1267,21 @@ async function onTelegram(request, env, origin) {
   }
   if (dStart) { await duelInvite(env, chat, duelRow, origin); return new Response("ok"); }
   if (/^\/anon\b/.test(text) || text === "💌 Anonim xabarlar") { await showAnonLink(env, chat); return new Response("ok"); }
+  if (/^\/tabrik\b/.test(text)) { await vtBegin(env, chat, msg.from); return new Response("ok"); }
+  if (/^\//.test(text)) { try { await vtClear(env, chat); } catch {} }
+  else if (env.DB) {
+    const os = await vtState(env, chat);
+    if (os && msg.text) {
+      if (os.step === "who") {
+        await env.DB.prepare(`UPDATE orders SET who=? WHERE id=?`).bind(text.slice(0, 80), os.oid).run();
+        await vtSet(env, chat, "occ", os.oid);
+        await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `<b>2/3.</b> Qanday munosabat bilan?`, reply_markup: { inline_keyboard: [...VT_OCC.map((o, i) => [{ text: o, callback_data: "vto:" + i }]), [{ text: "❌ Bekor qilish", callback_data: "vtx" }]] } });
+        return new Response("ok");
+      }
+      if (os.step === "occ") { await env.DB.prepare(`UPDATE orders SET occ=? WHERE id=?`).bind(text.slice(0, 80), os.oid).run(); await vtSet(env, chat, "wish", os.oid); await vtAskWish(env, chat); return new Response("ok"); }
+      if (os.step === "wish") { await env.DB.prepare(`UPDATE orders SET wish=? WHERE id=?`).bind(text.slice(0, 300), os.oid).run(); await vtInvoice(env, chat, os.oid); return new Response("ok"); }
+    }
+  }
   if (!/^\//.test(text)) {
     const st = await getAnon(env, chat);
     if (st) { await deliverAnon(env, msg, st); return new Response("ok"); }
@@ -1224,10 +1339,11 @@ async function onTelegram(request, env, origin) {
       text: `Salom, ${escHtml(msg.from?.first_name || "do'stim")}! 👋\n\n` +
         (refStart ? `🎁 Sizni do'stingiz taklif qildi! Pastdagi <b>🎮 Xayrullo Coin o'ynash</b> tugmasini bosing — sizga <b>+${NEWBIE_BONUS.toLocaleString("ru-RU")}</b> tanga sovg'a!\n\n` : "") +
         `📥 <b>Video yuklash</b> — menga Instagram, TikTok, YouTube, Facebook, Pinterest yoki boshqa saytdagi video havolasini yuboring, videoni o'zim yuklab beraman.\n\n🎵 <b>Musiqa</b> — video tagidagi tugmalar orqali qo'shiqni topaman va MP3 qilib yuboraman.\n\n` +
+        `🎥 <b>Video-tabrik</b> — Xayrullo do'stingizni ismi bilan video orqali tabriklaydi!\n\n` +
         `🎬 <b>Kod bilan video</b> — Instagram'dagi videolar ostidagi kodni menga yuboring, to'liq videoni tashlab beraman.\n\n` +
         `💌 <b>Anonim xabarlar</b> — shaxsiy havolangizni oling, do'stlaringiz sizga ismsiz yozadi.\n\n` +
         `🎮 <b>Xayrullo Coin</b> — tanga yig'ing, kartalarni oshiring va reytingda birinchi bo'ling!`,
-      reply_markup: { inline_keyboard: [[{ text: "💌 Anonim xabarlar", callback_data: "anon" }], gameBtn, ...(chanBtn ? [chanBtn] : [])] },
+      reply_markup: { inline_keyboard: [[{ text: "🎥 Xayrullo'dan video-tabrik", callback_data: "vt" }], [{ text: "💌 Anonim xabarlar", callback_data: "anon" }], gameBtn, ...(chanBtn ? [chanBtn] : [])] },
     });
     return new Response("ok");
   }
@@ -1299,15 +1415,15 @@ const escHtml = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": 
 async function ensureHook(env, origin) {
   const info = await tg(env, "getWebhookInfo", {});
   const au = info?.result?.allowed_updates || [];
-  await tg(env, "setMyCommands", { commands: [{ command: "start", description: "Boshlash" }, { command: "anon", description: "💌 Anonim xabar havolam" }, { command: "help", description: "Yordam" }] });
-  if (au.includes("callback_query")) return;
-  await tg(env, "setWebhook", { url: origin + "/api/tg", secret_token: await webhookSecret(env), allowed_updates: ["message", "callback_query"] });
+  await tg(env, "setMyCommands", { commands: [{ command: "start", description: "Boshlash" }, { command: "tabrik", description: "🎥 Video-tabrik buyurtma" }, { command: "anon", description: "💌 Anonim xabar havolam" }, { command: "help", description: "Yordam" }] });
+  if (au.includes("callback_query") && au.includes("pre_checkout_query")) return;
+  await tg(env, "setWebhook", { url: origin + "/api/tg", secret_token: await webhookSecret(env), allowed_updates: ["message", "callback_query", "pre_checkout_query"] });
 }
 // Bir martalik sozlash: brauzerda /api/tg-setup ni ochish kifoya
 async function setupWebhook(env, origin) {
   const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/setWebhook`, {
     method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ url: origin + "/api/tg", secret_token: await webhookSecret(env), allowed_updates: ["message", "callback_query"], drop_pending_updates: true }),
+    body: JSON.stringify({ url: origin + "/api/tg", secret_token: await webhookSecret(env), allowed_updates: ["message", "callback_query", "pre_checkout_query"], drop_pending_updates: true }),
   });
   const d = await r.json().catch(() => ({}));
   await tg(env, "setMyCommands", { commands: [{ command: "start", description: "Boshlash" }, { command: "anon", description: "💌 Anonim xabar havolam" }, { command: "help", description: "Yordam" }, { command: "id", description: "ID raqamim" }] });
