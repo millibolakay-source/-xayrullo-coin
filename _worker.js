@@ -767,6 +767,14 @@ async function sendStats(env, chat) {
   });
 }
 
+// ---- Kod bilan video jadvali ----
+let vidReady = false;
+async function vidTable(env) {
+  if (vidReady) return;
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS vids (code INTEGER PRIMARY KEY AUTOINCREMENT, file_id TEXT, kind TEXT, title TEXT, views INTEGER NOT NULL DEFAULT 0, created INTEGER)`).run();
+  vidReady = true;
+}
+
 // ---- Anonim xabarlar ----
 const BOT_UN = (env) => env.BOT_USERNAME || "Xayrullo_akhmadjonov_bot";
 const anonCode = (id) => "a_" + Number(id).toString(36);
@@ -1021,6 +1029,50 @@ async function onTelegram(request, env, origin) {
     if (st) { await deliverAnon(env, msg, st); return new Response("ok"); }
   }
 
+  // ---- 🎬 Kod bilan video: admin video yuboradi → kod beriladi; odamlar kodni yozib videoni oladi ----
+  const vStart = text.match(/^\/start\s+v_(\d{1,7})/);
+  if (isAdmin && (msg.video || msg.document || msg.animation) && env.DB) {
+    await vidTable(env);
+    const f = msg.video || msg.animation || msg.document;
+    const kind = msg.video ? "video" : msg.animation ? "animation" : "document";
+    const title = (msg.caption || "").trim().slice(0, 200);
+    const r = await env.DB.prepare(`INSERT INTO vids (file_id, kind, title, created) VALUES (?,?,?,?)`).bind(f.file_id, kind, title, Date.now()).run();
+    const code = r.meta?.last_row_id;
+    const link = `https://t.me/${BOT_UN(env)}?start=v_${code}`;
+    await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", disable_web_page_preview: true, reply_to_message_id: msg.message_id,
+      text: `✅ Video saqlandi!\n\n🔢 Kod: <b>${code}</b>${title ? "\n🎬 Nomi: " + escHtml(title) : ""}\n🔗 To'g'ridan-to'g'ri havola:\n${link}\n\n📱 Instagram uchun tayyor matn:\n<code>Davomi botda 👉 @${BOT_UN(env)}\nKod: ${code}</code>\n\nO'chirish: /del ${code}` });
+    return new Response("ok");
+  }
+  if (isAdmin && /^\/del\s+\d+/.test(text) && env.DB) {
+    await vidTable(env);
+    const c = Number(text.match(/\d+/)[0]);
+    const r = await env.DB.prepare(`DELETE FROM vids WHERE code=?`).bind(c).run();
+    await tg(env, "sendMessage", { chat_id: chat, text: r.meta?.changes ? `🗑 ${c}-kod o'chirildi` : `${c}-kod topilmadi` });
+    return new Response("ok");
+  }
+  if (isAdmin && /^\/kodlar\b/.test(text) && env.DB) {
+    await vidTable(env);
+    const rows = (await env.DB.prepare(`SELECT code, title, views FROM vids ORDER BY code DESC LIMIT 40`).all()).results || [];
+    await tg(env, "sendMessage", { chat_id: chat, text: rows.length ? "🎬 Videolar (oxirgi 40):\n\n" + rows.map((x) => `${x.code} — ${x.title || "nomsiz"} · 👁 ${x.views || 0}`).join("\n") : "Hali video yo'q. Menga video yuboring — kod beraman." });
+    return new Response("ok");
+  }
+  const codeAsk = vStart ? vStart[1] : (/^\d{1,7}$/.test(text.trim()) ? text.trim() : null);
+  if (codeAsk && env.DB) {
+    await vidTable(env);
+    const v = await env.DB.prepare(`SELECT * FROM vids WHERE code=?`).bind(Number(codeAsk)).first();
+    if (!v) {
+      await tg(env, "sendMessage", { chat_id: chat, text: `❌ ${codeAsk}-kod topilmadi. Kodni tekshirib qayta yuboring.` });
+    } else {
+      const cap = `${v.title ? "🎬 " + v.title + "\n" : ""}🔢 Kod: ${v.code}\n\n📥 @${BOT_UN(env)}`;
+      const method = v.kind === "animation" ? "sendAnimation" : v.kind === "document" ? "sendDocument" : "sendVideo";
+      const r = await tg(env, method, { chat_id: chat, [v.kind === "animation" ? "animation" : v.kind === "document" ? "document" : "video"]: v.file_id, caption: cap.slice(0, 1024), protect_content: true,
+        reply_markup: { inline_keyboard: [gameBtn] } });
+      if (r?.ok) await env.DB.prepare(`UPDATE vids SET views = views + 1 WHERE code=?`).bind(v.code).run();
+      else await tg(env, "sendMessage", { chat_id: chat, text: "Videoni yuborib bo'lmadi, birozdan keyin urinib ko'ring." });
+    }
+    return new Response("ok");
+  }
+
   if (isStart) {
     const users = await userCount(env);
     await refreshBotInfo(env, users).catch(() => {});
@@ -1029,6 +1081,7 @@ async function onTelegram(request, env, origin) {
       text: `Salom, ${escHtml(msg.from?.first_name || "do'stim")}! 👋\n\n` +
         (refStart ? `🎁 Sizni do'stingiz taklif qildi! Pastdagi <b>🎮 Xayrullo Coin o'ynash</b> tugmasini bosing — sizga <b>+${NEWBIE_BONUS.toLocaleString("ru-RU")}</b> tanga sovg'a!\n\n` : "") +
         `📥 <b>Video yuklash</b> — menga Instagram, TikTok, YouTube, Facebook, Pinterest yoki boshqa saytdagi video havolasini yuboring, videoni o'zim yuklab beraman.\n\n🎵 <b>Musiqa</b> — video tagidagi tugmalar orqali qo'shiqni topaman va MP3 qilib yuboraman.\n\n` +
+        `🎬 <b>Kod bilan video</b> — Instagram'dagi videolar ostidagi kodni menga yuboring, to'liq videoni tashlab beraman.\n\n` +
         `💌 <b>Anonim xabarlar</b> — shaxsiy havolangizni oling, do'stlaringiz sizga ismsiz yozadi.\n\n` +
         `🎮 <b>Xayrullo Coin</b> — tanga yig'ing, kartalarni oshiring va reytingda birinchi bo'ling!`,
       reply_markup: { inline_keyboard: [[{ text: "💌 Anonim xabarlar", callback_data: "anon" }], gameBtn, ...(chanBtn ? [chanBtn] : [])] },
