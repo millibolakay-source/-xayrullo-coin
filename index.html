@@ -108,7 +108,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   <div class="en"><span>⚡</span><div class="eb"><i id="enBar"></i></div><span id="enTxt">500 / 500</span></div>
   <p class="gmsg" id="gMsg" aria-live="polite"></p>
 <style>
-.gtabs{display:grid;grid-template-columns:1.05fr 1.25fr 1fr .95fr;gap:6px;margin:16px 0 12px;padding:5px;border-radius:22px}
+.gtabs{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:6px;margin:16px 0 12px;padding:5px;border-radius:22px}
 .gt{min-height:44px;border-radius:17px;font-weight:900;font-size:12px;color:#c3cde6;padding:0 2px;line-height:1.1}
 .gt[aria-selected=true]{background:linear-gradient(180deg,#4b95ff,#1846c9);color:#fff;box-shadow:0 0 14px rgba(47,125,255,.5)}
 .gpane[hidden]{display:none}
@@ -148,7 +148,6 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     <button class="gt" role="tab" data-t="mine" aria-selected="true">Kartalar</button>
     <button class="gt" role="tab" data-t="boost" aria-selected="false">Kuchaytirish</button>
     <button class="gt" role="tab" data-t="top" aria-selected="false">Reyting</button>
-    <button class="gt gtb" role="tab" data-t="bank" aria-selected="false">🏦 Bank</button>
   </div>
   <div class="gpane" id="p-mine">
 <style>
@@ -297,6 +296,12 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   </div>
 </div>
 </section>
+<section class="view" id="v-bank" hidden>
+<div class="wrap" style="padding-top:6px" id="bankWrap">
+  <h2 style="margin:4px 2px 14px;font-size:26px;font-weight:900">🏦 Bank</h2>
+</div>
+</section>
+
 <section class="view" id="v-friends" hidden>
 <div class="wrap" style="padding-top:6px">
   <h2 style="margin:4px 2px 14px;font-size:26px;font-weight:900">Do'stlar</h2>
@@ -344,7 +349,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 
 <!-- NAV -->
 <style>
-.nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:10;max-width:532px;margin:0 auto;border-radius:36px;padding:8px 10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));background:linear-gradient(160deg,rgba(20,40,110,.75),rgba(6,12,35,.9))}
+.nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:10;max-width:532px;margin:0 auto;border-radius:36px;padding:8px 10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:linear-gradient(160deg,rgba(20,40,110,.75),rgba(6,12,35,.9))}
 .nv .mc{width:40px;height:40px;filter:drop-shadow(0 0 6px rgba(47,125,255,.7))}
 .nv.on .mc{filter:drop-shadow(0 0 12px rgba(47,125,255,1))}
 .nv{display:flex;flex-direction:column;align-items:center;gap:4px;color:#c3cde6;font-size:12.5px;font-weight:800;min-height:62px;justify-content:center}
@@ -354,6 +359,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 @media(max-width:380px){.nv{font-size:12px}}
 </style>
 <nav class="nav glass" id="nav" aria-label="Menyu">
+  <button class="nv" data-nav="bank"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 2.5 7.2V9h19V7.2zM4.5 10.5h3v7h-3zm6 0h3v7h-3zm6 0h3v7h-3zM2.5 19h19v2.5h-19z"/></svg>Bank</button>
   <button class="nv on" data-nav="game"><svg class="mc" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="cf4" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#d6e6ff"/><stop offset=".45" stop-color="#3d86ff"/><stop offset="1" stop-color="#0d2f9a"/></radialGradient><linearGradient id="ce4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".5" stop-color="#f3b733"/><stop offset="1" stop-color="#b9780e"/></linearGradient></defs><circle cx="100" cy="104" r="92" fill="#071c5c"/><circle cx="100" cy="98" r="92" fill="url(#ce4)"/><circle cx="100" cy="98" r="78" fill="url(#cf4)"/><circle cx="100" cy="98" r="70" fill="none" stroke="#d6e6ff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 7"/><path d="M100 140s-38-22-38-48a20 20 0 0 1 38-8 20 20 0 0 1 38 8c0 26-38 48-38 48z" fill="#fff" fill-opacity=".18"/><text x="100" y="124" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="78" fill="#fff" style="paint-order:stroke" stroke="#0b2a8a" stroke-width="6">X</text><ellipse cx="70" cy="56" rx="26" ry="12" fill="#fff" opacity=".35" transform="rotate(-30 70 56)"/></svg>O'yin</button>
   <button class="nv" data-nav="friends"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 19.5c.6-3.7 3.2-6 6.5-6s5.9 2.3 6.5 6z"/><circle cx="17" cy="9" r="2.8"/><path d="M15.8 13.6c2.9-.4 5.3 1.6 5.8 5.2h-4.3c-.2-2-.7-3.7-1.5-5.2z"/></svg>Do'stlar</button>
 </nav>
@@ -467,9 +473,9 @@ function list(){
 }
 function render(){stats();chips();list()}
 function show(v){
- if(v!=="game"&&v!=="friends")v="game";
+ if(v!=="game"&&v!=="friends"&&v!=="bank")v="game";
  for(const s of document.querySelectorAll(".view"))s.hidden=s.id!=="v-"+v;
- const tab=v==="game"||v==="friends"?v:"home";
+ const tab=v;if(v==="bank")try{loadBank()}catch(e){}
  for(const b of document.querySelectorAll(".nv"))b.classList.toggle("on",b.dataset.nav===tab);
  $("hello").hidden=tab!=="home";
  if(v==="friends")try{loadFriends()}catch(e){}
@@ -643,14 +649,14 @@ $("bkCollect").onclick=()=>bankAct("bank_collect");
 $("p-bank").addEventListener("click",e=>{const u=e.target.closest("[data-bu]"),t=e.target.closest("[data-bt]");if(u)bankAct("bank_up",{id:u.dataset.bu});if(t)bankAct("bank_task",{id:t.dataset.bt})});
 // Mijozlar animatsiyasi
 const CUST=["🧍‍♂️","🧍‍♀️","👨‍💼","👩‍💼","👴","👵","🧔","👩‍🦱","👨‍🦱","🧑‍🎓"];
-setInterval(()=>{const pane=$("p-bank");if(!BANK||pane.hidden||document.hidden)return;const open=BANK.st.map((s,i)=>s.lv?i:-1).filter(i=>i>=0);if(!open.length)return;
+setInterval(()=>{const pane=$("p-bank");if(!BANK||$("v-bank").hidden||document.hidden)return;const open=BANK.st.map((s,i)=>s.lv?i:-1).filter(i=>i>=0);if(!open.length)return;
  const hall=$("bkHall");if(hall.querySelectorAll(".cust").length>6)return;
  const i=open[Math.floor(Math.random()*open.length)],c=document.createElement("span");c.className="cust";c.textContent=CUST[Math.floor(Math.random()*CUST.length)];
  c.style.left="12px";c.style.top="190px";hall.appendChild(c);
  requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.left=(4+i*16+3)+"%";c.style.top="128px"}));
  setTimeout(()=>{const s=BANK.st[i];const p=document.createElement("span");p.className="pop";p.textContent="+"+short(Math.max(1,Math.round(s.inc/60)));p.style.left=(4+i*16+2)+"%";p.style.top="108px";hall.appendChild(p);setTimeout(()=>p.remove(),1200);
   c.style.left="92%";c.style.top="196px";setTimeout(()=>c.remove(),1700)},2400)},900);
-setInterval(()=>{if(BANK&&!$("p-bank").hidden)bankTickUI()},1000);
+setInterval(()=>{if(BANK&&!$("v-bank").hidden)bankTickUI()},1000);
 let TOP=[],topShown=50;
 const topRows=(a,b)=>TOP.slice(a,b).map((p,i)=>`<div class="lr glass ${p.id===ME.id?"mine":""}"><span class="rk">${medal(a+i+1)}</span>${av(p)}<span class="nm2">${esc(p.name)}</span><span class="sc">${fmt(p.bal)}</span>${p.id!==ME.id?`<button class="lrd" data-duelto="${p.id}" data-dn="${esc(p.name)}" aria-label="Duelga chaqirish">⚔️</button>`:""}</div>`).join("");
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-duelto]");if(b&&window.openDuelV)openDuelV(null,{id:Number(b.dataset.duelto),name:b.dataset.dn})});
@@ -678,8 +684,7 @@ async function loadFriends(){
 }
 document.querySelector(".gtabs").addEventListener("click",e=>{const b=e.target.closest(".gt");if(!b)return;
  for(const x of document.querySelectorAll(".gt"))x.setAttribute("aria-selected",x===b);
- for(const k of ["mine","boost","top","bank"])$("p-"+k).hidden=k!==b.dataset.t;
- if(b.dataset.t==="bank")loadBank();
+ for(const k of ["mine","boost","top"])$("p-"+k).hidden=k!==b.dataset.t;
  if(b.dataset.t==="mine")mineDraw();
  if(b.dataset.t==="top")loadTop();gdraw()});
 $("invShare").onclick=()=>{const txt="Xayrullo Coin o'ynab ko'r! 💙 Shu havola orqali kirsang, darhol +"+fmt(BON.newbie)+" tanga olasan 🎁";
@@ -702,6 +707,7 @@ async function boot(){
  gdraw();
 }
 boot();
+{const bp=$("p-bank");$("bankWrap").appendChild(bp);bp.hidden=false}
 tiles();render();if(!location.hash)show("game");route();gdraw();
 window.resultPop=(ic,tx)=>{$("rpI").textContent=ic;$("rpT").innerHTML=tx;$("resPop").hidden=false;try{haptic()}catch(e){}};
 $("rpOk").onclick=()=>{$("resPop").hidden=true;["duelV","arenaV","dArena","arGame"].forEach(i=>{const e=$(i);if(e)e.hidden=true});try{history.replaceState(null,"",location.pathname)}catch(e){}show("game");try{gdraw()}catch(e){}};
