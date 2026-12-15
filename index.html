@@ -47,160 +47,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 @media(max-width:400px){.hello h1{font-size:26px}.avw{width:84px;height:84px}.book{width:120px}}
 </style>
 <div class="wrap">
-<header class="hello" id="hello">
-  <div class="avw"><img alt="Xayrullo Akhmadjonov" src="xayrullo.jpg"><span class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span></div>
-  <div class="tx"><h1>Salom, men<br>Xayrullo! 👋</h1><p>Mobilograf · Aktyor · Shahrixon</p></div>
-  <button class="ib" id="likesBtn" aria-label="Sevimlilar"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.2a4.2 4.2 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg><span class="dot" id="likeDot" hidden>0</span></button>
-  <svg class="book" viewBox="0 0 160 110" aria-hidden="true"><defs><radialGradient id="bk" cx=".5" cy=".7" r=".6"><stop offset="0" stop-color="#9cc4ff" stop-opacity=".9"/><stop offset="1" stop-color="#2f7dff" stop-opacity="0"/></radialGradient><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9eeff"/><stop offset="1" stop-color="#8ea4e8"/></linearGradient></defs>
-    <ellipse cx="88" cy="70" rx="70" ry="40" fill="url(#bk)"/>
-    <g stroke="#cfe0ff" stroke-width="1.4" opacity=".8"><path d="M88 66 62 14M88 66l8-58M88 66l34-46"/></g>
-    <path d="M30 92c20-10 40-12 58-4 18-8 38-6 58 4l-6 8c-18-8-36-9-52-2-16-7-34-6-52 2z" fill="#3b4fa8"/>
-    <path d="M34 88c18-14 36-16 54-8v-2c-14-12-34-14-56 0z" fill="url(#pg)"/><path d="M142 88c-18-14-36-16-54-8v-2c14-12 34-14 56 0z" fill="url(#pg)"/>
-    <path d="M40 80c14-8 30-9 46-3M44 72c13-6 27-7 42-2M136 80c-14-8-30-9-46-3M132 72c-13-6-27-7-42-2" stroke="#9aaae0" stroke-width="1.2" fill="none"/>
-    <g fill="#fff"><circle cx="70" cy="20" r="1.6"/><circle cx="118" cy="30" r="1.3"/><circle cx="100" cy="10" r="1.1"/><path d="M128 50l1.5 3.5 3.5 1.5-3.5 1.5-1.5 3.5-1.5-3.5-3.5-1.5 3.5-1.5z"/></g>
-  </svg>
-</header>
+<header id="hello" hidden><button id="likesBtn" hidden></button><span id="likeDot" hidden></span></header>
 </div>
 
-<!-- HOME -->
-<section class="view" id="v-home">
-<style>
-.stats{padding:18px 14px 16px}
-.sh{display:flex;align-items:center;gap:10px;margin:0 4px 14px}
-.sh h2{margin:0;font-size:20px;font-weight:900;flex:1}
-.sh svg{width:28px;height:28px}
-.more{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:rgba(20,40,110,.4);font-size:14px;font-weight:800}
-.bars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;text-align:center}
-.bars b{display:block;font-size:22px;font-weight:900;margin-bottom:6px}
-.bar{height:140px;border-radius:18px;background:linear-gradient(180deg,rgba(40,70,160,.35),rgba(10,20,55,.6));border:1px solid rgba(110,160,255,.28);position:relative;overflow:hidden}
-.bar i{position:absolute;left:0;right:0;bottom:0;border-radius:16px;background:linear-gradient(180deg,#4b95ff,#1846c9);box-shadow:0 0 18px rgba(47,125,255,.6),inset 0 1px 0 rgba(255,255,255,.35);display:grid;place-items:end center;padding-bottom:14px;transition:height .6s ease;min-height:0}
-.bar i svg{width:34px;height:34px}
-.bar .em{position:absolute;left:0;right:0;bottom:14px;display:grid;place-items:center;opacity:.8}
-.bar .em svg{width:30px;height:30px}
-.bars span{display:block;margin-top:8px;font-size:13px;font-weight:800;line-height:1.2;min-height:32px}
-@media(max-width:380px){.bar{height:118px}.bars b{font-size:19px}.bars span{font-size:12px}.bar i svg{width:28px;height:28px}}
-</style>
-<div class="wrap"><div class="glass stats">
-  <div class="sh"><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="15" width="6" height="11" rx="2" fill="#2f7dff"/><rect x="11" y="9" width="6" height="17" rx="2" fill="#4b95ff"/><rect x="20" y="3" width="6" height="23" rx="2" fill="#7ab8ff"/></svg><h2>Mening yo'lim</h2><button class="more" data-nav="posts">Batafsil →</button></div>
-  <div class="bars" id="stats"></div>
-</div></div>
-
-<style>
-.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:18px}
-.tl{position:relative;aspect-ratio:1/1.04;border-radius:26px;padding:10px 9px 12px 12px;display:flex;flex-direction:column;justify-content:flex-end;text-align:left;overflow:hidden}
-.tl .art{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:80%;height:60%;object-fit:contain;filter:drop-shadow(0 8px 10px rgba(0,0,0,.45))}
-.tl .lb{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:13px;font-weight:800;position:relative;white-space:nowrap;letter-spacing:-.01em}
-.tl .ar{width:25px;height:25px;border-radius:50%;border:1.5px solid #6ea2ff;display:grid;place-items:center;flex:none;background:rgba(10,30,90,.5)}
-.tl .ar svg{width:14px;height:14px}
-.tl:active{transform:scale(.97)}
-@media(max-width:380px){.tl .lb{font-size:12px}.tl .ar{width:24px;height:24px}.tiles{gap:9px}.tl{padding:8px 9px 10px}}
-</style>
-<div class="wrap"><div class="tiles" id="tiles"></div></div>
-
-<style>
-.gban{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin-top:18px;padding:16px 18px;border-radius:28px;background:linear-gradient(135deg,#1846c9,#4b95ff);box-shadow:0 0 26px rgba(47,125,255,.5)}
-.gban .mc{width:68px;height:68px;flex:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.35));animation:bob 2.4s ease-in-out infinite}
-.gban>div{flex:1}.gban b{display:block;font-size:21px;font-weight:900;line-height:1.1;white-space:nowrap}
-.gban span{font-size:14px;font-weight:700;opacity:.92}
-.gban .pl{flex:none;background:#fff;color:#c2103e;font-weight:900;border-radius:20px;padding:10px 14px;font-size:14px}
-@keyframes bob{50%{transform:translateY(-5px) rotate(-4deg)}}
-</style>
-<div class="wrap"><button class="gban" data-nav="game"><svg class="mc" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="cf2" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#d6e6ff"/><stop offset=".45" stop-color="#3d86ff"/><stop offset="1" stop-color="#0d2f9a"/></radialGradient><linearGradient id="ce2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".5" stop-color="#f3b733"/><stop offset="1" stop-color="#b9780e"/></linearGradient></defs><circle cx="100" cy="104" r="92" fill="#071c5c"/><circle cx="100" cy="98" r="92" fill="url(#ce2)"/><circle cx="100" cy="98" r="78" fill="url(#cf2)"/><circle cx="100" cy="98" r="70" fill="none" stroke="#d6e6ff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 7"/><path d="M100 140s-38-22-38-48a20 20 0 0 1 38-8 20 20 0 0 1 38 8c0 26-38 48-38 48z" fill="#fff" fill-opacity=".18"/><text x="100" y="124" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="78" fill="#fff" style="paint-order:stroke" stroke="#0b2a8a" stroke-width="6">X</text><ellipse cx="70" cy="56" rx="26" ry="12" fill="#fff" opacity=".35" transform="rotate(-30 70 56)"/></svg><div><b>Xayrullo Coin</b><span id="banBal">Tanga yig'ish o'yini</span></div><span class="pl">O'ynash</span></button></div>
-
-<style>
-.h3{display:flex;justify-content:space-between;align-items:baseline;margin:26px 0 10px}
-.h3 h3{margin:0;font-size:22px;font-weight:900}
-.h3 button{color:#7fb0ff;font-weight:800;font-size:15px;min-height:44px}
-</style>
-<div class="wrap">
-  <div class="h3"><h3>So'nggi postlar</h3><button data-nav="posts">Hammasi →</button></div>
-  <div class="list" id="homeList"></div>
-</div>
-</section>
-
-<!-- POSTS -->
-<section class="view" id="v-posts" hidden>
-<style>
-.ptitle{font-size:30px;font-weight:900;margin:4px 0 12px}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
-.chip{flex:none;min-height:40px;padding:0 16px;border-radius:20px;border:1px solid var(--line);background:rgba(20,40,110,.35);font-weight:800;font-size:14px}
-.chip[aria-pressed=true]{background:linear-gradient(180deg,#4b95ff,#1846c9);box-shadow:0 0 14px var(--glow)}
-.search{width:100%;min-height:50px;border-radius:18px;border:1.5px solid var(--line);background:rgba(10,22,60,.6);color:var(--ink);font:16px Nunito,sans-serif;padding:0 16px;margin:12px 0 4px}
-.search::placeholder{color:var(--soft)}
-.note{font-size:13px;color:var(--soft);margin:6px 2px 14px}
-</style>
-<div class="wrap">
-  <h2 class="ptitle">Postlar</h2>
-  <div class="chips" id="chips"></div>
-  <input class="search" id="q" type="search" placeholder="Postlardan qidirish…" aria-label="Qidirish">
-  <p class="note">Mening hikoyam: maktabdan bugungacha.</p>
-  <div class="list" id="postList"></div>
-</div>
-</section>
-
-<style>
-.list{display:grid;gap:12px}
-.post{display:flex;gap:14px;align-items:center;width:100%;text-align:left;padding:12px 14px;border-radius:24px}
-.post .pi{width:62px;height:62px;border-radius:18px;flex:none;display:grid;place-items:center;background:rgba(10,30,90,.6);border:1px solid rgba(110,160,255,.3)}
-.post .pi img{width:84%;height:84%;object-fit:contain}
-.post .pt{flex:1}
-.post h4{margin:0 0 2px;font-size:17px;font-weight:900;line-height:1.25}
-.post p{margin:0;font-size:14px;color:var(--soft);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.post .mt{font-size:12px;font-weight:800;color:#c7d6ff;margin-top:5px;display:flex;gap:8px;align-items:center}
-.tag{padding:2px 8px;border-radius:8px;font-size:11px;font-weight:900}
-.tijod{background:#d7e6ff;color:#123c9c}.tmaktab{background:#dcf3e4;color:#14562b}.tish{background:#ffefc2;color:#7a4a00}
-.empty{text-align:center;color:var(--soft);padding:30px 0}
-</style>
-
-<!-- GALLERY -->
-<section class="view" id="v-gallery" hidden>
-<style>
-.gal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.ph{margin:0;overflow:hidden;border-radius:24px}
-.ph img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}
-.ph figcaption{padding:10px 12px;font-size:14px;font-weight:800}
-.ph.add{display:grid;place-items:center;aspect-ratio:4/5.6;border:2px dashed var(--line);background:transparent;color:var(--soft);text-align:center;padding:14px;font-size:14px;font-weight:800;box-shadow:none}
-</style>
-<div class="wrap">
-  <h2 class="ptitle">Rasmlar</h2>
-  <div class="gal">
-    <figure class="ph glass"><img alt="Xayrullo Akhmadjonov" src="xayrullo.jpg"><figcaption>Xayrullo Akhmadjonov</figcaption></figure>
-    <div class="ph add">Suratga olish jarayonlari va loyihalardan rasmlar shu yerga qo'shiladi</div>
-  </div>
-</div>
-</section>
-
-<!-- ABOUT -->
-<section class="view" id="v-about" hidden>
-<style>
-.me{padding:26px 20px;text-align:center}
-.me .avw{margin:0 auto;width:130px;height:130px}
-.me h2{margin:14px 0 2px;font-size:30px;font-weight:900}
-.me p{margin:0;color:var(--soft)}
-.path{margin-top:14px;display:grid;gap:12px}
-.step{padding:14px 16px;display:flex;gap:14px;align-items:center;border-radius:24px}
-.step .n{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;font-weight:900;font-size:20px;flex:none;background:linear-gradient(180deg,#4b95ff,#1846c9);box-shadow:0 0 14px var(--glow)}
-.step b{display:block;font-size:17px}
-.step .n.yr{font-size:15px;width:58px}
-.step span{color:var(--soft);font-size:14px}
-</style>
-<div class="wrap">
-  <div class="me glass"><div class="avw"><img alt="Xayrullo Akhmadjonov" src="xayrullo.jpg"><span class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span></div><h2>Xayrullo Akhmadjonov</h2><p>25 va 26-maktablarda o'qidim. 2019-yilda san'atga qiziqdim, Toshkentda Ahad Qayumga shogird bo'ldim, kino va ko'rsatuvlarda chiqdim. Hozir Shahrixonda mobilografman.</p></div>
-  <div class="path">
-    <div class="step glass"><div class="n yr">2010</div><div><b>25-maktab</b><span>Maktab yo'lim boshlandi</span></div></div>
-    <div class="step glass"><div class="n yr">2013</div><div><b>26-maktab</b><span>Koreys tili maktabi, ko'p do'stlar</span></div></div>
-    <div class="step glass"><div class="n yr">2017</div><div><b>25-maktabga qaytdim</b><span>Mahalladosh o'rtoqlar bilan</span></div></div>
-    <div class="step glass"><div class="n yr">2019</div><div><b>San'atga qiziqish</b><span>Abroriy akaga shogird</span></div></div>
-    <div class="step glass"><div class="n yr">2021</div><div><b>Toshkent</b><span>Ahad Qayumga shogird, kinolar va ko'rsatuvlar</span></div></div>
-    <div class="step glass"><div class="n yr">2024</div><div><b>"Janze" klipi</b><span>Ilk klipim</span></div></div>
-    <div class="step glass"><div class="n yr">2025</div><div><b>Mobilograf</b><span>Shahrixonda bizneslar sahifalari</span></div></div>
-  </div>
-  <p class="note" style="margin-top:14px">Hammasi o'zimning hikoyam asosida.</p>
-</div>
-</section>
-
-<!-- GAME -->
+<div hidden aria-hidden="true"><div id="stats"></div><div id="tiles"></div><b id="banBal"></b><div id="homeList"></div><div id="chips"></div><input id="q"><div id="postList"></div></div>
 <section class="view" id="v-game" hidden>
 <style>
 .gtop{text-align:center;padding:4px 0 6px}
@@ -233,7 +83,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .bst .pr .mc{width:18px;height:18px}
 .bst[disabled]{opacity:.5}
 .gnote{font-size:12px;color:var(--soft);text-align:center;margin:14px 0 0}
-.stats3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0 0}
+.stats3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 0}
 .st{padding:8px 6px;border-radius:16px;text-align:center}
 .st small{display:block;font-size:11px;font-weight:800;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .st b{display:block;font-size:15px;font-weight:900;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -504,7 +354,6 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 @media(max-width:380px){.nv{font-size:12px}}
 </style>
 <nav class="nav glass" id="nav" aria-label="Menyu">
-  <button class="nv" data-nav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5z"/><path d="M12 6v13.5"/></svg>Blog</button>
   <button class="nv on" data-nav="game"><svg class="mc" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="cf4" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#d6e6ff"/><stop offset=".45" stop-color="#3d86ff"/><stop offset="1" stop-color="#0d2f9a"/></radialGradient><linearGradient id="ce4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".5" stop-color="#f3b733"/><stop offset="1" stop-color="#b9780e"/></linearGradient></defs><circle cx="100" cy="104" r="92" fill="#071c5c"/><circle cx="100" cy="98" r="92" fill="url(#ce4)"/><circle cx="100" cy="98" r="78" fill="url(#cf4)"/><circle cx="100" cy="98" r="70" fill="none" stroke="#d6e6ff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 7"/><path d="M100 140s-38-22-38-48a20 20 0 0 1 38-8 20 20 0 0 1 38 8c0 26-38 48-38 48z" fill="#fff" fill-opacity=".18"/><text x="100" y="124" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="78" fill="#fff" style="paint-order:stroke" stroke="#0b2a8a" stroke-width="6">X</text><ellipse cx="70" cy="56" rx="26" ry="12" fill="#fff" opacity=".35" transform="rotate(-30 70 56)"/></svg>O'yin</button>
   <button class="nv" data-nav="friends"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 19.5c.6-3.7 3.2-6 6.5-6s5.9 2.3 6.5 6z"/><circle cx="17" cy="9" r="2.8"/><path d="M15.8 13.6c2.9-.4 5.3 1.6 5.8 5.2h-4.3c-.2-2-.7-3.7-1.5-5.2z"/></svg>Do'stlar</button>
 </nav>
@@ -592,17 +441,7 @@ const IMG=Object.fromEntries(["school", "cap", "teacher", "friends", "cal", "boo
 const art=(k,c="")=>`<img class="ai ${c}" alt="" src="${IMG[k]}">`;
 const MINI={cam:'<rect x="2" y="7" width="14" height="11" rx="2" fill="#fff"/><path d="M16 11l6-3v9l-6-3z" fill="#fff"/>',cap:'<path d="M2 10l10-5 10 5-10 5z" fill="#fff"/><path d="M6 12v4c3 2 9 2 12 0v-4l-6 3z" fill="#fff"/><path d="M21 10v5" stroke="#fff" stroke-width="1.6"/>',sch:'<path d="M12 3 3 8h18z" fill="#fff"/><rect x="4" y="9" width="16" height="11" fill="#fff"/><g fill="#1846c9"><rect x="6.5" y="11" width="2.5" height="2.5"/><rect x="15" y="11" width="2.5" height="2.5"/><rect x="10.5" y="14" width="3" height="6"/></g>',tch:'<rect x="9" y="4" width="13" height="10" rx="1" fill="none" stroke="#fff" stroke-width="1.8"/><circle cx="6" cy="8" r="2.6" fill="#fff"/><path d="M2 21v-5c0-2 2-4 4-4s3 1 4 2l4-2" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/>',apl:'<path d="M12 7c-2-1.5-7-1.5-7.5 3.5S7 20 9.5 20c1 0 1.5-.5 2.5-.5s1.5.5 2.5.5c2.5 0 5.5-4.5 5-9.5S14 5.5 12 7z" fill="#fff"/><path d="M12 7c.3-2.5 2-4 4-4.3-.3 2-2 3.7-4 4.3z" fill="#fff"/>',str:'<path d="M12 3l2.6 5.5 6 .8-4.4 4.1 1.1 6-5.3-2.9-5.3 2.9 1.1-6-4.4-4.1 6-.8z" fill="#fff"/>'};
 const mini=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${MINI[k]}</svg>`;
-const posts=[
- {id:"birinchi-maktab",s:"maktab",c:"maktab",ic:"school",d:"2010-yil",t:"25-maktabga ilk qadam",x:"2010-yilda 25-maktabga birinchi sinfga kirdim.",b:["Maktab yo'lim 2010-yilda, o'zimizning 25-maktabda boshlangan.","Bu yerda birinchi ustozlarim, birinchi do'stlarim va birinchi daftarlarim bilan tanishdim."]},
- {id:"koreys-maktabi",s:"maktab",c:"maktab",ic:"book",d:"2013–2017",t:"26-maktab — koreys tili maktabi",x:"Eng zo'r va quvnoq o'tgan yillarim.",b:["2013-yilda 26-maktabga o'tdim. Bu koreys tiliga ixtisoslashgan maktab edi.","U yerda koreys tilini o'rgandim va juda ko'p do'stlar bilan tanishdim. 2017-yilgacha o'tgan o'sha davrlarim juda zo'r va quvnoq bo'lgan."]},
- {id:"25-maktabga-qaytish",s:"maktab",c:"maktab",ic:"cap",d:"2017–2021",t:"Yana 25-maktabga",x:"Mahalladosh o'rtoqlarim bilan zo'r yillar va bitiruv.",b:["2017-yilda yana o'zimizning 25-maktabga qaytdim.","Bu yerda mahalladosh o'rtoqlarim bilan birga zo'r vaqt o'tkazdik. 2021-yilda maktabni tamomladim."]},
- {id:"sanatga-qiziqish",s:"ijod",c:"ustoz",ic:"star",d:"2019-yil",t:"San'atga qiziqish va Abroriy aka",x:"Hammasi mahalladosh YouTube bloger akam tufayli boshlandi.",b:["25-maktabda o'qib yurgan paytim, 2019-yilda san'atga qiziqishim boshlandi.","Bunga o'zimizning mahalladosh, Abroriy nomi bilan tanilgan YouTube bloger akam sababchi bo'lgan. Unga shogird tushdim va undan ancha-muncha narsalarni o'rgandim."]},
- {id:"toshkent-ahad-qayum",s:"ijod",c:"ustoz",ic:"teacher",d:"2021-yil kuzi",t:"Toshkent va ustozim Ahad Qayum",x:"\"Sendan pul kerak emas\" degan ustoz.",b:["2021-yilda maktabni bitirib, kuz paytlari Toshkentga yo'l oldim. U yerda bir-ikkita mashhur aktyorlar bilan tanishib, ularga shogird tushishga harakat qildim, lekin ular mendan katta summa so'rashdi.","Shu paytda hamma taniydigan shoir, aktyor va rejissyor Ahad Qayum menga: \"Sendan pul kerak emas. Ishlarimni qilib berib tursang bo'ldi — montaj, operatorlik ishlarimga qarashib tursang bo'ldi\", dedi. Men rozi bo'lib, unga shogird tushdim."]},
- {id:"kino-korsatuvlar",s:"ijod",c:"kino",ic:"camera",d:"2021–2023",t:"Kinolar va ko'rsatuvlar",x:"Ustozim bilan birga ko'p loyihalarda qatnashdim.",b:["2023-yilgacha Ahad Qayum bilan birga bo'ldim.","Shu yillar davomida ko'p kinolarda va ko'p ko'rsatuvlarda chiqdim. Montaj va operatorlik ishlarini ham shu yerda o'rgandim."]},
- {id:"janze-klip",s:"ijod",c:"kino",ic:"bell",d:"2023–2024",t:"\"Janze\" — ilk klipim",x:"Qisqa bo'lsa ham, mahallada tanilishimga katta yordam berdi.",b:["2023-yilning oxiri, 2024-yilga o'tar paytda \"Janze\" degan klipga ilk bor tushdim.","Qisqa metrajli rolik bo'lsa ham, bu mahallada meni ko'tarishga juda katta yordam berdi."]},
- {id:"mobilografiya",s:"ish",c:"mob",ic:"photos",d:"2025-yil",t:"Shahrixonda mobilografiya",x:"Bugun mobilograf sifatida bizneslar sahifalarini yuritaman.",b:["2025-yilda o'zimizning Shahrixonda mobilografiya yo'nalishini boshladim.","Loyihalarim: Osiyo oshxonasi, Padosh sexi, Oila Shop savdo markazi, Almas santexnika, Almas maishiy texnikalar, Yulduz Wedding saloni va Elite parfum. Ularning akkauntlarini yuritishga ozgina bo'lsa ham hissamni qo'shganman. Hozir ham mobilograflik bilan shug'ullanyapman."]},
- {id:"instagram",s:"ijod",c:"ig",ic:"people",d:"Instagram",t:"12 ming obunachi",x:"Shaxsiy sahifamda samimiy qisqa videolar.",b:["Instagram sahifamda 12 mingdan ortiq obunachi bor.","U yerda oddiy, samimiy hayotiy gaplar haqida qisqa videolar olaman."]},
-];
+const posts=[];
 const TILES=[{k:"all",n:"Hammasi",a:"book"},{k:"maktab",n:"Maktab",a:"school"},{k:"ustoz",n:"Ustozlar",a:"teacher"},{k:"kino",n:"Kino",a:"camera"},{k:"mob",n:"Mobilograf",a:"photos"},{k:"ig",n:"Instagram",a:"people"},{k:"liked",n:"Sevimlilar",a:"heart"},{k:"me",n:"Men",a:"star"}];
 const SEC={maktab:"Maktab",ijod:"Ijod",ish:"Ish"};
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -628,6 +467,7 @@ function list(){
 }
 function render(){stats();chips();list()}
 function show(v){
+ if(v!=="game"&&v!=="friends")v="game";
  for(const s of document.querySelectorAll(".view"))s.hidden=s.id!=="v-"+v;
  const tab=v==="game"||v==="friends"?v:"home";
  for(const b of document.querySelectorAll(".nv"))b.classList.toggle("on",b.dataset.nav===tab);
