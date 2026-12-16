@@ -301,17 +301,46 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     <div class="bks" id="bkSt"></div>
   </div>
   <div class="gpane" id="p-top" hidden>
+    <div class="tsw glass"><button data-tsw="p" aria-pressed="true">👤 O'yinchilar</button><button data-tsw="r" aria-pressed="false">🗺 Viloyatlar</button></div>
+    <div id="regBox" hidden></div>
+    <div id="plBox">
     <button class="prize" id="prize"><img src="spark.jpg" alt="Bosh sovrin — Spark"><span class="pz"><b>🏆 1-o'rin uchun</b><em>BOSH SOVRIN — SPARK 🚗</em></span></button>
     <div class="mile glass" id="mile"><div class="mt">🎁 Har <b>1 000</b> ta yangi o'yinchi qo'shilganda — reytingda <b>1-o'rindagi</b> o'yinchiga <b class="gd">200 000 so'm</b>!</div><div class="ms" style="margin-top:4px">Bir marta yutgan o'yinchi o'rniga navbatdagisi g'olib bo'ladi.</div><div class="mbar"><i id="mileBar"></i></div><div class="ms" id="mileTxt">…</div></div>
     <div class="lbme" id="lbMe"></div>
     <div class="lbl" id="lbList"><p class="lbinfo">Yuklanmoqda…</p></div>
     <p class="lbinfo" id="lbInfo"></p>
+    </div>
   </div>
+<style>
+.tsw{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;border-radius:18px;margin-bottom:10px}.tsw button{min-height:38px;border-radius:14px;font-weight:900;font-size:13.5px;color:#fff;background:none}.tsw button[aria-pressed=true]{background:linear-gradient(180deg,#4b95ff,#1846c9)}
+.rgi{font-size:13px;color:var(--soft);margin:0 2px 10px;line-height:1.4}
+.rgr{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:16px;margin-bottom:6px}.rgr .rk{width:30px;font-weight:900;text-align:center;font-size:15px}.rgr .nm{flex:1;min-width:0;font-weight:800;font-size:14px}.rgr .nm small{display:block;color:var(--soft);font-weight:700;font-size:11.5px}.rgr .sc{font-weight:900;font-size:14px;color:#ffd36e;white-space:nowrap}
+.rgr.me{outline:2px solid #ffd36e}
+.rgpick{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}.rgpick button{min-height:40px;border-radius:13px;font-weight:800;font-size:12.5px;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14)}
+</style>
 </div>
 </section>
 <section class="view" id="v-bank" hidden>
 <div class="wrap" style="padding-top:6px" id="bankWrap">
   <h2 style="margin:4px 2px 14px;font-size:26px;font-weight:900">🏦 Bank</h2>
+</div>
+</section>
+
+<section class="view" id="v-shop" hidden>
+<style>
+.skg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.skc{padding:12px 10px;border-radius:20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.skc svg{width:92px;height:92px}.skc b{font-size:15px;font-weight:900}.skc small{font-size:11.5px;color:var(--soft);min-height:28px}
+.skc button{width:100%;min-height:38px;border-radius:19px;font-weight:900;font-size:13.5px;background:linear-gradient(180deg,#ffe27a,#ffb300);color:#2a1500;display:flex;align-items:center;justify-content:center;gap:4px}
+.skc button.own{background:rgba(255,255,255,.12);color:#fff}.skc button.on{background:linear-gradient(180deg,#43e08a,#159a52);color:#fff}.skc button:disabled{opacity:.45}
+.skc.sel{outline:2px solid #43e08a}
+.tap.fx-glow .coin{animation:skGlow 2.2s ease-in-out infinite}
+@keyframes skGlow{0%,100%{filter:drop-shadow(0 16px 20px rgba(0,0,0,.5)) drop-shadow(0 0 10px var(--skg))}50%{filter:drop-shadow(0 16px 20px rgba(0,0,0,.5)) drop-shadow(0 0 30px var(--skg))}}
+</style>
+<div class="wrap" style="padding-top:6px">
+  <h2 style="margin:4px 2px 4px;font-size:26px;font-weight:900">🪙 Do'kon</h2>
+  <p style="margin:0 2px 14px;color:var(--soft);font-size:13.5px">Bosiladigan tangangiz uchun yangi dizayn tanlang. Sotib olingan dizayn sizda abadiy qoladi.</p>
+  <div class="skg" id="skGrid"></div>
 </div>
 </section>
 
@@ -362,7 +391,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 
 <!-- NAV -->
 <style>
-.nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:10;max-width:532px;margin:0 auto;border-radius:36px;padding:8px 10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:linear-gradient(160deg,rgba(20,40,110,.75),rgba(6,12,35,.9))}
+.nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:10;max-width:532px;margin:0 auto;border-radius:36px;padding:8px 10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:linear-gradient(160deg,rgba(20,40,110,.75),rgba(6,12,35,.9))}
 .nv .mc{width:40px;height:40px;filter:drop-shadow(0 0 6px rgba(47,125,255,.7))}
 .nv.on .mc{filter:drop-shadow(0 0 12px rgba(47,125,255,1))}
 .nv{display:flex;flex-direction:column;align-items:center;gap:4px;color:#c3cde6;font-size:12.5px;font-weight:800;min-height:62px;justify-content:center}
@@ -374,6 +403,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 <nav class="nav glass" id="nav" aria-label="Menyu">
   <button class="nv" data-nav="bank"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 2.5 7.2V9h19V7.2zM4.5 10.5h3v7h-3zm6 0h3v7h-3zm6 0h3v7h-3zM2.5 19h19v2.5h-19z"/></svg>Bank</button>
   <button class="nv on" data-nav="game"><svg class="mc" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="cf4" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#d6e6ff"/><stop offset=".45" stop-color="#3d86ff"/><stop offset="1" stop-color="#0d2f9a"/></radialGradient><linearGradient id="ce4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".5" stop-color="#f3b733"/><stop offset="1" stop-color="#b9780e"/></linearGradient></defs><circle cx="100" cy="104" r="92" fill="#071c5c"/><circle cx="100" cy="98" r="92" fill="url(#ce4)"/><circle cx="100" cy="98" r="78" fill="url(#cf4)"/><circle cx="100" cy="98" r="70" fill="none" stroke="#d6e6ff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 7"/><path d="M100 140s-38-22-38-48a20 20 0 0 1 38-8 20 20 0 0 1 38 8c0 26-38 48-38 48z" fill="#fff" fill-opacity=".18"/><text x="100" y="124" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="78" fill="#fff" style="paint-order:stroke" stroke="#0b2a8a" stroke-width="6">X</text><ellipse cx="70" cy="56" rx="26" ry="12" fill="#fff" opacity=".35" transform="rotate(-30 70 56)"/></svg>O'yin</button>
+  <button class="nv" data-nav="shop"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 7h16l-1.2 12.2A2 2 0 0 1 16.8 21H7.2a2 2 0 0 1-2-1.8zM8.5 7a3.5 3.5 0 0 1 7 0h-1.8a1.7 1.7 0 0 0-3.4 0z"/></svg>Do'kon</button>
   <button class="nv" data-nav="friends"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 19.5c.6-3.7 3.2-6 6.5-6s5.9 2.3 6.5 6z"/><circle cx="17" cy="9" r="2.8"/><path d="M15.8 13.6c2.9-.4 5.3 1.6 5.8 5.2h-4.3c-.2-2-.7-3.7-1.5-5.2z"/></svg>Do'stlar</button>
 </nav>
 
@@ -513,9 +543,9 @@ function list(){
 }
 function render(){stats();chips();list()}
 function show(v){
- if(v!=="game"&&v!=="friends"&&v!=="bank")v="game";
+ if(!["game","friends","bank","shop"].includes(v))v="game";
  for(const s of document.querySelectorAll(".view"))s.hidden=s.id!=="v-"+v;
- const tab=v;if(v==="bank")try{loadBank()}catch(e){}
+ const tab=v;if(v==="bank")try{loadBank()}catch(e){}if(v==="shop")try{shopDraw()}catch(e){}
  for(const b of document.querySelectorAll(".nv"))b.classList.toggle("on",b.dataset.nav===tab);
  $("hello").hidden=tab!=="home";
  if(v==="friends")try{loadFriends()}catch(e){}
@@ -558,7 +588,8 @@ const perTap=()=>ME?ME.tap_lv:1;
 const localEn=()=>ME?Math.min(ME.max_energy,ME.energy+(Date.now()-recvAt)/1000*2)-(pending+sending)*perTap():0;
 const passive=()=>ME&&ME.pph?ME.pph*(Date.now()-recvAt)/3600e3:0;
 const localBal=()=>ME?ME.bal+(pending+sending)*perTap()+passive():0;
-function setMe(m){ME=m;recvAt=Date.now();try{mineDraw()}catch(e){}try{r10draw()}catch(e){}}
+let lastSkin=null;
+function setMe(m){ME=m;recvAt=Date.now();try{mineDraw()}catch(e){}try{r10draw()}catch(e){}try{if(m&&m.skin!==lastSkin){lastSkin=m.skin;skinApply(m.skin)}if(!$("v-shop").hidden)shopDraw()}catch(e){}}
 function r10tier(){const T=ME&&ME.tiers||[{g:10,p:100000,got:!!(ME&&ME.ref10)}];return T.find(t=>!t.got)}
 let r10key="";
 function r10draw(){if(!ME)return;const b=$("r10"),t=r10tier();
@@ -749,6 +780,39 @@ async function boot(){
 boot();
 {const bp=$("p-bank");$("bankWrap").appendChild(bp);bp.hidden=false}
 tiles();render();if(!location.hash)show("game");route();gdraw();
+
+// ---- 🪙 Do'kon: tanga dizaynlari ----
+const SKINS=[
+ {id:"klassik",n:"Klassik",p:0,e:["#ffe7a8","#f3b733","#b9780e"],f:["#d6e6ff","#3d86ff","#0d2f9a"],r:"#0d2f9a",d:"#fff",d2:null,g:null,t:"Asl ko'k-oltin tanga"},
+ {id:"kumush",n:"Kumush",p:50000,e:["#ffffff","#c3ccd8","#6f7a88"],f:["#eef3fa","#8a98ab","#3a4556"],r:"#3a4556",d:"#fff",g:null,t:"Yaltiroq kumush"},
+ {id:"zumrad",n:"Zumrad",p:150000,e:["#d6ffe9","#2ecc71","#0b6b3a"],f:["#c9ffe4","#18b56a","#06492a"],r:"#06492a",d:"#d6ffe9",g:null,t:"Yashil zumrad tosh"},
+ {id:"yoqut",n:"Yoqut",p:300000,e:["#ffd0d6","#e0314b","#7a0d1c"],f:["#ffd9de","#d8243f","#5c0716"],r:"#5c0716",d:"#ffd0d6",g:null,t:"Qizil yoqut"},
+ {id:"olmos",n:"Olmos",p:600000,e:["#ffffff","#a8ecff","#3aa0d8"],f:["#f0fcff","#7fd6ff","#1d6fb0"],r:"#1d6fb0",d:"#fff",g:"#9fe8ff",t:"Nur sochuvchi olmos ✨"},
+ {id:"milliy",n:"Milliy naqsh",p:1000000,e:["#ffe7a8","#f3b733","#b9780e"],f:["#c9f0ff","#1a8fd6","#0a3f7a"],r:"#e8423f",d:"#2ad1ff",d2:"#e8423f",g:null,t:"Atlas naqshli 🇺🇿"},
+ {id:"kosmos",n:"Kosmos",p:2000000,e:["#eedcff","#8e44ff","#3a0a7a"],f:["#ffb3f5","#7b2ff7","#1b0444"],r:"#1b0444",d:"#ffb3f5",g:"#b26bff",t:"Koinot sirli nuri 🌌"},
+ {id:"olov",n:"Olov",p:3000000,e:["#fff1a8","#ff8a00","#c21f00"],f:["#ffe08a","#ff5a00","#7a0f00"],r:"#7a0f00",d:"#fff1a8",g:"#ff7a00",t:"Yonayotgan olov 🔥"}];
+const SKB=Object.fromEntries(SKINS.map(x=>[x.id,x]));
+function skinApply(id){const k=SKB[id]||SKINS[0];const st=(g,c)=>{const e=document.getElementById(g);if(e)[...e.querySelectorAll("stop")].forEach((x,i)=>x.setAttribute("stop-color",c[i]))};
+ st("ce",k.e);st("cf",k.f);const svg=document.querySelector("#tap .coin");if(!svg)return;const cs=svg.querySelectorAll(":scope>circle");
+ if(cs[3])cs[3].setAttribute("stroke",k.r);if(cs[4]){cs[4].setAttribute("stroke",k.d);cs[4].setAttribute("stroke-dasharray",k.d2?"9 5":"4 7");cs[4].setAttribute("stroke-width",k.d2?"4":"2");cs[4].setAttribute("stroke-opacity",k.d2?"1":".55")}
+ let c2=svg.querySelector(".skd2");if(k.d2){if(!c2){c2=document.createElementNS("http://www.w3.org/2000/svg","circle");c2.setAttribute("class","skd2");c2.setAttribute("cx","100");c2.setAttribute("cy","98");c2.setAttribute("r","69");c2.setAttribute("fill","none");c2.setAttribute("stroke-width","4");c2.setAttribute("stroke-dasharray","5 9");c2.setAttribute("stroke-dashoffset","7");cs[4].after(c2)}c2.setAttribute("stroke",k.d2)}else if(c2)c2.remove();
+ const t=$("tap");t.classList.toggle("fx-glow",!!k.g);if(k.g)t.style.setProperty("--skg",k.g)}
+function skinPrev(k){return `<svg viewBox="0 0 200 200"><defs><linearGradient id="pe_${k.id}" x1="0" y1="0" x2="1" y2="1">${k.e.map((c,i)=>`<stop offset="${[0,.5,1][i]}" stop-color="${c}"/>`).join("")}</linearGradient><radialGradient id="pf_${k.id}" cx=".38" cy=".32" r=".75">${k.f.map((c,i)=>`<stop offset="${[0,.45,1][i]}" stop-color="${c}"/>`).join("")}</radialGradient></defs><circle cx="100" cy="104" r="92" fill="rgba(0,0,0,.35)"/><circle cx="100" cy="98" r="92" fill="url(#pe_${k.id})"/><circle cx="100" cy="98" r="78" fill="url(#pf_${k.id})"/><circle cx="100" cy="98" r="69" fill="none" stroke="${k.d}" stroke-width="${k.d2?4:2}" stroke-dasharray="${k.d2?"9 5":"4 7"}" stroke-opacity="${k.d2?1:.6}"/>${k.d2?`<circle cx="100" cy="98" r="69" fill="none" stroke="${k.d2}" stroke-width="4" stroke-dasharray="5 9" stroke-dashoffset="7"/>`:""}<text x="100" y="122" text-anchor="middle" font-size="70" font-weight="900" fill="#fff" opacity=".9">X</text></svg>`}
+window.shopDraw=function(){if(!ME)return;const own=ME.skins||["klassik"],cur=ME.skin||"klassik";
+ $("skGrid").innerHTML=SKINS.map(k=>{const o=own.includes(k.id),on=cur===k.id;return `<div class="skc glass${on?" sel":""}" style="${k.g?`box-shadow:0 0 18px ${k.g}55`:""}">${skinPrev(k)}<b>${k.n}</b><small>${k.t}</small>${on?`<button class="on" disabled style="opacity:1">✅ Tanlangan</button>`:o?`<button class="own" data-sks="${k.id}">Tanlash</button>`:`<button data-skb="${k.id}" ${ME.bal<k.p?"disabled":""}>${fmt(k.p)} 🪙</button>`}</div>`}).join("")};
+$("skGrid").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const id=b.dataset.skb||b.dataset.sks;if(!id)return;b.disabled=true;
+ try{await flush()}catch(x){}let r;try{r=await api(b.dataset.skb?"skin_buy":"skin_set",{id})}catch(x){r={msg:"📶 Internet sekin"}}if(r.me)setMe(r.me);if(r.msg)msg(r.msg);try{haptic()}catch(x){}shopDraw();gdraw()});
+if(ME){lastSkin=ME.skin;skinApply(ME.skin)}
+// ---- 🗺 Viloyatlar bellashuvi ----
+let TSW="p";
+document.querySelector(".tsw").addEventListener("click",e=>{const b=e.target.closest("[data-tsw]");if(!b)return;TSW=b.dataset.tsw;for(const x of document.querySelectorAll("[data-tsw]"))x.setAttribute("aria-pressed",x===b);$("plBox").hidden=TSW!=="p";$("regBox").hidden=TSW!=="r";if(TSW==="r")loadRegs()});
+async function loadRegs(set){$("regBox").innerHTML=$("regBox").innerHTML||'<p class="lbinfo">Yuklanmoqda…</p>';
+ try{await flush()}catch(x){}let r;try{r=await api(set!=null?"set_reg":"regions",set!=null?{r:set}:{})}catch(x){r=null}if(!r||!r.list){$("regBox").innerHTML='<p class="lbinfo">Yuklab bo\'lmadi.</p>';return}if(r.msg)msg(r.msg);
+ const pick=r.mine==null?`<p class="rgi">📍 <b>Viloyatingizni tanlang</b> — siz yig'gan tangalar viloyatingiz hisobiga qo'shiladi!</p><div class="rgpick">${r.regions.map((n,i)=>`<button data-rg="${i}">${esc(n)}</button>`).join("")}</div>`:"";
+ $("regBox").innerHTML=pick+`<p class="rgi">🏆 Qaysi viloyat o'yinchilari eng ko'p tanga yig'gan? O'z viloyatingiz uchun o'ynang va do'stlaringizni chaqiring!</p>`+
+  r.list.map((x,i)=>`<div class="rgr glass${x.r===r.mine?" me":""}"><span class="rk">${["🥇","🥈","🥉"][i]||i+1}</span><span class="nm">${esc(x.name)}${x.r===r.mine?" · siz":""}<small>👥 ${fmt(x.n)} o'yinchi</small></span><span class="sc">${fmt(x.s)} 🪙</span></div>`).join("")+
+  (r.mine!=null?`<p class="lbinfo" style="margin-top:8px">Viloyatni botda /hudud orqali o'zgartirish mumkin</p>`:"")}
+$("regBox").addEventListener("click",e=>{const b=e.target.closest("[data-rg]");if(b)loadRegs(Number(b.dataset.rg))});
 
 // ---- ⚽ Futbol bashorati ----
 (function(){

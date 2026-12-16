@@ -160,6 +160,8 @@ async function ensureSchema(db) {
     ["ref10", "INTEGER NOT NULL DEFAULT 0"], // 10 do'st uchun 100 000 tanga olinganmi
     ["ref15", "INTEGER NOT NULL DEFAULT 0"], // 15 do'st uchun 300 000 tanga olinganmi
     ["ref20", "INTEGER NOT NULL DEFAULT 0"], // 20 do'st uchun 600 000 tanga olinganmi
+    ["skins", "TEXT NOT NULL DEFAULT ''"], // sotib olingan tanga dizaynlari
+    ["skin", "TEXT NOT NULL DEFAULT ''"], // tanlangan dizayn
   ].filter(([n]) => !cols.has(n));
   for (const [n, def] of add) {
     try { await db.prepare(`ALTER TABLE users ADD COLUMN ${n} ${def}`).run(); } catch { /* allaqachon bor */ }
@@ -251,6 +253,9 @@ function comboState(u) {
   return { got: got.map((id) => ({ id, ic: CARD_BY_ID[id]?.ic, n: CARD_BY_ID[id]?.n })), done: got.length >= 3, reward: COMBO_REWARD };
 }
 
+// 🪙 Tanga dizaynlari (Do'kon)
+const SKINS = [["klassik", 0], ["kumush", 50000], ["zumrad", 150000], ["yoqut", 300000], ["olmos", 600000], ["milliy", 1000000], ["kosmos", 2000000], ["olov", 3000000]];
+const ownSkins = (u) => ["klassik", ...String(u.skins || "").split(",").filter(Boolean)];
 function publicState(u) {
   return {
     id: u.id, name: u.name, bal: u.bal, tap_lv: u.tap_lv, en_lv: u.en_lv,
@@ -259,6 +264,7 @@ function publicState(u) {
     tiers: REF_TIERS.map((t) => ({ g: t.g, p: t.p, got: !!u[t.k] })), sub: !!u.sub, channel_bonus: CHANNEL_BONUS,
     tap_cost: tapCost(u.tap_lv), en_cost: enCost(u.en_lv),
     pph: u.pph || 0, spent: u.spent ?? calcSpent(u), cards: cardsState(u), daily: dailyState(u), combo: comboState(u),
+    skins: ownSkins(u), skin: u.skin || "klassik",
     server_time: Date.now(),
   };
 }
@@ -412,6 +418,36 @@ async function onRequest({ request, env, params }) {
     return json({ me: publicState(u), msg });
   }
 
+  if (path === "skin_buy" || path === "skin_set") {
+    const sk = SKINS.find((x) => x[0] === body.id);
+    const fresh = async () => { const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return publicState(f); };
+    if (!sk) return json({ msg: "Dizayn topilmadi" });
+    const own = ownSkins(u);
+    if (path === "skin_buy" && !own.includes(sk[0])) {
+      const list = own.filter((x) => x !== "klassik").concat(sk[0]).join(",");
+      const r = await db.prepare(`UPDATE users SET bal = bal - ?, spent = COALESCE(spent, 0) + ?, skins = ?, skin = ? WHERE id=? AND bal >= ? AND skins = ?`).bind(sk[1], sk[1], list, sk[0], u.id, sk[1], u.skins || "").run();
+      if (!r.meta?.changes) return json({ me: await fresh(), msg: "Tanga yetmaydi 🙂" });
+      return json({ me: await fresh(), msg: "🎉 Yangi dizayn sizniki!" });
+    }
+    if (!own.includes(sk[0])) return json({ msg: "Avval sotib oling" });
+    await db.prepare(`UPDATE users SET skin=? WHERE id=?`).bind(sk[0], u.id).run();
+    return json({ me: await fresh(), msg: "✅ Dizayn tanlandi" });
+  }
+  // 🗺 Viloyatlar bellashuvi
+  if (path === "regions" || path === "set_reg") {
+    await db.prepare("CREATE TABLE IF NOT EXISTS bot_users (id INTEGER PRIMARY KEY, name TEXT, username TEXT, first INTEGER, last INTEGER)").run();
+    await locCols(db);
+    if (path === "set_reg") {
+      const r = Number(body.r);
+      if (!(r >= 0 && r < UZ.length)) return json({ msg: "Viloyatni tanlang" });
+      await db.prepare(`INSERT INTO bot_users (id, name, first, last, reg) VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET tum = CASE WHEN bot_users.reg = excluded.reg THEN bot_users.tum ELSE NULL END, reg = excluded.reg`).bind(u.id, u.name || "", now, now, r).run();
+    }
+    const rows = await cacheGet(env, "reg_board", 60e3, async () => ((await db.prepare(`SELECT b.reg AS r, COUNT(*) AS n, SUM(u.bal + COALESCE(u.spent, 0)) AS s FROM users u JOIN bot_users b ON b.id = u.id WHERE b.reg IS NOT NULL GROUP BY b.reg`).all()).results || []).map((x) => ({ r: x.r, n: x.n, s: x.s })));
+    const mine = (await db.prepare(`SELECT reg FROM bot_users WHERE id=?`).bind(u.id).first())?.reg;
+    if (path === "set_reg") { const i = rows.findIndex((x) => x.r === Number(body.r)); if (i < 0) rows.push({ r: Number(body.r), n: 1, s: u.bal + (u.spent || 0) }); }
+    const list = UZ.map((x, i) => { const f = rows.find((y) => y.r === i) || { n: 0, s: 0 }; return { r: i, name: x[0], n: f.n, s: f.s }; }).sort((a, b) => b.s - a.s);
+    return json({ list, mine: mine ?? null, regions: UZ.map((x) => x[0]), msg: path === "set_reg" ? "✅ Viloyatingiz saqlandi" : undefined });
+  }
   if (path.startsWith("bash_")) {
     await bashTables(db);
     const fresh = async () => { const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return publicState(f); };
