@@ -1026,6 +1026,43 @@ async function bcTick(env, origin, batch) {
   if (dead.length) await db.prepare(`UPDATE bot_users SET nb = 2 WHERE id IN (${dead.map(() => "?").join(",")})`).bind(...dead).run();
 }
 
+// ---- 🤖 ChatGPT yordamchi (OpenAI API). Kalit Cloudflare'da: OPENAI_API_KEY ----
+const AI_DAILY = 20, AI_TTL = 30 * 60e3;
+const AI_SYS = "Sen Telegramdagi «Xayrullo Akhmadjonov» botining sun'iy intellekt yordamchisisan. Foydalanuvchiga o'zbek tilida (lotin yozuvida) do'stona, qisqa va aniq javob ber. Agar foydalanuvchi boshqa tilda yozsa, o'sha tilda javob ber. Javob Telegram uchun oddiy matn bo'lsin: markdown belgilari (**, #, ```) ishlatma, kerak bo'lsa emoji va oddiy ro'yxat ishlat. Bilmagan narsangni o'ylab topma — bilmasligingni ayt. Zararli, noqonuniy yoki odob-axloqqa zid so'rovlarga yordam berma.";
+async function aiGet(env, chat) { try { const r = await env.DB.prepare(`SELECT v FROM kv WHERE k=?`).bind("ai_" + chat).first(); if (!r?.v) return null; const o = JSON.parse(r.v); return Date.now() - o.t < AI_TTL ? o : null; } catch { return null; } }
+async function aiSet(env, chat, o) { await env.DB.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind("ai_" + chat, JSON.stringify(o)).run(); }
+async function aiOff(env, chat) { try { await env.DB.prepare(`DELETE FROM kv WHERE k=?`).bind("ai_" + chat).run(); } catch {} }
+const aiKb = { inline_keyboard: [[{ text: "🧹 Yangi suhbat", callback_data: "ainew" }, { text: "❌ Chiqish", callback_data: "aix" }]] };
+async function aiStart(env, chat) {
+  if (!env.OPENAI_API_KEY) { await tg(env, "sendMessage", { chat_id: chat, text: "🤖 ChatGPT yordamchi tez orada ishga tushadi!" }); return; }
+  await aiSet(env, chat, { t: Date.now(), h: [] });
+  await tg(env, "sendMessage", { chat_id: chat, text: "🤖 ChatGPT yoqildi!\n\nIstalgan savolingizni yozing — javob beraman. Masalan: «Ingliz tilini qanday tez o'rgansam bo'ladi?» yoki «Menga tug'ilgan kun tabrigi yozib ber».\n\n⏱ 30 daqiqa yozmasangiz, o'zi o'chadi.", reply_markup: aiKb });
+}
+async function aiAnswer(env, chat, text, isAdmin) {
+  const st = (await aiGet(env, chat)) || { h: [] };
+  const ck = `aicnt_${chat}_${day()}`;
+  const used = Number((await env.DB.prepare(`SELECT v FROM kv WHERE k=?`).bind(ck).first())?.v || 0);
+  const lim = Number((await env.DB.prepare(`SELECT v FROM kv WHERE k='ai_limit'`).first())?.v || AI_DAILY);
+  if (!isAdmin && used >= lim) { await tg(env, "sendMessage", { chat_id: chat, text: `⏳ Bugungi ${lim} ta savol limiti tugadi. Ertaga yana yozing! 🙂`, reply_markup: aiKb }); return; }
+  await tg(env, "sendChatAction", { chat_id: chat, action: "typing" });
+  const msgs = [{ role: "system", content: AI_SYS }, ...st.h.slice(-8), { role: "user", content: text.slice(0, 3000) }];
+  let out = null;
+  try {
+    const r = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + env.OPENAI_API_KEY },
+      body: JSON.stringify({ model: env.OPENAI_MODEL || "gpt-5.4-mini", messages: msgs, max_completion_tokens: 1500 }),
+    });
+    const j = await r.json();
+    out = j?.choices?.[0]?.message?.content?.trim() || null;
+    if (!out && j?.error) { try { await env.DB.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES ('ai_err', ?)`).bind(String(j.error.message || "").slice(0, 300)).run(); } catch {} }
+  } catch {}
+  if (!out) { await tg(env, "sendMessage", { chat_id: chat, text: "😔 Hozir javob bera olmadim. Birozdan keyin qayta urinib ko'ring.", reply_markup: aiKb }); return; }
+  await env.DB.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind(ck, String(used + 1)).run();
+  st.h = [...st.h, { role: "user", content: text.slice(0, 1500) }, { role: "assistant", content: out.slice(0, 1500) }].slice(-8); st.t = Date.now();
+  await aiSet(env, chat, st);
+  for (let i = 0; i < out.length; i += 3900) await tg(env, "sendMessage", { chat_id: chat, text: out.slice(i, i + 3900), reply_markup: i + 3900 >= out.length ? aiKb : undefined });
+}
+
 // ---- ⚽ Futbol bashorati (BEPUL): admin o'yin qo'shadi, o'yinchilar hisobni taxmin qiladi. Hech narsa tikilmaydi. ----
 const BASH_WIN = 5000, BASH_EXACT = 20000;
 let bashReady = false;
@@ -1485,6 +1522,9 @@ async function onCallback(env, cq, origin) {
 
   if (data === "anon") { await answer(); await showAnonLink(env, chat); return; }
   if (data === "vt") { await answer(); await vtBegin(env, chat, cq.from); return; }
+  if (data === "ai") { await answer(); await aiStart(env, chat); return; }
+  if (data === "aix") { await answer("Chiqildi"); await aiOff(env, chat); await tg(env, "sendMessage", { chat_id: chat, text: "👋 ChatGPT o'chirildi. Qayta yoqish: /ai" }); return; }
+  if (data === "ainew") { await answer("Yangi suhbat"); if (await aiGet(env, chat)) await aiSet(env, chat, { t: Date.now(), h: [] }); await tg(env, "sendMessage", { chat_id: chat, text: "🧹 Yangi suhbat boshlandi. Savolingizni yozing!", reply_markup: aiKb }); return; }
   if (data === "loc") {
     await answer();
     await tg(env, "sendMessage", { chat_id: chat, text: "📍 Viloyatingizni tanlang:", reply_markup: regKb() });
@@ -1772,6 +1812,7 @@ async function onTelegram(request, env, origin) {
     const st = await getAnon(env, chat);
     if (st) { await deliverAnon(env, msg, st); return new Response("ok"); }
   }
+  if (text && !/^\//.test(text) && !/^\d{1,7}$/.test(text.trim()) && !/https?:\/\//i.test(text) && env.DB && (await aiGet(env, chat))) { await aiAnswer(env, chat, text, isAdmin); return new Response("ok"); }
 
   // ---- 🎬 Kod bilan video: admin video yuboradi → kod beriladi; odamlar kodni yozib videoni oladi ----
   const vStart = text.match(/^\/start\s+v_(\d{1,7})/);
@@ -1817,6 +1858,9 @@ async function onTelegram(request, env, origin) {
     return new Response("ok");
   }
 
+  if (/^\/(ai|chatgpt|gpt)\b/.test(text)) { await aiStart(env, chat); const q = text.replace(/^\/\S+\s*/, ""); if (q && env.OPENAI_API_KEY) await aiAnswer(env, chat, q, isAdmin); return new Response("ok"); }
+  if (isAdmin && /^\/ailimit\s+\d+/.test(text)) { const n = Number(text.match(/\d+/)[0]); await env.DB.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES ('ai_limit', ?)`).bind(String(n)).run(); await tg(env, "sendMessage", { chat_id: chat, text: `✅ Har kim uchun kunlik ChatGPT limiti: ${n} ta savol` }); return new Response("ok"); }
+  if (isAdmin && /^\/aitest\b/.test(text)) { const e = (await env.DB.prepare(`SELECT v FROM kv WHERE k='ai_err'`).first())?.v; await tg(env, "sendMessage", { chat_id: chat, text: (env.OPENAI_API_KEY ? "✅ Kalit Cloudflare'da bor" : "❌ OPENAI_API_KEY Cloudflare'da yo'q") + (e ? "\n\nOxirgi xato: " + e : "") }); return new Response("ok"); }
   if (/^\/xabar\b/.test(text)) {
     try { await bcCols(env.DB); await env.DB.prepare(`UPDATE bot_users SET nb=0 WHERE id=?`).bind(chat).run(); } catch {}
     await tg(env, "sendMessage", { chat_id: chat, text: "🔔 Har kuni ertalab soat 8 dan keyin ob-havo va valyuta kursi yuboriladi.", reply_markup: { inline_keyboard: [[{ text: "🔕 O'chirish", callback_data: "bcoff" }]] } });
@@ -1845,10 +1889,11 @@ async function onTelegram(request, env, origin) {
         `🎥 <b>Video-tabrik</b> — Xayrullo do'stingizni ismi bilan video orqali tabriklaydi!\n\n` +
         `🎬 <b>Kod bilan video</b> — Instagram'dagi videolar ostidagi kodni menga yuboring, to'liq videoni tashlab beraman.\n\n` +
         `💌 <b>Anonim xabarlar</b> — shaxsiy havolangizni oling, do'stlaringiz sizga ismsiz yozadi.\n\n` +
+        `🤖 <b>ChatGPT</b> — istalgan savolingizga javob beraman!\n\n` +
         `⚽ <b>Futbol bashorati</b> — bepul! Hisobni toping va tanga yutib oling!\n\n` +
         `🌤 <b>Ob-havo</b> va 💵 <b>valyuta kursi</b> — har doim yangi ma'lumot.\n\n` +
         `🎮 <b>Xayrullo Coin</b> — tanga yig'ing, kartalarni oshiring va reytingda birinchi bo'ling!`,
-      reply_markup: { inline_keyboard: [[{ text: "🎥 Xayrullo'dan video-tabrik", callback_data: "vt" }], [{ text: "⚽ Futbol bashorati", web_app: { url: origin + "/?bash=1" } }], [{ text: "🌤 Ob-havo", callback_data: "wx:0" }, { text: "💵 Valyuta kursi", callback_data: "kurs" }], [{ text: "📍 Viloyat va tumanimni tanlash", callback_data: "loc" }], [{ text: "💌 Anonim xabarlar", callback_data: "anon" }], gameBtn, ...(chanBtn ? [chanBtn] : [])] },
+      reply_markup: { inline_keyboard: [[{ text: "🎥 Xayrullo'dan video-tabrik", callback_data: "vt" }], [{ text: "🤖 ChatGPT bilan suhbat", callback_data: "ai" }], [{ text: "⚽ Futbol bashorati", web_app: { url: origin + "/?bash=1" } }], [{ text: "🌤 Ob-havo", callback_data: "wx:0" }, { text: "💵 Valyuta kursi", callback_data: "kurs" }], [{ text: "📍 Viloyat va tumanimni tanlash", callback_data: "loc" }], [{ text: "💌 Anonim xabarlar", callback_data: "anon" }], gameBtn, ...(chanBtn ? [chanBtn] : [])] },
     });
     return new Response("ok");
   }
@@ -1920,7 +1965,7 @@ const escHtml = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": 
 async function ensureHook(env, origin) {
   const info = await tg(env, "getWebhookInfo", {});
   const au = info?.result?.allowed_updates || [];
-  await tg(env, "setMyCommands", { commands: [{ command: "start", description: "Boshlash" }, { command: "bashorat", description: "⚽ Futbol bashorati" }, { command: "obhavo", description: "🌤 Ob-havo" }, { command: "kurs", description: "💵 Valyuta kursi" }, { command: "hudud", description: "📍 Viloyat va tumanim" }, { command: "tabrik", description: "🎥 Video-tabrik buyurtma" }, { command: "anon", description: "💌 Anonim xabar havolam" }, { command: "help", description: "Yordam" }] });
+  await tg(env, "setMyCommands", { commands: [{ command: "start", description: "Boshlash" }, { command: "ai", description: "🤖 ChatGPT bilan suhbat" }, { command: "bashorat", description: "⚽ Futbol bashorati" }, { command: "obhavo", description: "🌤 Ob-havo" }, { command: "kurs", description: "💵 Valyuta kursi" }, { command: "hudud", description: "📍 Viloyat va tumanim" }, { command: "tabrik", description: "🎥 Video-tabrik buyurtma" }, { command: "anon", description: "💌 Anonim xabar havolam" }, { command: "help", description: "Yordam" }] });
   if (au.includes("callback_query") && au.includes("pre_checkout_query")) return;
   await tg(env, "setWebhook", { url: origin + "/api/tg", secret_token: await webhookSecret(env), allowed_updates: ["message", "callback_query", "pre_checkout_query"] });
 }
