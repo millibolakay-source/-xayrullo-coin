@@ -856,7 +856,7 @@ async function weatherMsg(env, i) {
   const days = ["Bugun", "Ertaga", "Indinga"].map((n, k) => { const [, di, dt] = wxCode(d.daily.weather_code[k]); return `${di} <b>${n}:</b> ${sgn(d.daily.temperature_2m_min[k])}…${sgn(d.daily.temperature_2m_max[k])}, ${dt.toLowerCase()}${d.daily.precipitation_probability_max[k] >= 30 ? ` · ☔️ ${d.daily.precipitation_probability_max[k]}%` : ""}`; });
   return { kb, text: `${ic} <b>${name} ob-havosi</b>\n\nHozir: <b>${sgn(c.temperature_2m)}</b>, ${tx.toLowerCase()}\nSezilishi: ${sgn(c.apparent_temperature)} · 💨 ${Math.round(c.wind_speed_10m)} m/s · 💧 ${c.relative_humidity_2m}%\n\n${days.join("\n")}` };
 }
-async function kursMsg(env) {
+async function kursMsg(env, short) {
   let a;
   try {
     a = await cacheGet(env, "cbu_rates", 60 * 60e3, async () => {
@@ -865,11 +865,58 @@ async function kursMsg(env) {
       return j.filter((x) => ["USD", "EUR", "RUB", "KZT", "CNY", "GBP", "TRY", "KRW", "AED"].includes(x.Ccy)).map((x) => ({ c: x.Ccy, r: Number(x.Rate), d: Number(x.Diff), n: Number(x.Nominal) || 1, dt: x.Date }));
     });
   } catch { a = null; }
-  if (!a?.length) return "💵 Valyuta kursini hozir olib bo'lmadi. Birozdan keyin qayta urinib ko'ring.";
+  if (!a?.length) return short ? null : "💵 Valyuta kursini hozir olib bo'lmadi. Birozdan keyin qayta urinib ko'ring.";
   const fl = { USD: "🇺🇸", EUR: "🇪🇺", RUB: "🇷🇺", KZT: "🇰🇿", CNY: "🇨🇳", GBP: "🇬🇧", TRY: "🇹🇷", KRW: "🇰🇷", AED: "🇦🇪" };
-  const order = ["USD", "EUR", "RUB", "KZT", "CNY", "GBP", "TRY", "KRW", "AED"];
+  const order = short ? ["USD", "EUR", "RUB"] : ["USD", "EUR", "RUB", "KZT", "CNY", "GBP", "TRY", "KRW", "AED"];
   const rows = order.map((k) => a.find((x) => x.c === k)).filter(Boolean).map((x) => `${fl[x.c]} ${x.n > 1 ? x.n + " " : "1 "}${x.c} = <b>${x.r.toLocaleString("ru-RU", { maximumFractionDigits: 2 })}</b> so'm ${x.d > 0 ? "🔺" : x.d < 0 ? "🔻" : "▫️"}${x.d ? " " + Math.abs(x.d).toLocaleString("ru-RU", { maximumFractionDigits: 2 }) : ""}`);
+  if (short) return `💵 <b>Valyuta kursi</b> (Markaziy bank)\n${rows.join("\n")}`;
   return `💵 <b>Valyuta kursi</b> — Markaziy bank, ${a[0].dt}\n\n${rows.join("\n")}`;
+}
+// ---- ☀️ Har kuni ertalab barcha bot obunachilariga ob-havo + valyuta kursi ----
+// Cloudflare Pages'da taymer yo'q, shuning uchun soat 08:00 dan keyin kelgan so'rovlar orqali kichik guruhlarda yuboriladi.
+const BC_HOUR = 8;
+let bcCol = false;
+async function bcCols(db) { if (bcCol) return; try { await db.prepare(`ALTER TABLE bot_users ADD COLUMN nb INTEGER`).run(); } catch {} bcCol = true; }
+async function bcText(env) {
+  const w = await weatherMsg(env, 0), k = await kursMsg(env, true);
+  const wOk = !/olib bo'lmadi/.test(w.text);
+  if (!wOk && !k) return null;
+  const d = new Date(Date.now() + 5 * 3600e3), M = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
+  return `☀️ <b>Xayrli tong!</b> Bugun ${d.getUTCDate()}-${M[d.getUTCMonth()]}\n\n` + (wOk ? w.text + "\n\n" : "") + (k || "");
+}
+const bcKb = (origin) => ({ inline_keyboard: [[{ text: "🌤 Boshqa shahar", callback_data: "wx:0" }, { text: "💵 Barcha kurslar", callback_data: "kurs" }], [{ text: "🎮 O'yinga kirish", web_app: { url: origin } }], [{ text: "🔕 Kunlik xabarni o'chirish", callback_data: "bcoff" }]] });
+async function bcTick(env, origin, batch) {
+  if (!env.DB || !env.BOT_TOKEN) return;
+  const now = Date.now();
+  if (globalThis.__bcNext && now < globalThis.__bcNext) return;
+  globalThis.__bcNext = now + 20000;
+  if (new Date(now + 5 * 3600e3).getUTCHours() < BC_HOUR) return;
+  const db = env.DB, d = day(now);
+  const row = await db.prepare(`SELECT v FROM kv WHERE k='bc_state'`).first();
+  let st = row?.v ? JSON.parse(row.v) : null;
+  if (st && st.d === d && st.done) { globalThis.__bcNext = now + 10 * 60e3; return; }
+  if (!st || st.d !== d) {
+    const text = await bcText(env);
+    if (!text) return;
+    const ns = JSON.stringify({ d, c: 0, done: false, n: 0 });
+    const r = row ? await db.prepare(`UPDATE kv SET v=? WHERE k='bc_state' AND v=?`).bind(ns, row.v).run() : await db.prepare(`INSERT OR IGNORE INTO kv (k, v) VALUES ('bc_state', ?)`).bind(ns).run();
+    if (!r.meta?.changes) return;
+    await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES ('bc_text', ?)`).bind(text).run();
+    return;
+  }
+  await bcCols(db);
+  const ids = ((await db.prepare(`SELECT id FROM bot_users WHERE id > ? AND COALESCE(nb, 0) = 0 ORDER BY id LIMIT ?`).bind(st.c, batch).all()).results || []).map((x) => x.id);
+  const nst = JSON.stringify({ d, c: ids.length ? ids[ids.length - 1] : st.c, done: ids.length < batch, n: st.n + ids.length });
+  const claim = await db.prepare(`UPDATE kv SET v=? WHERE k='bc_state' AND v=?`).bind(nst, row.v).run();
+  if (!claim.meta?.changes || !ids.length) return;
+  const text = (await db.prepare(`SELECT v FROM kv WHERE k='bc_text'`).first())?.v;
+  if (!text) return;
+  const dead = [];
+  for (const id of ids) {
+    const r = await tg(env, "sendMessage", { chat_id: id, parse_mode: "HTML", text, reply_markup: bcKb(origin), disable_notification: false });
+    if (r && r.ok === false && (r.error_code === 403 || (r.error_code === 400 && /chat not found/i.test(r.description || "")))) dead.push(id);
+  }
+  if (dead.length) await db.prepare(`UPDATE bot_users SET nb = 2 WHERE id IN (${dead.map(() => "?").join(",")})`).bind(...dead).run();
 }
 
 // ---- ⚽ Futbol bashorati (BEPUL): admin o'yin qo'shadi, o'yinchilar hisobni taxmin qiladi. Hech narsa tikilmaydi. ----
@@ -1320,20 +1367,27 @@ async function onCallback(env, cq, origin) {
     } else await answer("Siz hali kanalga obuna bo'lmadingiz 🙂", true);
     return;
   }
+  if (data === "bcoff" || data === "bcon") {
+    const on = data === "bcon";
+    try { await bcCols(env.DB); await env.DB.prepare(`UPDATE bot_users SET nb=? WHERE id=?`).bind(on ? 0 : 1, chat).run(); } catch {}
+    await answer(on ? "🔔 Yoqildi" : "🔕 O'chirildi");
+    await tg(env, "sendMessage", { chat_id: chat, text: on ? "🔔 Har kuni ertalab ob-havo va valyuta kursi yuboriladi." : "🔕 Kunlik xabar o'chirildi. Qayta yoqish uchun pastdagi tugmani bosing yoki /xabar deb yozing.", reply_markup: on ? undefined : { inline_keyboard: [[{ text: "🔔 Qayta yoqish", callback_data: "bcon" }]] } });
+    return;
+  }
   if (!(await isSubscribed(env, cq.from.id))) { await answer(); await askSubscribe(env, chat); return; }
 
   if (data === "anon") { await answer(); await showAnonLink(env, chat); return; }
   if (data === "vt") { await answer(); await vtBegin(env, chat, cq.from); return; }
   if (/^wx:\d$/.test(data)) {
     await answer(); const w = await weatherMsg(env, Number(data.slice(3)));
-    if (cq.message?.text && /ob-havosi|Ob-havo ma'lumotini/.test(cq.message.text)) await tg(env, "editMessageText", { chat_id: chat, message_id: cq.message.message_id, parse_mode: "HTML", text: w.text, reply_markup: w.kb });
+    if (cq.message?.text && /ob-havosi|Ob-havo ma'lumotini/.test(cq.message.text) && !/Xayrli tong/.test(cq.message.text)) await tg(env, "editMessageText", { chat_id: chat, message_id: cq.message.message_id, parse_mode: "HTML", text: w.text, reply_markup: w.kb });
     else await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: w.text, reply_markup: w.kb });
     return;
   }
   if (data === "kurs") {
     await answer(); const t = await kursMsg(env);
     const kb = { inline_keyboard: [[{ text: "🔄 Yangilash", callback_data: "kurs" }]] };
-    if (cq.message?.text && /Valyuta kursi/.test(cq.message.text)) { if (cq.message.text.trim() !== t.replace(/<[^>]+>/g, "").trim()) await tg(env, "editMessageText", { chat_id: chat, message_id: cq.message.message_id, parse_mode: "HTML", text: t, reply_markup: kb }); }
+    if (cq.message?.text && /Valyuta kursi/.test(cq.message.text) && !/Xayrli tong/.test(cq.message.text)) { if (cq.message.text.trim() !== t.replace(/<[^>]+>/g, "").trim()) await tg(env, "editMessageText", { chat_id: chat, message_id: cq.message.message_id, parse_mode: "HTML", text: t, reply_markup: kb }); }
     else await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: t, reply_markup: kb });
     return;
   }
@@ -1635,6 +1689,18 @@ async function onTelegram(request, env, origin) {
     return new Response("ok");
   }
 
+  if (/^\/xabar\b/.test(text)) {
+    try { await bcCols(env.DB); await env.DB.prepare(`UPDATE bot_users SET nb=0 WHERE id=?`).bind(chat).run(); } catch {}
+    await tg(env, "sendMessage", { chat_id: chat, text: "🔔 Har kuni ertalab soat 8 dan keyin ob-havo va valyuta kursi yuboriladi.", reply_markup: { inline_keyboard: [[{ text: "🔕 O'chirish", callback_data: "bcoff" }]] } });
+    return new Response("ok");
+  }
+  if (isAdmin && /^\/bctest\b/.test(text)) {
+    const t = await bcText(env);
+    const stt = env.DB ? (await env.DB.prepare(`SELECT v FROM kv WHERE k='bc_state'`).first())?.v : null;
+    await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: t || "❌ Ob-havo va kursni olib bo'lmadi", reply_markup: bcKb(origin) });
+    if (stt) { const o = JSON.parse(stt); await tg(env, "sendMessage", { chat_id: chat, text: `📊 ${o.d}: ${o.n} kishiga yuborildi${o.done ? " ✅ (tugadi)" : " (davom etmoqda)"}` }); }
+    return new Response("ok");
+  }
   if (/^\/(obhavo|ob_havo)\b/.test(text) || text === "🌤 Ob-havo") { const w = await weatherMsg(env, 0); await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: w.text, reply_markup: w.kb }); return new Response("ok"); }
   if (/^\/(kurs|valyuta)\b/.test(text)) { await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: await kursMsg(env), reply_markup: { inline_keyboard: [[{ text: "🔄 Yangilash", callback_data: "kurs" }]] } }); return new Response("ok"); }
   if (/^\/(bashorat|futbol)\b/.test(text)) { await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: "⚽ <b>Futbol bashorati</b> — bepul!\n\nO'yin hisobini taxmin qiling. Natijani topsangiz <b>+5 000</b>, aniq hisobni topsangiz <b>+20 000</b> tanga. Xato qilsangiz — hech narsa yo'qotmaysiz!", reply_markup: { inline_keyboard: [[{ text: "⚽ Bashorat qilish", web_app: { url: origin + "/?bash=1" } }]] } }); return new Response("ok"); }
@@ -1743,6 +1809,7 @@ async function setupWebhook(env, origin) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/") && ctx && ctx.waitUntil && env.DB && env.BOT_TOKEN) ctx.waitUntil(bcTick(env, url.origin, url.pathname === "/api/tg" ? 15 : 25).catch(() => {}));
     if (url.pathname === "/api/tg" && request.method === "POST" && env.BOT_TOKEN) {
       if (request.headers.get("x-telegram-bot-api-secret-token") !== (await webhookSecret(env))) return new Response("no", { status: 403 });
       if (!globalThis.__hookChecked && ctx && ctx.waitUntil) { globalThis.__hookChecked = true; ctx.waitUntil(ensureHook(env, url.origin).catch(() => {})); }
