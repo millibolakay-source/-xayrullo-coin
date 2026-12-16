@@ -328,17 +328,20 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 
 <section class="view" id="v-shop" hidden>
 <style>
-.skg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.skc{padding:12px 10px;border-radius:20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
-.skc svg{width:92px;height:92px}.skc b{font-size:15px;font-weight:900}.skc small{font-size:11.5px;color:var(--soft);min-height:28px}
-.skc button{width:100%;min-height:38px;border-radius:19px;font-weight:900;font-size:13.5px;background:linear-gradient(180deg,#ffe27a,#ffb300);color:#2a1500;display:flex;align-items:center;justify-content:center;gap:4px}
-.skc button.own{background:rgba(255,255,255,.12);color:#fff}.skc button.on{background:linear-gradient(180deg,#43e08a,#159a52);color:#fff}.skc button:disabled{opacity:.45}
-.skc.sel{outline:2px solid #43e08a}
+.skg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.skc{position:relative;padding:12px 10px 12px;border-radius:22px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;background:linear-gradient(180deg,rgba(28,40,92,.92),rgba(10,16,44,.95));border:1.5px solid rgba(255,200,90,.55);box-shadow:0 0 14px rgba(255,190,60,.18),inset 0 1px 0 rgba(255,255,255,.08)}
+.skc img{width:100%;max-width:132px;aspect-ratio:1;object-fit:cover;border-radius:16px;-webkit-mask-image:radial-gradient(circle at 50% 50%,#000 58%,transparent 72%);mask-image:radial-gradient(circle at 50% 50%,#000 58%,transparent 72%)}
+.skc b{font-size:17px;font-weight:900;margin-top:2px}.skc small{font-size:12px;color:#d7def5;min-height:16px;margin-bottom:6px}
+.skc button{width:100%;min-height:42px;border-radius:21px;font-weight:900;font-size:16px;background:linear-gradient(180deg,#ffe27a,#f5ad12);color:#2a1500;display:flex;align-items:center;justify-content:center;gap:6px;box-shadow:0 4px 12px rgba(255,170,0,.3)}
+.skc button .mc{width:20px;height:20px}
+.skc button.own{background:rgba(255,255,255,.12);color:#fff;box-shadow:none}.skc button.on{background:linear-gradient(180deg,#43e08a,#159a52);color:#fff;box-shadow:0 4px 14px rgba(40,200,110,.35)}.skc button:disabled{opacity:.5}.skc button.on:disabled{opacity:1}
+.skc.sel{border:2.5px solid #ffd54a;box-shadow:0 0 26px rgba(255,200,60,.55),inset 0 0 18px rgba(255,200,60,.15)}
+.shh{display:flex;align-items:center;gap:12px;margin:4px 2px 6px}.shh img{width:62px;height:50px;object-fit:contain;-webkit-mask-image:radial-gradient(circle,#000 55%,transparent 72%);mask-image:radial-gradient(circle,#000 55%,transparent 72%)}.shh h2{margin:0;font-size:32px;font-weight:900}
 .tap.fx-glow .coin{animation:skGlow 2.2s ease-in-out infinite}
 @keyframes skGlow{0%,100%{filter:drop-shadow(0 16px 20px rgba(0,0,0,.5)) drop-shadow(0 0 10px var(--skg))}50%{filter:drop-shadow(0 16px 20px rgba(0,0,0,.5)) drop-shadow(0 0 30px var(--skg))}}
 </style>
 <div class="wrap" style="padding-top:6px">
-  <h2 style="margin:4px 2px 4px;font-size:26px;font-weight:900">🪙 Do'kon</h2>
+  <div class="shh"><img src="skins/dia.jpg" alt=""><h2>Do'kon</h2></div>
   <p style="margin:0 2px 14px;color:var(--soft);font-size:13.5px">Bosiladigan tangangiz uchun yangi dizayn tanlang. Sotib olingan dizayn sizda abadiy qoladi.</p>
   <div class="skg" id="skGrid"></div>
 </div>
@@ -403,7 +406,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 <nav class="nav glass" id="nav" aria-label="Menyu">
   <button class="nv" data-nav="bank"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 2.5 7.2V9h19V7.2zM4.5 10.5h3v7h-3zm6 0h3v7h-3zm6 0h3v7h-3zM2.5 19h19v2.5h-19z"/></svg>Bank</button>
   <button class="nv on" data-nav="game"><svg class="mc" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="cf4" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#d6e6ff"/><stop offset=".45" stop-color="#3d86ff"/><stop offset="1" stop-color="#0d2f9a"/></radialGradient><linearGradient id="ce4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".5" stop-color="#f3b733"/><stop offset="1" stop-color="#b9780e"/></linearGradient></defs><circle cx="100" cy="104" r="92" fill="#071c5c"/><circle cx="100" cy="98" r="92" fill="url(#ce4)"/><circle cx="100" cy="98" r="78" fill="url(#cf4)"/><circle cx="100" cy="98" r="70" fill="none" stroke="#d6e6ff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 7"/><path d="M100 140s-38-22-38-48a20 20 0 0 1 38-8 20 20 0 0 1 38 8c0 26-38 48-38 48z" fill="#fff" fill-opacity=".18"/><text x="100" y="124" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="78" fill="#fff" style="paint-order:stroke" stroke="#0b2a8a" stroke-width="6">X</text><ellipse cx="70" cy="56" rx="26" ry="12" fill="#fff" opacity=".35" transform="rotate(-30 70 56)"/></svg>O'yin</button>
-  <button class="nv" data-nav="shop"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 7h16l-1.2 12.2A2 2 0 0 1 16.8 21H7.2a2 2 0 0 1-2-1.8zM8.5 7a3.5 3.5 0 0 1 7 0h-1.8a1.7 1.7 0 0 0-3.4 0z"/></svg>Do'kon</button>
+  <button class="nv" data-nav="shop"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 8.5h18v4H3zM4.5 13.5h6.5V21H6.5a2 2 0 0 1-2-2zM13 13.5h6.5V19a2 2 0 0 1-2 2H13zM11 8.5h2V21h-2zM12 8.3C10.6 5.5 8.6 4 7 4.4c-1.6.4-1.7 2.5-.1 3.3.9.5 2.6.6 5.1.6zm0 0c1.4-2.8 3.4-4.3 5-3.9 1.6.4 1.7 2.5.1 3.3-.9.5-2.6.6-5.1.6z"/></svg>Do'kon</button>
   <button class="nv" data-nav="friends"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 19.5c.6-3.7 3.2-6 6.5-6s5.9 2.3 6.5 6z"/><circle cx="17" cy="9" r="2.8"/><path d="M15.8 13.6c2.9-.4 5.3 1.6 5.8 5.2h-4.3c-.2-2-.7-3.7-1.5-5.2z"/></svg>Do'stlar</button>
 </nav>
 
@@ -798,8 +801,9 @@ function skinApply(id){const k=SKB[id]||SKINS[0];const st=(g,c)=>{const e=docume
  let c2=svg.querySelector(".skd2");if(k.d2){if(!c2){c2=document.createElementNS("http://www.w3.org/2000/svg","circle");c2.setAttribute("class","skd2");c2.setAttribute("cx","100");c2.setAttribute("cy","98");c2.setAttribute("r","69");c2.setAttribute("fill","none");c2.setAttribute("stroke-width","4");c2.setAttribute("stroke-dasharray","5 9");c2.setAttribute("stroke-dashoffset","7");cs[4].after(c2)}c2.setAttribute("stroke",k.d2)}else if(c2)c2.remove();
  const t=$("tap");t.classList.toggle("fx-glow",!!k.g);if(k.g)t.style.setProperty("--skg",k.g)}
 function skinPrev(k){return `<svg viewBox="0 0 200 200"><defs><linearGradient id="pe_${k.id}" x1="0" y1="0" x2="1" y2="1">${k.e.map((c,i)=>`<stop offset="${[0,.5,1][i]}" stop-color="${c}"/>`).join("")}</linearGradient><radialGradient id="pf_${k.id}" cx=".38" cy=".32" r=".75">${k.f.map((c,i)=>`<stop offset="${[0,.45,1][i]}" stop-color="${c}"/>`).join("")}</radialGradient></defs><circle cx="100" cy="104" r="92" fill="rgba(0,0,0,.35)"/><circle cx="100" cy="98" r="92" fill="url(#pe_${k.id})"/><circle cx="100" cy="98" r="78" fill="url(#pf_${k.id})"/><circle cx="100" cy="98" r="69" fill="none" stroke="${k.d}" stroke-width="${k.d2?4:2}" stroke-dasharray="${k.d2?"9 5":"4 7"}" stroke-opacity="${k.d2?1:.6}"/>${k.d2?`<circle cx="100" cy="98" r="69" fill="none" stroke="${k.d2}" stroke-width="4" stroke-dasharray="5 9" stroke-dashoffset="7"/>`:""}<text x="100" y="122" text-anchor="middle" font-size="70" font-weight="900" fill="#fff" opacity=".9">X</text></svg>`}
+const COINI='<svg class="mc" viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" fill="#f3b733"/><circle cx="100" cy="100" r="76" fill="#2f6fe0"/><text x="100" y="128" text-anchor="middle" font-size="84" font-weight="900" fill="#fff">X</text></svg>';
 window.shopDraw=function(){if(!ME)return;const own=ME.skins||["klassik"],cur=ME.skin||"klassik";
- $("skGrid").innerHTML=SKINS.map(k=>{const o=own.includes(k.id),on=cur===k.id;return `<div class="skc glass${on?" sel":""}" style="${k.g?`box-shadow:0 0 18px ${k.g}55`:""}">${skinPrev(k)}<b>${k.n}</b><small>${k.t}</small>${on?`<button class="on" disabled style="opacity:1">✅ Tanlangan</button>`:o?`<button class="own" data-sks="${k.id}">Tanlash</button>`:`<button data-skb="${k.id}" ${ME.bal<k.p?"disabled":""}>${fmt(k.p)} 🪙</button>`}</div>`}).join("")};
+ $("skGrid").innerHTML=SKINS.map(k=>{const o=own.includes(k.id),on=cur===k.id;return `<div class="skc${on?" sel":""}"><img src="skins/${k.id}.jpg" alt="${k.n}" loading="lazy"><b>${k.n}</b><small>${k.t}</small>${on?`<button class="on" disabled style="opacity:1">✅ Tanlangan</button>`:o?`<button class="own" data-sks="${k.id}">Tanlash</button>`:`<button data-skb="${k.id}" ${ME.bal<k.p?"disabled":""}>${fmt(k.p)} ${COINI}</button>`}</div>`}).join("")};
 $("skGrid").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const id=b.dataset.skb||b.dataset.sks;if(!id)return;b.disabled=true;
  try{await flush()}catch(x){}let r;try{r=await api(b.dataset.skb?"skin_buy":"skin_set",{id})}catch(x){r={msg:"📶 Internet sekin"}}if(r.me)setMe(r.me);if(r.msg)msg(r.msg);try{haptic()}catch(x){}shopDraw();gdraw()});
 if(ME){lastSkin=ME.skin;skinApply(ME.skin)}
