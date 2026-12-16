@@ -828,7 +828,23 @@ async function duelNotify(env, origin, d, db) {
 }
 
 // ---- 🌤 Ob-havo va 💵 Valyuta kursi (bepul ochiq manbalar: open-meteo.com, cbu.uz) ----
-const WX_CITIES = [["Shahrixon", 40.712, 72.057], ["Andijon", 40.783, 72.344], ["Toshkent", 41.311, 69.279], ["Farg'ona", 40.389, 71.783], ["Namangan", 40.998, 71.672], ["Samarqand", 39.654, 66.959]];
+// Viloyatlar (markazi) va tumanlari. Tuman koordinatasi open-meteo geokodlash orqali topiladi, topilmasa — viloyat markazi.
+const UZ = [
+  ["Toshkent shahri", 41.311, 69.279, ["Bektemir", "Chilonzor", "Mirobod", "Mirzo Ulug'bek", "Olmazor", "Sergeli", "Shayxontohur", "Uchtepa", "Yakkasaroy", "Yangihayot", "Yashnobod", "Yunusobod"]],
+  ["Toshkent viloyati", 41.040, 69.360, ["Nurafshon", "Angren", "Olmaliq", "Chirchiq", "Bekobod", "Bo'ka", "Bo'stonliq", "Chinoz", "Qibray", "Ohangaron", "Oqqo'rg'on", "Parkent", "Piskent", "Quyichirchiq", "O'rtachirchiq", "Yuqorichirchiq", "Yangiyo'l", "Zangiota"]],
+  ["Andijon", 40.783, 72.344, ["Andijon", "Asaka", "Baliqchi", "Bo'ston", "Buloqboshi", "Izboskan", "Jalaquduq", "Xo'jaobod", "Qo'rg'ontepa", "Marhamat", "Oltinko'l", "Paxtaobod", "Shahrixon", "Ulug'nor", "Xonobod"]],
+  ["Farg'ona", 40.389, 71.783, ["Farg'ona", "Qo'qon", "Marg'ilon", "Quvasoy", "Bag'dod", "Beshariq", "Buvayda", "Dang'ara", "Furqat", "Oltiariq", "Qo'shtepa", "Quva", "Rishton", "So'x", "Toshloq", "Uchko'prik", "O'zbekiston", "Yozyovon"]],
+  ["Namangan", 40.998, 71.672, ["Namangan", "Chortoq", "Chust", "Kosonsoy", "Mingbuloq", "Norin", "Pop", "To'raqo'rg'on", "Uchqo'rg'on", "Uychi", "Yangiqo'rg'on", "Davlatobod"]],
+  ["Samarqand", 39.654, 66.959, ["Samarqand", "Kattaqo'rg'on", "Bulung'ur", "Ishtixon", "Jomboy", "Narpay", "Nurobod", "Oqdaryo", "Paxtachi", "Payariq", "Pastdarg'om", "Qo'shrabot", "Toyloq", "Urgut"]],
+  ["Buxoro", 39.768, 64.421, ["Buxoro", "Kogon", "G'ijduvon", "Jondor", "Olot", "Peshku", "Qorako'l", "Qorovulbozor", "Romitan", "Shofirkon", "Vobkent"]],
+  ["Navoiy", 40.103, 65.374, ["Navoiy", "Zarafshon", "Karmana", "Konimex", "Navbahor", "Nurota", "Qiziltepa", "Tomdi", "Uchquduq", "Xatirchi"]],
+  ["Qashqadaryo", 38.861, 65.789, ["Qarshi", "Shahrisabz", "Chiroqchi", "Dehqonobod", "G'uzor", "Kasbi", "Kitob", "Koson", "Ko'kdala", "Mirishkor", "Muborak", "Nishon", "Qamashi", "Yakkabog'"]],
+  ["Surxondaryo", 37.224, 67.278, ["Termiz", "Angor", "Bandixon", "Boysun", "Denov", "Jarqo'rg'on", "Muzrabot", "Oltinsoy", "Qiziriq", "Qumqo'rg'on", "Sariosiyo", "Sherobod", "Sho'rchi", "Uzun"]],
+  ["Jizzax", 40.116, 67.842, ["Jizzax", "Arnasoy", "Baxmal", "Do'stlik", "Forish", "G'allaorol", "Mirzacho'l", "Paxtakor", "Sharof Rashidov", "Yangiobod", "Zafarobod", "Zarbdor", "Zomin"]],
+  ["Sirdaryo", 40.490, 68.780, ["Guliston", "Shirin", "Yangiyer", "Boyovut", "Mirzaobod", "Oqoltin", "Sardoba", "Sayxunobod", "Sirdaryo", "Xovos"]],
+  ["Xorazm", 41.550, 60.631, ["Urganch", "Xiva", "Bog'ot", "Gurlan", "Hazorasp", "Xonqa", "Qo'shko'pir", "Shovot", "Tuproqqal'a", "Yangiariq", "Yangibozor"]],
+  ["Qoraqalpog'iston", 42.460, 59.610, ["Nukus", "Amudaryo", "Beruniy", "Bo'zatov", "Chimboy", "Ellikqal'a", "Kegeyli", "Mo'ynoq", "Qanliko'l", "Qo'ng'irot", "Qorao'zak", "Shumanay", "Taxiatosh", "Taxtako'pir", "To'rtko'l", "Xo'jayli"]],
+];
 const WX_CODES = [[0, "☀️", "Ochiq osmon"], [1, "🌤", "Asosan ochiq"], [2, "⛅️", "Qisman bulutli"], [3, "☁️", "Bulutli"], [48, "🌫", "Tuman"], [55, "🌦", "Mayda yomg'ir"], [57, "🌧", "Muzli yomg'ir"], [65, "🌧", "Yomg'ir"], [67, "🌧", "Muzli yomg'ir"], [77, "❄️", "Qor"], [82, "🌧", "Jala"], [86, "🌨", "Qor yog'adi"], [99, "⛈", "Momaqaldiroq"]];
 const wxCode = (c) => (WX_CODES.find(([m]) => c <= m) || WX_CODES[WX_CODES.length - 1]);
 const sgn = (n) => (n > 0 ? "+" : "") + Math.round(n) + "°";
@@ -841,20 +857,68 @@ async function cacheGet(env, key, ttl, fn) {
   try { await env.DB.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind(key, JSON.stringify({ t: Date.now(), v })).run(); } catch {}
   return v;
 }
-async function weatherMsg(env, i) {
-  const [name, lat, lon] = WX_CITIES[i] || WX_CITIES[0];
-  let d;
+const kmApart = (a, b, c, d) => Math.hypot((a - c) * 111, (b - d) * 111 * Math.cos((a * Math.PI) / 180));
+const latinize = (n) => n.replace(/[ʻʼ’']/g, "").replace(/x/g, "kh").replace(/X/g, "Kh").replace(/q/g, "k").replace(/Q/g, "K");
+// Joy: { r, t } -> { name, lat, lon }
+async function placeOf(env, r, t) {
+  const R = UZ[r] || UZ[0];
+  if (t == null || r === 0 || !R[3][t]) return { name: t != null && R[3][t] ? R[3][t] : R[0], full: R[0] + (t != null && R[3][t] ? ", " + R[3][t] : ""), lat: R[1], lon: R[2] };
+  const tn = R[3][t];
+  const g = await cacheGet(env, `geo_${r}_${t}`, 365 * 86400e3, async () => {
+    for (const q of [tn, tn.replace(/[ʻʼ’']/g, ""), latinize(tn)]) {
+      try {
+        const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=10&language=en&format=json&countryCode=UZ`);
+        const j = await res.json();
+        const hit = (j.results || []).find((x) => kmApart(x.latitude, x.longitude, R[1], R[2]) < 200);
+        if (hit) return { lat: hit.latitude, lon: hit.longitude };
+      } catch {}
+    }
+    return { lat: R[1], lon: R[2] };
+  });
+  return { name: tn, full: `${R[0]}, ${tn}`, lat: g.lat, lon: g.lon };
+}
+async function forecast(env, pl) {
+  const key = `wx_${pl.lat.toFixed(2)}_${pl.lon.toFixed(2)}`;
   try {
-    d = await cacheGet(env, "wx_" + i, 30 * 60e3, async () => {
-      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTashkent&forecast_days=3&wind_speed_unit=ms`);
-      if (!r.ok) throw 0; return await r.json();
+    return await cacheGet(env, key, 60 * 60e3, async () => {
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${pl.lat}&longitude=${pl.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FTashkent&forecast_days=3&wind_speed_unit=ms`);
+      if (!r.ok) throw 0; const d = await r.json(); if (!d.current) throw 0; return d;
     });
-  } catch { d = null; }
-  const kb = { inline_keyboard: [WX_CITIES.slice(0, 3).map((c, k) => ({ text: (k === i ? "• " : "") + c[0], callback_data: "wx:" + k })), WX_CITIES.slice(3).map((c, k) => ({ text: (k + 3 === i ? "• " : "") + c[0], callback_data: "wx:" + (k + 3) }))] };
-  if (!d?.current) return { text: "🌤 Ob-havo ma'lumotini hozir olib bo'lmadi. Birozdan keyin qayta urinib ko'ring.", kb };
+  } catch { return null; }
+}
+function wxText(pl, d) {
   const c = d.current, [, ic, tx] = wxCode(c.weather_code);
   const days = ["Bugun", "Ertaga", "Indinga"].map((n, k) => { const [, di, dt] = wxCode(d.daily.weather_code[k]); return `${di} <b>${n}:</b> ${sgn(d.daily.temperature_2m_min[k])}…${sgn(d.daily.temperature_2m_max[k])}, ${dt.toLowerCase()}${d.daily.precipitation_probability_max[k] >= 30 ? ` · ☔️ ${d.daily.precipitation_probability_max[k]}%` : ""}`; });
-  return { kb, text: `${ic} <b>${name} ob-havosi</b>\n\nHozir: <b>${sgn(c.temperature_2m)}</b>, ${tx.toLowerCase()}\nSezilishi: ${sgn(c.apparent_temperature)} · 💨 ${Math.round(c.wind_speed_10m)} m/s · 💧 ${c.relative_humidity_2m}%\n\n${days.join("\n")}` };
+  return `${ic} <b>${escHtml(pl.full)}</b> — ob-havo\n\nHozir: <b>${sgn(c.temperature_2m)}</b>, ${tx.toLowerCase()}\nSezilishi: ${sgn(c.apparent_temperature)} · 💨 ${Math.round(c.wind_speed_10m)} m/s · 💧 ${c.relative_humidity_2m}%\n\n${days.join("\n")}`;
+}
+// Butun O'zbekiston: 14 hudud markazi bitta so'rovda
+async function uzOverview(env) {
+  let a;
+  try {
+    a = await cacheGet(env, "wx_uz", 60 * 60e3, async () => {
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${UZ.map((x) => x[1]).join(",")}&longitude=${UZ.map((x) => x[2]).join(",")}&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=Asia%2FTashkent&forecast_days=1`);
+      if (!r.ok) throw 0; const j = await r.json(); const arr = Array.isArray(j) ? j : [j];
+      if (arr.length !== UZ.length) throw 0; return arr.map((x) => [x.daily.weather_code[0], x.daily.temperature_2m_min[0], x.daily.temperature_2m_max[0]]);
+    });
+  } catch { a = null; }
+  if (!a) return null;
+  return `🇺🇿 <b>O'zbekiston bo'yicha ob-havo</b> (bugun)\n\n` + UZ.map((x, i) => `${wxCode(a[i][0])[1]} ${x[0]}: ${sgn(a[i][1])}…${sgn(a[i][2])}`).join("\n");
+}
+// Foydalanuvchi hududi (bot_users.reg, bot_users.tum)
+let locCol = false;
+async function locCols(db) { if (locCol) return; for (const c of ["reg", "tum", "nb"]) { try { await db.prepare(`ALTER TABLE bot_users ADD COLUMN ${c} INTEGER`).run(); } catch {} } locCol = true; }
+async function getLoc(env, id) { try { await locCols(env.DB); const r = await env.DB.prepare(`SELECT reg, tum FROM bot_users WHERE id=?`).bind(id).first(); return r && r.reg != null ? { r: r.reg, t: r.tum } : null; } catch { return null; } }
+const regKb = () => { const rows = []; for (let i = 0; i < UZ.length; i += 2) rows.push(UZ.slice(i, i + 2).map((x, k) => ({ text: x[0], callback_data: "rg:" + (i + k) }))); return { inline_keyboard: rows }; };
+const tumKb = (r) => { const T = UZ[r][3], rows = []; for (let i = 0; i < T.length; i += 3) rows.push(T.slice(i, i + 3).map((x, k) => ({ text: x, callback_data: `tm:${r}:${i + k}` }))); rows.push([{ text: "⬅️ Viloyatlar", callback_data: "loc" }]); return { inline_keyboard: rows }; };
+const wxKb = { inline_keyboard: [[{ text: "📍 Hududni o'zgartirish", callback_data: "loc" }, { text: "🇺🇿 O'zbekiston", callback_data: "wxuz" }]] };
+async function weatherMsg(env, chat) {
+  const loc = await getLoc(env, chat);
+  if (!loc) {
+    const o = await uzOverview(env);
+    return { text: (o || "🌤 Ob-havo ma'lumotini hozir olib bo'lmadi.") + "\n\n📍 <b>Hududingizni tanlang</b> — viloyat va tumaningiz ob-havosini aniq ko'rsataman:", kb: regKb() };
+  }
+  const pl = await placeOf(env, loc.r, loc.t), d = await forecast(env, pl);
+  return { text: d ? wxText(pl, d) : "🌤 Ob-havo ma'lumotini hozir olib bo'lmadi. Birozdan keyin qayta urinib ko'ring.", kb: wxKb };
 }
 async function kursMsg(env, short) {
   let a;
@@ -876,15 +940,17 @@ async function kursMsg(env, short) {
 // Cloudflare Pages'da taymer yo'q, shuning uchun soat 08:00 dan keyin kelgan so'rovlar orqali kichik guruhlarda yuboriladi.
 const BC_HOUR = 8;
 let bcCol = false;
-async function bcCols(db) { if (bcCol) return; try { await db.prepare(`ALTER TABLE bot_users ADD COLUMN nb INTEGER`).run(); } catch {} bcCol = true; }
-async function bcText(env) {
-  const w = await weatherMsg(env, 0), k = await kursMsg(env, true);
-  const wOk = !/olib bo'lmadi/.test(w.text);
-  if (!wOk && !k) return null;
+async function bcCols(db) { if (bcCol) return; await locCols(db); bcCol = true; }
+async function bcText(env, loc) {
+  let w = null;
+  if (loc) { const pl = await placeOf(env, loc.r, loc.t), d = await forecast(env, pl); if (d) w = wxText(pl, d); }
+  else { const o = await uzOverview(env); if (o) w = o + "\n\n📍 O'z viloyat va tumaningizni tanlang — ob-havoni aniq yuboraman 👇"; }
+  const k = await kursMsg(env, true);
+  if (!w && !k) return null;
   const d = new Date(Date.now() + 5 * 3600e3), M = ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul", "avgust", "sentabr", "oktabr", "noyabr", "dekabr"];
-  return `☀️ <b>Xayrli tong!</b> Bugun ${d.getUTCDate()}-${M[d.getUTCMonth()]}\n\n` + (wOk ? w.text + "\n\n" : "") + (k || "");
+  return `☀️ <b>Xayrli tong!</b> Bugun ${d.getUTCDate()}-${M[d.getUTCMonth()]}\n\n` + (w ? w + "\n\n" : "") + (k || "");
 }
-const bcKb = (origin) => ({ inline_keyboard: [[{ text: "🌤 Boshqa shahar", callback_data: "wx:0" }, { text: "💵 Barcha kurslar", callback_data: "kurs" }], [{ text: "🎮 O'yinga kirish", web_app: { url: origin } }], [{ text: "🔕 Kunlik xabarni o'chirish", callback_data: "bcoff" }]] });
+const bcKb = (origin, hasLoc) => ({ inline_keyboard: [[{ text: hasLoc ? "📍 Hududni o'zgartirish" : "📍 Hududni tanlash", callback_data: "loc" }, { text: "💵 Barcha kurslar", callback_data: "kurs" }], [{ text: "🎮 O'yinga kirish", web_app: { url: origin } }], [{ text: "🔕 Kunlik xabarni o'chirish", callback_data: "bcoff" }]] });
 async function bcTick(env, origin, batch) {
   if (!env.DB || !env.BOT_TOKEN) return;
   const now = Date.now();
@@ -896,25 +962,30 @@ async function bcTick(env, origin, batch) {
   let st = row?.v ? JSON.parse(row.v) : null;
   if (st && st.d === d && st.done) { globalThis.__bcNext = now + 10 * 60e3; return; }
   if (!st || st.d !== d) {
-    const text = await bcText(env);
-    if (!text) return;
+    if (!(await kursMsg(env, true)) && !(await uzOverview(env))) return;
     const ns = JSON.stringify({ d, c: 0, done: false, n: 0 });
     const r = row ? await db.prepare(`UPDATE kv SET v=? WHERE k='bc_state' AND v=?`).bind(ns, row.v).run() : await db.prepare(`INSERT OR IGNORE INTO kv (k, v) VALUES ('bc_state', ?)`).bind(ns).run();
     if (!r.meta?.changes) return;
-    await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES ('bc_text', ?)`).bind(text).run();
     return;
   }
   await bcCols(db);
-  const ids = ((await db.prepare(`SELECT id FROM bot_users WHERE id > ? AND COALESCE(nb, 0) = 0 ORDER BY id LIMIT ?`).bind(st.c, batch).all()).results || []).map((x) => x.id);
-  const nst = JSON.stringify({ d, c: ids.length ? ids[ids.length - 1] : st.c, done: ids.length < batch, n: st.n + ids.length });
+  const us = (await db.prepare(`SELECT id, reg, tum FROM bot_users WHERE id > ? AND COALESCE(nb, 0) = 0 ORDER BY id LIMIT ?`).bind(st.c, batch).all()).results || [];
+  // Bir xil hududdagilar uchun matn bir marta tuziladi; yangi hududlar soni cheklanadi (Cloudflare so'rov cheklovi)
+  const texts = new Map(); let fresh = 0, take = [];
+  for (const u of us) {
+    const key = u.reg == null ? "uz" : `${u.reg}_${u.tum ?? ""}`;
+    if (!texts.has(key)) { if (fresh >= 4) break; fresh++; texts.set(key, await bcText(env, u.reg == null ? null : { r: u.reg, t: u.tum })); }
+    take.push({ ...u, key });
+  }
+  const last = take.length ? take[take.length - 1].id : st.c;
+  const nst = JSON.stringify({ d, c: last, done: us.length < batch && take.length === us.length, n: st.n + take.length });
   const claim = await db.prepare(`UPDATE kv SET v=? WHERE k='bc_state' AND v=?`).bind(nst, row.v).run();
-  if (!claim.meta?.changes || !ids.length) return;
-  const text = (await db.prepare(`SELECT v FROM kv WHERE k='bc_text'`).first())?.v;
-  if (!text) return;
+  if (!claim.meta?.changes || !take.length) return;
   const dead = [];
-  for (const id of ids) {
-    const r = await tg(env, "sendMessage", { chat_id: id, parse_mode: "HTML", text, reply_markup: bcKb(origin), disable_notification: false });
-    if (r && r.ok === false && (r.error_code === 403 || (r.error_code === 400 && /chat not found/i.test(r.description || "")))) dead.push(id);
+  for (const u of take) {
+    const text = texts.get(u.key); if (!text) continue;
+    const r = await tg(env, "sendMessage", { chat_id: u.id, parse_mode: "HTML", text, reply_markup: bcKb(origin, u.reg != null) });
+    if (r && r.ok === false && (r.error_code === 403 || (r.error_code === 400 && /chat not found/i.test(r.description || "")))) dead.push(u.id);
   }
   if (dead.length) await db.prepare(`UPDATE bot_users SET nb = 2 WHERE id IN (${dead.map(() => "?").join(",")})`).bind(...dead).run();
 }
@@ -1378,10 +1449,31 @@ async function onCallback(env, cq, origin) {
 
   if (data === "anon") { await answer(); await showAnonLink(env, chat); return; }
   if (data === "vt") { await answer(); await vtBegin(env, chat, cq.from); return; }
-  if (/^wx:\d$/.test(data)) {
-    await answer(); const w = await weatherMsg(env, Number(data.slice(3)));
-    if (cq.message?.text && /ob-havosi|Ob-havo ma'lumotini/.test(cq.message.text) && !/Xayrli tong/.test(cq.message.text)) await tg(env, "editMessageText", { chat_id: chat, message_id: cq.message.message_id, parse_mode: "HTML", text: w.text, reply_markup: w.kb });
-    else await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: w.text, reply_markup: w.kb });
+  if (data === "loc") {
+    await answer();
+    await tg(env, "sendMessage", { chat_id: chat, text: "📍 Viloyatingizni tanlang:", reply_markup: regKb() });
+    return;
+  }
+  if (/^rg:\d+$/.test(data)) {
+    const r = Number(data.slice(3)); if (!UZ[r]) { await answer(); return; }
+    await answer();
+    await tg(env, "editMessageText", { chat_id: chat, message_id: cq.message.message_id, text: `📍 ${UZ[r][0]} — tumaningizni (shahringizni) tanlang:`, reply_markup: tumKb(r) });
+    return;
+  }
+  if (/^tm:\d+:\d+$/.test(data)) {
+    const [, r, t] = data.split(":").map(Number); if (!UZ[r] || !UZ[r][3][t]) { await answer(); return; }
+    try { await trackUser(env, cq.from); await locCols(env.DB); await env.DB.prepare(`UPDATE bot_users SET reg=?, tum=? WHERE id=?`).bind(r, t, chat).run(); } catch {}
+    await answer("✅ Saqlandi");
+    await tg(env, "editMessageText", { chat_id: chat, message_id: cq.message.message_id, text: `✅ Hududingiz: ${UZ[r][0]}, ${UZ[r][3][t]}\n\nEndi har kuni ertalab shu yerning ob-havosini yuboraman ☀️` });
+    const w = await weatherMsg(env, chat);
+    await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: w.text, reply_markup: w.kb });
+    return;
+  }
+  if (data === "wxuz" || /^wx:\d$/.test(data)) {
+    await answer();
+    if (data === "wxuz") { const o = await uzOverview(env); await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: o || "🌤 Ob-havo ma'lumotini hozir olib bo'lmadi.", reply_markup: { inline_keyboard: [[{ text: "📍 Hududni tanlash", callback_data: "loc" }]] } }); return; }
+    const w = await weatherMsg(env, chat);
+    await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: w.text, reply_markup: w.kb });
     return;
   }
   if (data === "kurs") {
@@ -1695,13 +1787,15 @@ async function onTelegram(request, env, origin) {
     return new Response("ok");
   }
   if (isAdmin && /^\/bctest\b/.test(text)) {
-    const t = await bcText(env);
+    const myLoc = await getLoc(env, chat);
+    const t = await bcText(env, myLoc);
     const stt = env.DB ? (await env.DB.prepare(`SELECT v FROM kv WHERE k='bc_state'`).first())?.v : null;
-    await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: t || "❌ Ob-havo va kursni olib bo'lmadi", reply_markup: bcKb(origin) });
+    await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: t || "❌ Ob-havo va kursni olib bo'lmadi", reply_markup: bcKb(origin, !!myLoc) });
     if (stt) { const o = JSON.parse(stt); await tg(env, "sendMessage", { chat_id: chat, text: `📊 ${o.d}: ${o.n} kishiga yuborildi${o.done ? " ✅ (tugadi)" : " (davom etmoqda)"}` }); }
     return new Response("ok");
   }
-  if (/^\/(obhavo|ob_havo)\b/.test(text) || text === "🌤 Ob-havo") { const w = await weatherMsg(env, 0); await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: w.text, reply_markup: w.kb }); return new Response("ok"); }
+  if (/^\/(obhavo|ob_havo)\b/.test(text) || text === "🌤 Ob-havo") { const w = await weatherMsg(env, chat); await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: w.text, reply_markup: w.kb }); return new Response("ok"); }
+  if (/^\/(hudud|viloyat)\b/.test(text)) { await tg(env, "sendMessage", { chat_id: chat, text: "📍 Viloyatingizni tanlang:", reply_markup: regKb() }); return new Response("ok"); }
   if (/^\/(kurs|valyuta)\b/.test(text)) { await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: await kursMsg(env), reply_markup: { inline_keyboard: [[{ text: "🔄 Yangilash", callback_data: "kurs" }]] } }); return new Response("ok"); }
   if (/^\/(bashorat|futbol)\b/.test(text)) { await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: "⚽ <b>Futbol bashorati</b> — bepul!\n\nO'yin hisobini taxmin qiling. Natijani topsangiz <b>+5 000</b>, aniq hisobni topsangiz <b>+20 000</b> tanga. Xato qilsangiz — hech narsa yo'qotmaysiz!", reply_markup: { inline_keyboard: [[{ text: "⚽ Bashorat qilish", web_app: { url: origin + "/?bash=1" } }]] } }); return new Response("ok"); }
   if (isStart) {
@@ -1718,7 +1812,7 @@ async function onTelegram(request, env, origin) {
         `⚽ <b>Futbol bashorati</b> — bepul! Hisobni toping va tanga yutib oling!\n\n` +
         `🌤 <b>Ob-havo</b> va 💵 <b>valyuta kursi</b> — har doim yangi ma'lumot.\n\n` +
         `🎮 <b>Xayrullo Coin</b> — tanga yig'ing, kartalarni oshiring va reytingda birinchi bo'ling!`,
-      reply_markup: { inline_keyboard: [[{ text: "🎥 Xayrullo'dan video-tabrik", callback_data: "vt" }], [{ text: "⚽ Futbol bashorati", web_app: { url: origin + "/?bash=1" } }], [{ text: "🌤 Ob-havo", callback_data: "wx:0" }, { text: "💵 Valyuta kursi", callback_data: "kurs" }], [{ text: "💌 Anonim xabarlar", callback_data: "anon" }], gameBtn, ...(chanBtn ? [chanBtn] : [])] },
+      reply_markup: { inline_keyboard: [[{ text: "🎥 Xayrullo'dan video-tabrik", callback_data: "vt" }], [{ text: "⚽ Futbol bashorati", web_app: { url: origin + "/?bash=1" } }], [{ text: "🌤 Ob-havo", callback_data: "wx:0" }, { text: "💵 Valyuta kursi", callback_data: "kurs" }], [{ text: "📍 Viloyat va tumanimni tanlash", callback_data: "loc" }], [{ text: "💌 Anonim xabarlar", callback_data: "anon" }], gameBtn, ...(chanBtn ? [chanBtn] : [])] },
     });
     return new Response("ok");
   }
@@ -1790,7 +1884,7 @@ const escHtml = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": 
 async function ensureHook(env, origin) {
   const info = await tg(env, "getWebhookInfo", {});
   const au = info?.result?.allowed_updates || [];
-  await tg(env, "setMyCommands", { commands: [{ command: "start", description: "Boshlash" }, { command: "bashorat", description: "⚽ Futbol bashorati" }, { command: "obhavo", description: "🌤 Ob-havo" }, { command: "kurs", description: "💵 Valyuta kursi" }, { command: "tabrik", description: "🎥 Video-tabrik buyurtma" }, { command: "anon", description: "💌 Anonim xabar havolam" }, { command: "help", description: "Yordam" }] });
+  await tg(env, "setMyCommands", { commands: [{ command: "start", description: "Boshlash" }, { command: "bashorat", description: "⚽ Futbol bashorati" }, { command: "obhavo", description: "🌤 Ob-havo" }, { command: "kurs", description: "💵 Valyuta kursi" }, { command: "hudud", description: "📍 Viloyat va tumanim" }, { command: "tabrik", description: "🎥 Video-tabrik buyurtma" }, { command: "anon", description: "💌 Anonim xabar havolam" }, { command: "help", description: "Yordam" }] });
   if (au.includes("callback_query") && au.includes("pre_checkout_query")) return;
   await tg(env, "setWebhook", { url: origin + "/api/tg", secret_token: await webhookSecret(env), allowed_updates: ["message", "callback_query", "pre_checkout_query"] });
 }
