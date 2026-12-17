@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Lazer jang — sinov</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#000;color:#fff;font-family:-apple-system,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#wrap{position:fixed;inset:0}
+video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#hud{position:absolute;left:0;right:0;top:calc(10px + env(safe-area-inset-top));display:flex;justify-content:space-between;padding:0 14px;font-weight:800;font-size:18px;text-shadow:0 2px 6px #000;z-index:3}
+#hud span{background:rgba(0,0,0,.45);padding:6px 12px;border-radius:14px}
+#cross{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border:3px solid rgba(255,255,255,.85);border-radius:50%;z-index:3;transition:border-color .15s,transform .15s}
+#cross::before,#cross::after{content:"";position:absolute;background:rgba(255,255,255,.85)}
+#cross::before{left:50%;top:-14px;bottom:-14px;width:3px;margin-left:-1.5px}
+#cross::after{top:50%;left:-14px;right:-14px;height:3px;margin-top:-1.5px}
+#cross.lock{border-color:#ff3b3b;transform:scale(1.12)}#cross.lock::before,#cross.lock::after{background:#ff3b3b}
+#fire{position:absolute;left:50%;bottom:calc(28px + env(safe-area-inset-bottom));width:96px;height:96px;margin-left:-48px;border-radius:50%;border:5px solid #fff;background:radial-gradient(circle at 40% 35%,#ff7a7a,#d00);font-size:34px;z-index:4;box-shadow:0 0 30px rgba(255,40,40,.6);color:#fff}
+#fire:active{transform:scale(.92)}
+#msg{position:absolute;left:0;right:0;top:38%;text-align:center;font-size:44px;font-weight:900;z-index:4;pointer-events:none;opacity:0;text-shadow:0 3px 12px #000;transition:opacity .2s}
+#flash{position:absolute;inset:0;background:#ff2a2a;opacity:0;z-index:2;pointer-events:none;transition:opacity .25s}
+#start{position:absolute;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:28px;text-align:center;background:radial-gradient(120% 80% at 50% 0%,#2a1050,#07020f)}
+#start h1{font-size:30px}#start p{font-size:15px;color:#cdbfe8;line-height:1.5}
+#start button{min-height:54px;padding:0 30px;border-radius:27px;font-size:18px;font-weight:900;border:none;background:linear-gradient(180deg,#ff6b6b,#d40000);color:#fff}
+#stat{position:absolute;left:0;right:0;bottom:calc(136px + env(safe-area-inset-bottom));text-align:center;font-size:12.5px;color:#ddd;z-index:3;text-shadow:0 1px 4px #000}
+#err{color:#ffb3b3;font-weight:700}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <video id="v" playsinline muted autoplay></video>
+  <canvas id="c"></canvas>
+  <div id="flash"></div>
+  <div id="hud"><span id="sc">🎯 0</span><span id="sh">🔫 0</span></div>
+  <div id="cross"></div>
+  <div id="msg"></div>
+  <div id="stat">…</div>
+  <button id="fire" aria-label="Otish">🔥</button>
+  <div id="start">
+    <h1>🔫 Lazer jang</h1>
+    <p>Sinov rejimi. Kamera ochiladi, telefon odamni o'zi taniydi.<br>Nishonni odamga qarating va 🔥 tugmasini bosing!</p>
+    <button id="go">Kamerani yoqish</button>
+    <p id="err"></p>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<script>
+const TG=window.Telegram&&Telegram.WebApp;try{TG.ready();TG.expand();TG.setHeaderColor&&TG.setHeaderColor("#000000")}catch(e){}
+const $=id=>document.getElementById(id);
+const V=$("v"),C=$("c"),X=C.getContext("2d");
+let model=null,boxes=[],score=0,shots=0,frames=0,lastT=performance.now(),fps=0,busy=false;
+const hap=t=>{try{TG.HapticFeedback.impactOccurred(t||"medium")}catch(e){try{navigator.vibrate&&navigator.vibrate(40)}catch(_){}}};
+function say(t,col){const m=$("msg");m.textContent=t;m.style.color=col||"#fff";m.style.opacity=1;clearTimeout(say.t);say.t=setTimeout(()=>m.style.opacity=0,700)}
+function fit(){C.width=innerWidth*devicePixelRatio;C.height=innerHeight*devicePixelRatio}
+addEventListener("resize",fit);fit();
+// video (object-fit:cover) koordinatalarini ekranga o'tkazish
+function map(b){const vw=V.videoWidth,vh=V.videoHeight,W=innerWidth,H=innerHeight;const s=Math.max(W/vw,H/vh);const ox=(W-vw*s)/2,oy=(H-vh*s)/2;return [b[0]*s+ox,b[1]*s+oy,b[2]*s,b[3]*s]}
+function onTarget(){const cx=innerWidth/2,cy=innerHeight/2;return boxes.find(b=>{const [x,y,w,h]=map(b.bbox);return cx>x&&cx<x+w&&cy>y&&cy<y+h})}
+function draw(){X.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);X.clearRect(0,0,innerWidth,innerHeight);
+ for(const b of boxes){const [x,y,w,h]=map(b.bbox);X.strokeStyle="rgba(255,60,60,.9)";X.lineWidth=3;X.setLineDash([10,6]);X.strokeRect(x,y,w,h);X.setLineDash([]);
+  X.fillStyle="rgba(255,60,60,.85)";X.font="bold 13px system-ui";X.fillText("ODAM "+Math.round(b.score*100)+"%",x+6,y+18)}
+ $("cross").classList.toggle("lock",!!onTarget())}
+async function loop(){if(model&&V.readyState>=2&&!busy){busy=true;try{const r=await model.detect(V,6,0.45);boxes=r.filter(x=>x.class==="person")}catch(e){$("stat").innerHTML='<span id="err">Xato: '+e.message+'</span>'}busy=false;frames++}
+ const n=performance.now();if(n-lastT>1000){fps=frames;frames=0;lastT=n;$("stat").textContent=`Odam: ${boxes.length} · tezlik: ${fps} kadr/s`}
+ draw();requestAnimationFrame(loop)}
+$("fire").onclick=()=>{if(!model)return;shots++;$("sh").textContent="🔫 "+shots;const t=onTarget();
+ if(t){score++;$("sc").textContent="🎯 "+score;say("💥 TEGDI!","#ff4d4d");$("flash").style.opacity=.35;setTimeout(()=>$("flash").style.opacity=0,120);hap("heavy")}
+ else{say("Tegmadi","#ddd");hap("light")}};
+$("go").onclick=async()=>{const er=$("err");er.textContent="";$("go").disabled=true;$("go").textContent="Kamera ochilmoqda…";
+ try{
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("Bu yerda kamera ishlamaydi (getUserMedia yo'q)");
+  const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:640},height:{ideal:480}},audio:false});
+  V.srcObject=st;await V.play();
+  $("go").textContent="Sun'iy intellekt yuklanmoqda…";
+  if(typeof tf==="undefined"||typeof cocoSsd==="undefined")throw new Error("Sun'iy intellekt fayllari yuklanmadi — internetni tekshirib, qayta oching");
+  await tf.ready();model=await cocoSsd.load({base:"lite_mobilenet_v2"});
+  $("start").style.display="none";$("stat").textContent="Tayyor! Nishonni odamga qarating";requestAnimationFrame(loop);
+ }catch(e){$("go").disabled=false;$("go").textContent="Qayta urinish";
+  er.textContent=(e&&e.name==="NotAllowedError"?"Kameraga ruxsat berilmadi. ":"")+"Xato: "+(e&&(e.message||e.name)||e);}
+};
+</script>
+</body>
+</html>
