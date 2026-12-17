@@ -345,7 +345,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     <div class="gmc arena"><span class="gi">🏆</span><b>Omon qolish</b><small>5–10 kishi · bitta g'olib hammasini oladi</small><button data-gm="arena">O'ynash</button></div>
     <div class="gmc bash"><span class="gi">⚽</span><b>Bashorat</b><small>Bepul · futbol hisobini toping</small><button data-gm="bash">O'ynash</button></div>
     <div class="gmc laz"><span class="tag">SINOV</span><span class="gi">🔫</span><b>Lazer jang</b><small>Kamera bilan · nishonni odamga qarating</small><button data-gm="lazer">O'ynash</button></div>
-    <div class="gmc soon"><span class="gi">🎲</span><b>Yangi o'yin</b><small>Tez orada qo'shiladi</small><button disabled>Tez orada</button></div>
+    <div class="gmc" style="border-color:#7fd6ff"><span class="tag" style="background:#2ecc71">YANGI</span><span class="gi">💎</span><b>Uchtalik</b><small>3 ta bir xil toshni tering · tanga yuting</small><button data-gm="uch">O'ynash</button></div>
     <div class="gmc soon"><span class="gi">🧩</span><b>Yangi o'yin</b><small>Tez orada qo'shiladi</small><button disabled>Tez orada</button></div>
   </div>
 </div>
@@ -562,6 +562,34 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .bkv,.bkt{border-color:rgba(255,196,80,.55)!important}
 .lr.glass,.rgr.glass{border-color:rgba(255,196,80,.35)}
 </style>
+<div id="uchV" hidden>
+<style>
+#uchV{position:fixed;inset:0;z-index:85;background:radial-gradient(120% 70% at 50% 0%,#3a1a7a 0%,#140832 55%,#05020f 100%);color:#fff;display:flex;flex-direction:column;align-items:center;padding:12px 12px 20px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#uchV[hidden]{display:none!important}
+.uh{width:100%;max-width:420px;display:flex;align-items:center;gap:8px;margin-bottom:10px}.uh h3{flex:1;margin:0;font-size:22px}
+.uh button{width:40px;height:40px;border-radius:20px;background:rgba(255,255,255,.12);color:#fff;font-size:18px}
+.ust{width:100%;max-width:420px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.ust div{padding:8px 4px;border-radius:16px;text-align:center;background:linear-gradient(180deg,rgba(40,50,120,.8),rgba(15,18,50,.9));border:1.5px solid rgba(255,200,90,.55)}
+.ust small{display:block;font-size:11px;color:#cfd6f5}.ust b{font-size:20px;font-weight:900;color:#ffd54a}
+#ub{position:relative;border-radius:18px;background:rgba(10,8,40,.7);border:2px solid rgba(255,200,90,.6);box-shadow:0 0 24px rgba(255,190,60,.25)}
+.ut{position:absolute;display:grid;place-items:center;transition:transform .22s ease,opacity .2s;will-change:transform}
+.ut span{width:86%;height:86%;display:grid;place-items:center;border-radius:12px;background:rgba(255,255,255,.07);font-size:calc(var(--c) * .62);line-height:1;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.ut.sel span{background:rgba(255,213,74,.35);outline:2px solid #ffd54a}
+.ut.pop{opacity:0;transform-origin:center}
+#uMsg{min-height:22px;margin-top:10px;font-weight:900;color:#ffd54a;text-align:center}
+#uEnd{position:absolute;inset:0;background:rgba(5,2,15,.82);display:grid;place-items:center;padding:24px;z-index:5}
+#uEnd[hidden]{display:none!important}
+#uEnd .bx{width:100%;max-width:330px;padding:24px 18px;border-radius:24px;text-align:center;background:linear-gradient(180deg,#3b1370,#160832);border:1.5px solid rgba(255,213,74,.6)}
+#uEnd .bx div{font-size:56px}#uEnd .bx p{font-size:16px;font-weight:800;line-height:1.5;margin:10px 0 16px}
+#uEnd button{width:100%;min-height:48px;border-radius:24px;font-weight:900;font-size:16px;margin-top:8px;background:linear-gradient(180deg,#ffe27a,#ffb300);color:#2a1500}
+#uEnd button.g{background:rgba(255,255,255,.12);color:#fff}
+</style>
+<div class="uh"><h3>💎 Uchtalik</h3><button id="uX" aria-label="Yopish">✕</button></div>
+<div class="ust"><div><small>Ball</small><b id="uS">0</b></div><div><small>Yurish</small><b id="uM">25</b></div><div><small>Rekord</small><b id="uB">0</b></div></div>
+<div id="ub"></div>
+<div id="uMsg">3 ta bir xil toshni qatorga tering!</div>
+<div id="uEnd" hidden><div class="bx"><div id="uEi">🏆</div><p id="uEt"></p><button id="uAgain">🔄 Yana o'ynash</button><button class="g" id="uHome">🎮 O'yinlarga qaytish</button></div></div>
+</div>
 <script>
 {
 const IMG=Object.fromEntries(["school", "cap", "teacher", "friends", "cal", "book", "camera", "star", "apple", "bell", "gift", "heart", "house", "people", "photos", "grid"].map(n=>[n,n+".webp"]));
@@ -837,9 +865,66 @@ boot();
 {const bp=$("p-bank");$("bankWrap").appendChild(bp);bp.hidden=false}
 tiles();render();if(!location.hash)show("game");route();gdraw();
 
+// ---- 💎 Uchtalik (3 ta bir xil tosh) ----
+(function(){
+const COLS=7,ROWS=8,MOVES=25,GEMS=["💎","🍋","🍇","🍎","🍀","⭐"];
+let grid=[],els=new Map(),idc=0,cell=44,score=0,moves=MOVES,busy=false,sel=null,playing=false,best=0;
+const B=$("ub");
+const rnd=()=>Math.floor(Math.random()*GEMS.length);
+function size(){const W=Math.min(400,innerWidth-24),H=innerHeight-260;cell=Math.floor(Math.min(W/COLS,H/ROWS));B.style.width=cell*COLS+"px";B.style.height=cell*ROWS+"px";B.style.setProperty("--c",cell+"px")}
+function mk(t){return{id:++idc,t}}
+function place(r,c,o,from){let e=els.get(o.id);if(!e){e=document.createElement("div");e.className="ut";e.style.width=e.style.height=cell+"px";e.innerHTML="<span>"+GEMS[o.t]+"</span>";e.dataset.id=o.id;B.appendChild(e);els.set(o.id,e);
+  if(from!=null){e.style.transition="none";e.style.transform=`translate(${c*cell}px,${from*cell}px)`;e.offsetWidth;e.style.transition=""}}
+ e.dataset.r=r;e.dataset.c=c;e.style.transform=`translate(${c*cell}px,${r*cell}px)`}
+function matchesAt(g){const m=new Set();
+ for(let r=0;r<ROWS;r++){let run=1;for(let c=1;c<=COLS;c++){if(c<COLS&&g[r][c]&&g[r][c-1]&&g[r][c].t===g[r][c-1].t)run++;else{if(run>=3)for(let k=c-run;k<c;k++)m.add(r+","+k);run=1}}}
+ for(let c=0;c<COLS;c++){let run=1;for(let r=1;r<=ROWS;r++){if(r<ROWS&&g[r][c]&&g[r-1][c]&&g[r][c].t===g[r-1][c].t)run++;else{if(run>=3)for(let k=r-run;k<r;k++)m.add(k+","+c);run=1}}}
+ return m}
+function newBoard(){B.innerHTML="";els.clear();grid=[];for(let r=0;r<ROWS;r++){grid.push([]);for(let c=0;c<COLS;c++){let t;do{t=rnd()}while((c>=2&&grid[r][c-1].t===t&&grid[r][c-2].t===t)||(r>=2&&grid[r-1][c].t===t&&grid[r-2][c].t===t));grid[r].push(mk(t))}}
+ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)place(r,c,grid[r][c],r-ROWS)}
+const wait=ms=>new Promise(z=>setTimeout(z,ms));
+function hud(){$("uS").textContent=fmt(score);$("uM").textContent=moves;$("uB").textContent=fmt(Math.max(best,score))}
+async function resolve(){let combo=0;
+ while(true){const m=matchesAt(grid);if(!m.size)break;combo++;
+  const gain=m.size*10*combo+(m.size>=4?30:0)+(m.size>=5?60:0);score+=gain;hud();
+  $("uMsg").textContent=combo>1?`🔥 ${combo}x kombo! +${gain}`:`+${gain}`;try{haptic()}catch(e){}
+  for(const k of m){const [r,c]=k.split(",").map(Number);const o=grid[r][c];const e=els.get(o.id);if(e){e.classList.add("pop");e.style.transform+=" scale(.2)";setTimeout(()=>{e.remove();els.delete(o.id)},220)}grid[r][c]=null}
+  await wait(230);
+  for(let c=0;c<COLS;c++){let w=ROWS-1;for(let r=ROWS-1;r>=0;r--)if(grid[r][c]){const o=grid[r][c];grid[r][c]=null;grid[w][c]=o;place(w,c,o);w--}
+   let n=0;for(let r=w;r>=0;r--){const o=mk(rnd());grid[r][c]=o;place(r,c,o,-1-n);n++}}
+  await wait(260)}
+ if(!hasMove())await shuffle()}
+function hasMove(){for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)for(const [dr,dc] of [[0,1],[1,0]]){const r2=r+dr,c2=c+dc;if(r2>=ROWS||c2>=COLS)continue;const g=grid.map(x=>x.slice());[g[r][c],g[r2][c2]]=[g[r2][c2],g[r][c]];if(matchesAt(g).size)return true}return false}
+async function shuffle(){$("uMsg").textContent="🔀 Aralashtirildi";const all=grid.flat();do{for(let i=all.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[all[i],all[j]]=[all[j],all[i]]}for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)grid[r][c]=all[r*COLS+c]}while(matchesAt(grid).size||!hasMove());
+ for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)place(r,c,grid[r][c]);await wait(260)}
+async function trySwap(r,c,r2,c2){if(busy||!playing||moves<=0)return;if(r2<0||c2<0||r2>=ROWS||c2>=COLS)return;busy=true;
+ const a=grid[r][c],b=grid[r2][c2];grid[r][c]=b;grid[r2][c2]=a;place(r,c,b);place(r2,c2,a);await wait(220);
+ if(!matchesAt(grid).size){grid[r][c]=a;grid[r2][c2]=b;place(r,c,a);place(r2,c2,b);await wait(220);$("uMsg").textContent="Bu yurish mos kelmadi";busy=false;return}
+ moves--;hud();await resolve();busy=false;if(moves<=0)finish()}
+let down=null;
+B.addEventListener("pointerdown",e=>{const t=e.target.closest(".ut");if(!t)return;down={r:+t.dataset.r,c:+t.dataset.c,x:e.clientX,y:e.clientY,used:false}});
+B.addEventListener("pointermove",e=>{if(!down||down.used)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;if(Math.max(Math.abs(dx),Math.abs(dy))<cell*.35)return;down.used=true;clearSel();
+ if(Math.abs(dx)>Math.abs(dy))trySwap(down.r,down.c,down.r,down.c+(dx>0?1:-1));else trySwap(down.r,down.c,down.r+(dy>0?1:-1),down.c)});
+B.addEventListener("pointerup",e=>{if(!down)return;const d=down;down=null;if(d.used)return;
+ if(sel&&Math.abs(sel.r-d.r)+Math.abs(sel.c-d.c)===1){const s0=sel;clearSel();trySwap(s0.r,s0.c,d.r,d.c);return}
+ clearSel();sel={r:d.r,c:d.c};const o=grid[d.r][d.c];const el=o&&els.get(o.id);if(el)el.classList.add("sel")});
+function clearSel(){if(sel){const o=grid[sel.r]&&grid[sel.r][sel.c];const el=o&&els.get(o.id);if(el)el.classList.remove("sel")}sel=null}
+async function start(){$("uEnd").hidden=true;score=0;moves=MOVES;busy=false;sel=null;size();newBoard();hud();$("uMsg").textContent="3 ta bir xil toshni qatorga tering!";playing=true;
+ let r;try{r=await api("mg_start",{g:"uch"})}catch(e){r={}}if(r&&r.left===0)$("uMsg").textContent="Bugungi mukofotlar tugadi — rekord uchun o'ynang!"}
+async function finish(){playing=false;await wait(300);let r;try{await flush()}catch(e){}try{r=await api("mg_end",{g:"uch",score})}catch(e){r={}}
+ if(r.me)setMe(r.me);if(r.best!=null)best=r.best;hud();
+ $("uEi").textContent=r.coins>0?"🏆":"⭐";
+ $("uEt").innerHTML=`Ball: <b>${fmt(score)}</b><br>`+(r.coins>0?`+${fmt(r.coins)} tanga hisobingizga tushdi! 🎉<br><small>Bugun yana ${r.left} ta mukofotli o'yin</small>`:r.score!=null?"Bugungi mukofotlar tugadi. Ertaga yana keling!":"Natijani saqlab bo'lmadi");
+ $("uEnd").hidden=false}
+window.openUch=function(){$("uchV").hidden=false;start()};
+$("uX").onclick=()=>{playing=false;$("uchV").hidden=true};
+$("uAgain").onclick=start;
+$("uHome").onclick=()=>{$("uchV").hidden=true;show("games")};
+})();
+
 // ---- 🎮 O'yinlar bo'limi ----
 $("gmGrid").addEventListener("click",e=>{const b=e.target.closest("[data-gm]");if(!b)return;const g=b.dataset.gm;try{haptic()}catch(x){}
- if(g==="duel")window.openDuelV&&openDuelV();else if(g==="arena")window.openArenaV&&openArenaV();else if(g==="bash")window.openBashV&&openBashV();else if(g==="lazer")location.href="/lazer.html"});
+ if(g==="duel")window.openDuelV&&openDuelV();else if(g==="arena")window.openArenaV&&openArenaV();else if(g==="bash")window.openBashV&&openBashV();else if(g==="lazer")location.href="/lazer.html";else if(g==="uch")openUch()});
 
 // ---- 🪙 Do'kon: tanga dizaynlari ----
 const SKINS=[

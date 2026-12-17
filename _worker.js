@@ -253,6 +253,8 @@ function comboState(u) {
   return { got: got.map((id) => ({ id, ic: CARD_BY_ID[id]?.ic, n: CARD_BY_ID[id]?.n })), done: got.length >= 3, reward: COMBO_REWARD };
 }
 
+// 🎮 Mini o'yinlar sozlamasi: max ball, soniyasiga max ball, ball→tanga, bir o'yinlik tanga chegarasi, kunlik mukofotli o'yinlar
+const MINIGAMES = { uch: { max: 20000, perSec: 400, k: 1, cap: 15000, daily: 5 } };
 // 🪙 Tanga dizaynlari (Do'kon)
 const SKINS = [["klassik", 0], ["kumush", 50000], ["zumrad", 150000], ["yoqut", 300000], ["olmos", 600000], ["milliy", 1000000], ["kosmos", 2000000], ["olov", 3000000]];
 const ownSkins = (u) => ["klassik", ...String(u.skins || "").split(",").filter(Boolean)];
@@ -418,6 +420,36 @@ async function onRequest({ request, env, params }) {
     return json({ me: publicState(u), msg });
   }
 
+  // 🎮 Mini o'yinlar: boshlash va natija (kuniga cheklangan mukofot)
+  if (path === "mg_start" || path === "mg_end") {
+    const G = MINIGAMES[body.g];
+    if (!G) return json({ msg: "O'yin topilmadi" });
+    const fresh = async () => { const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return publicState(f); };
+    await db.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
+    const ck = `mgc_${body.g}_${u.id}_${day()}`, sk = `mgs_${body.g}_${u.id}`;
+    const used = Number((await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(ck).first())?.v || 0);
+    if (path === "mg_start") {
+      await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind(sk, String(now)).run();
+      return json({ ok: true, left: Math.max(0, G.daily - used), daily: G.daily });
+    }
+    const t0 = Number((await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(sk).first())?.v || 0);
+    await db.prepare(`DELETE FROM kv WHERE k=?`).bind(sk).run();
+    if (!t0) return json({ msg: "O'yin boshlanmagan" });
+    const sec = (now - t0) / 1000;
+    const score = Math.max(0, Math.min(Math.floor(Number(body.score) || 0), G.max, Math.floor(sec * G.perSec)));
+    let coins = 0;
+    if (used < G.daily) {
+      coins = Math.min(G.cap, Math.floor(score * G.k));
+      if (coins > 0) {
+        await db.prepare(`UPDATE users SET bal = bal + ? WHERE id=?`).bind(coins, u.id).run();
+        await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind(ck, String(used + 1)).run();
+      }
+    }
+    const bk = `mgb_${body.g}_${u.id}`;
+    const best = Number((await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(bk).first())?.v || 0);
+    if (score > best) await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind(bk, String(score)).run();
+    return json({ me: await fresh(), score, coins, best: Math.max(best, score), left: Math.max(0, G.daily - used - (coins > 0 ? 1 : 0)) });
+  }
   if (path === "skin_buy" || path === "skin_set") {
     const sk = SKINS.find((x) => x[0] === body.id);
     const fresh = async () => { const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return publicState(f); };
