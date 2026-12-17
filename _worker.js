@@ -254,12 +254,12 @@ function comboState(u) {
 }
 
 // 🎮 Mini o'yinlar sozlamasi: max ball, soniyasiga max ball, ball→tanga, bir o'yinlik tanga chegarasi, kunlik mukofotli o'yinlar
-const MINIGAMES = {
-  uch: { max: 20000, perSec: 400, k: 1, cap: 15000, daily: 20 },   // 💎 Uchtalik
-  merge: { max: 40000, perSec: 600, k: 0.5, cap: 15000, daily: 20 }, // 🔀 Birlashtir
-  tile: { max: 20000, perSec: 300, k: 1, cap: 15000, daily: 20 },  // 🧩 Plitka
-  omad: { max: 20000, perSec: 500, k: 1, cap: 15000, daily: 20 },  // 🎲 Omad yo'li
-  hosil: { max: 12000, perSec: 150, k: 2, cap: 15000, daily: 20 }, // 🌾 Hosil
+const MINIGAMES = { // tanga topish qiyinlashtirilgan: bir o'yindan ko'pi bilan 3 000
+  uch: { max: 20000, perSec: 400, k: 0.25, cap: 3000, daily: 20 },   // 💎 Uchtalik
+  merge: { max: 40000, perSec: 600, k: 0.1, cap: 3000, daily: 20 },  // 🔀 Birlashtir
+  tile: { max: 20000, perSec: 300, k: 0.25, cap: 3000, daily: 20 },  // 🧩 Plitka
+  omad: { max: 20000, perSec: 500, k: 0.25, cap: 3000, daily: 20 },  // 🎲 Omad yo'li
+  hosil: { max: 12000, perSec: 150, k: 0.5, cap: 3000, daily: 20 },  // 🌾 Hosil
 };
 // 🪙 Tanga dizaynlari (Do'kon)
 const SKINS = [["klassik", 0], ["kumush", 50000], ["zumrad", 150000], ["yoqut", 300000], ["olmos", 600000], ["milliy", 1000000], ["kosmos", 2000000], ["olov", 3000000]];
@@ -1209,7 +1209,7 @@ const BANK_BY = Object.fromEntries(BANK_ST.map((x) => [x.id, x]));
 const BANK_CAP_MS = 3 * 3600e3; // kassa 3 soatlik daromadni sig'diradi
 const BANK_MAX_LV = 100;
 const bankUpCost = (st, lv) => Math.round((st.c0 * Math.pow(1.13, lv - 1)) / 10) * 10; // lv → lv+1
-const bankStInc = (st, lv) => (lv > 0 ? Math.round(st.inc * lv * Math.pow(2, Math.floor(lv / 25))) : 0); // 25, 50, 75-darajada x2
+const bankStInc = (st, lv) => (lv > 0 ? Math.round(0.5 * st.inc * lv * Math.pow(2, Math.floor(lv / 25))) : 0); // 25, 50, 75-darajada x2; daromad 2 barobar kamaytirilgan
 const BANK_TASKS = [
   { id: "t1",  t: "Kassani 5-darajaga ko'tar",            k: "lv",   a: "kassa", n: 5,  r: 3000 },
   { id: "t2",  t: "Bankomatni och",                        k: "lv",   a: "atm", n: 1,    r: 5000 },
