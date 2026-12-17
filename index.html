@@ -713,8 +713,9 @@ const BOT="Xayrullo_akhmadjonov_bot";
 const CH_URL="https://t.me/xayrullo_Akhmadjonov";
 if(TG){try{TG.ready();TG.expand();TG.setHeaderColor("#03060f");TG.setBackgroundColor("#03060f")}catch(e){}}
 const LEAGUE_TIERS=[[0,"🥉","Bronza"],[5000,"🥈","Kumush"],[25000,"🥇","Oltin"],[100000,"💠","Platina"],[250000,"💎","Olmos"],[500000,"🎖️","Usta"],[1000000,"🏅","Grand usta"],[2500000,"🦸","Qahramon"],[5000000,"🌟","Afsona"],[10000000,"🤴","Shahzoda"],[20000000,"🔥","Olov"],[35000000,"⚡","Chaqmoq"],[50000000,"🌙","Oy"],[75000000,"☀️","Quyosh"],[100000000,"🌍","Sayyora"],[150000000,"🌌","Galaktika"],[250000000,"🚀","Kosmos"],[400000000,"🐉","Ajdar"],[600000000,"🦁","Sher"],[1000000000,"🦅","Burgut"],[1500000000,"🏰","Sulton"],[2500000000,"💫","Yulduz"],[4000000000,"🔱","Titan"],[6000000000,"🌠","Abadiy"],[10000000000,"👑","Imperator"]];
-// 25 daraja. 14-darajadan (Quyosh) boshlab o'tish 2 barobar qiyinlashtirilgan
-const LEAGUES=LEAGUE_TIERS.map((x,i)=>i>=13?[x[0]*2,x[1],x[2]]:x);
+// 125 daraja: 1–13 eski holicha (Bronza…Oy), 14–125 har biri oldingisidan 17% qimmatroq (Quyosh I … Imperator IX)
+const LEAGUES=(()=>{const out=LEAGUE_TIERS.slice(0,13),R=["I","II","III","IV","V","VI","VII","VIII","IX","X"],T=LEAGUE_TIERS.slice(13);let th=100e6;
+ T.forEach((x,i)=>{const n=i<4?10:9;for(let k=0;k<n;k++){out.push([Math.round(th/1e5)*1e5,x[1],x[2]+" "+R[k]]);th*=1.17}});return out})();
 const fmt=n=>Math.floor(n).toLocaleString("ru-RU").replace(/ /g," ");
 let apiQ=Promise.resolve();
 const api=(p,b={},keep)=>{const run=()=>{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),15000);return fetch("/api/"+p,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({initData:INIT,...b}),keepalive:!!keep,signal:ac.signal}).then(r=>r.json()).finally(()=>clearTimeout(tm))};const pr=apiQ.then(run,run);apiQ=pr.catch(()=>{});return pr}; // so'rovlar navbat bilan
