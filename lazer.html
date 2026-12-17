@@ -33,7 +33,7 @@ video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   <video id="v" playsinline muted autoplay></video>
   <canvas id="c"></canvas>
   <div id="flash"></div>
-  <div id="hud"><span id="sc">🎯 0</span><span id="sh">🔫 0</span></div>
+  <div id="hud"><span id="back" onclick="location.href='/#games'" style="cursor:pointer">⬅️</span><span id="sc">🎯 0</span><span id="sh">🔫 0</span></div>
   <div id="cross"></div>
   <div id="msg"></div>
   <div id="stat">…</div>
@@ -42,6 +42,7 @@ video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     <h1>🔫 Lazer jang</h1>
     <p>Sinov rejimi. Kamera ochiladi, telefon odamni o'zi taniydi.<br>Nishonni odamga qarating va 🔥 tugmasini bosing!</p>
     <button id="go">Kamerani yoqish</button>
+    <a href="/#games" style="color:#cdbfe8;font-size:14px">⬅️ O'yinlarga qaytish</a>
     <p id="err"></p>
   </div>
 </div>
@@ -49,7 +50,7 @@ video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
 <script>
 const TG=window.Telegram&&Telegram.WebApp;try{TG.ready();TG.expand();TG.setHeaderColor&&TG.setHeaderColor("#000000")}catch(e){}
-const $=id=>document.getElementById(id);
+const $=id=>document.getElementById(id);try{TG.BackButton.show();TG.BackButton.onClick(()=>location.href='/#games')}catch(e){}
 const V=$("v"),C=$("c"),X=C.getContext("2d");
 let model=null,boxes=[],score=0,shots=0,frames=0,lastT=performance.now(),fps=0,busy=false;
 const hap=t=>{try{TG.HapticFeedback.impactOccurred(t||"medium")}catch(e){try{navigator.vibrate&&navigator.vibrate(40)}catch(_){}}};

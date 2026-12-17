@@ -326,6 +326,31 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 </div>
 </section>
 
+<section class="view" id="v-games" hidden>
+<style>
+.gmg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.gmc{position:relative;padding:14px 10px 12px;border-radius:22px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;background:linear-gradient(180deg,rgba(28,40,92,.92),rgba(10,16,44,.95));border:1.5px solid rgba(255,200,90,.55);box-shadow:0 0 14px rgba(255,190,60,.18)}
+.gmc .gi{font-size:46px;line-height:1.1;filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
+.gmc b{font-size:16px;font-weight:900}.gmc small{font-size:11.5px;color:#d7def5;min-height:30px;line-height:1.3}
+.gmc button{width:100%;min-height:40px;border-radius:20px;font-weight:900;font-size:15px;background:linear-gradient(180deg,#ffe27a,#f5ad12);color:#2a1500;margin-top:4px}
+.gmc .tag{position:absolute;top:8px;right:8px;font-size:10px;font-weight:900;padding:3px 7px;border-radius:8px;background:#ff4d6d;color:#fff}
+.gmc.soon{opacity:.55;border-style:dashed}.gmc.soon button{background:rgba(255,255,255,.12);color:#fff}
+.gmc.duel{border-color:#c77dff}.gmc.arena{border-color:#ffcf4a}.gmc.bash{border-color:#3fe08a}.gmc.laz{border-color:#ff5a5a}
+</style>
+<div class="wrap" style="padding-top:6px">
+  <h2 style="margin:4px 2px 4px;font-size:30px;font-weight:900">🎮 O'yinlar</h2>
+  <p style="margin:0 2px 14px;color:var(--soft);font-size:13.5px">O'ynang, do'stlaringiz bilan bellashing va tanga yutib oling!</p>
+  <div class="gmg" id="gmGrid">
+    <div class="gmc duel"><span class="gi">⚔️</span><b>Duel</b><small>1 ga 1 · 10 soniya bosish bellashuvi</small><button data-gm="duel">O'ynash</button></div>
+    <div class="gmc arena"><span class="gi">🏆</span><b>Omon qolish</b><small>5–10 kishi · bitta g'olib hammasini oladi</small><button data-gm="arena">O'ynash</button></div>
+    <div class="gmc bash"><span class="gi">⚽</span><b>Bashorat</b><small>Bepul · futbol hisobini toping</small><button data-gm="bash">O'ynash</button></div>
+    <div class="gmc laz"><span class="tag">SINOV</span><span class="gi">🔫</span><b>Lazer jang</b><small>Kamera bilan · nishonni odamga qarating</small><button data-gm="lazer">O'ynash</button></div>
+    <div class="gmc soon"><span class="gi">🎲</span><b>Yangi o'yin</b><small>Tez orada qo'shiladi</small><button disabled>Tez orada</button></div>
+    <div class="gmc soon"><span class="gi">🧩</span><b>Yangi o'yin</b><small>Tez orada qo'shiladi</small><button disabled>Tez orada</button></div>
+  </div>
+</div>
+</section>
+
 <section class="view" id="v-shop" hidden>
 <style>
 .skg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -394,7 +419,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 
 <!-- NAV -->
 <style>
-.nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:10;max-width:532px;margin:0 auto;border-radius:36px;padding:8px 10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:linear-gradient(160deg,rgba(20,40,110,.75),rgba(6,12,35,.9))}
+.nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:10;max-width:532px;margin:0 auto;border-radius:36px;padding:8px 10px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:linear-gradient(160deg,rgba(20,40,110,.75),rgba(6,12,35,.9))}
 .nv .mc{width:40px;height:40px;filter:drop-shadow(0 0 6px rgba(47,125,255,.7))}
 .nv.on .mc{filter:drop-shadow(0 0 12px rgba(47,125,255,1))}
 .nv{display:flex;flex-direction:column;align-items:center;gap:4px;color:#c3cde6;font-size:12.5px;font-weight:800;min-height:62px;justify-content:center}
@@ -405,6 +430,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 </style>
 <nav class="nav glass" id="nav" aria-label="Menyu">
   <button class="nv" data-nav="bank"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 2.5 7.2V9h19V7.2zM4.5 10.5h3v7h-3zm6 0h3v7h-3zm6 0h3v7h-3zM2.5 19h19v2.5h-19z"/></svg>Bank</button>
+  <button class="nv" data-nav="games"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10a5 5 0 0 1 4.9 6l-.9 4.2a2.6 2.6 0 0 1-4.4 1.3L14.4 16H9.6l-2.2 2.5A2.6 2.6 0 0 1 3 17.2L2.1 13A5 5 0 0 1 7 7zm0 3v1.5H5.5v1.6H7v1.5h1.6v-1.5H10v-1.6H8.6V10zm8.8.3a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm2 2.4a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"/></svg>O'yinlar</button>
   <button class="nv on" data-nav="game"><svg class="mc" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="cf4" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#d6e6ff"/><stop offset=".45" stop-color="#3d86ff"/><stop offset="1" stop-color="#0d2f9a"/></radialGradient><linearGradient id="ce4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".5" stop-color="#f3b733"/><stop offset="1" stop-color="#b9780e"/></linearGradient></defs><circle cx="100" cy="104" r="92" fill="#071c5c"/><circle cx="100" cy="98" r="92" fill="url(#ce4)"/><circle cx="100" cy="98" r="78" fill="url(#cf4)"/><circle cx="100" cy="98" r="70" fill="none" stroke="#d6e6ff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 7"/><path d="M100 140s-38-22-38-48a20 20 0 0 1 38-8 20 20 0 0 1 38 8c0 26-38 48-38 48z" fill="#fff" fill-opacity=".18"/><text x="100" y="124" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="78" fill="#fff" style="paint-order:stroke" stroke="#0b2a8a" stroke-width="6">X</text><ellipse cx="70" cy="56" rx="26" ry="12" fill="#fff" opacity=".35" transform="rotate(-30 70 56)"/></svg>O'yin</button>
   <button class="nv" data-nav="shop"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 8.5h18v4H3zM4.5 13.5h6.5V21H6.5a2 2 0 0 1-2-2zM13 13.5h6.5V19a2 2 0 0 1-2 2H13zM11 8.5h2V21h-2zM12 8.3C10.6 5.5 8.6 4 7 4.4c-1.6.4-1.7 2.5-.1 3.3.9.5 2.6.6 5.1.6zm0 0c1.4-2.8 3.4-4.3 5-3.9 1.6.4 1.7 2.5.1 3.3-.9.5-2.6.6-5.1.6z"/></svg>Do'kon</button>
   <button class="nv" data-nav="friends"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 19.5c.6-3.7 3.2-6 6.5-6s5.9 2.3 6.5 6z"/><circle cx="17" cy="9" r="2.8"/><path d="M15.8 13.6c2.9-.4 5.3 1.6 5.8 5.2h-4.3c-.2-2-.7-3.7-1.5-5.2z"/></svg>Do'stlar</button>
@@ -568,7 +594,7 @@ function list(){
 }
 function render(){stats();chips();list()}
 function show(v){
- if(!["game","friends","bank","shop"].includes(v))v="game";
+ if(!["game","friends","bank","shop","games"].includes(v))v="game";
  for(const s of document.querySelectorAll(".view"))s.hidden=s.id!=="v-"+v;
  const tab=v;if(v==="bank")try{loadBank()}catch(e){}if(v==="shop")try{shopDraw()}catch(e){}
  for(const b of document.querySelectorAll(".nv"))b.classList.toggle("on",b.dataset.nav===tab);
@@ -587,7 +613,7 @@ function open(id){
  $("cp").onclick=async e=>{try{await navigator.clipboard.writeText(p.t+"\n\n"+p.b.join("\n\n"));e.target.textContent="Nusxalandi ✓"}catch(err){e.target.textContent="Nusxalab bo'lmadi"}};
 }
 function close(){$("det").classList.remove("on");document.body.style.overflow=""}
-function route(){const h=location.hash.slice(1);h&&posts.some(p=>p.id===h)?open(h):close()}
+function route(){const h=location.hash.slice(1);if(["games","bank","shop","friends"].includes(h)){show(h);return}h&&posts.some(p=>p.id===h)?open(h):close()}
 document.addEventListener("click",e=>{
  const t=e.target.closest("[data-id],[data-cat],[data-nav]");if(!t)return;
  if(t.dataset.id)location.hash=t.dataset.id;
@@ -805,6 +831,10 @@ async function boot(){
 boot();
 {const bp=$("p-bank");$("bankWrap").appendChild(bp);bp.hidden=false}
 tiles();render();if(!location.hash)show("game");route();gdraw();
+
+// ---- 🎮 O'yinlar bo'limi ----
+$("gmGrid").addEventListener("click",e=>{const b=e.target.closest("[data-gm]");if(!b)return;const g=b.dataset.gm;try{haptic()}catch(x){}
+ if(g==="duel")window.openDuelV&&openDuelV();else if(g==="arena")window.openArenaV&&openArenaV();else if(g==="bash")window.openBashV&&openBashV();else if(g==="lazer")location.href="/lazer.html"});
 
 // ---- 🪙 Do'kon: tanga dizaynlari ----
 const SKINS=[
