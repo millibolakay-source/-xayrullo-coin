@@ -346,7 +346,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     <div class="gmc bash"><span class="gi">⚽</span><b>Bashorat</b><small>Bepul · futbol hisobini toping</small><button data-gm="bash">O'ynash</button></div>
     <div class="gmc laz"><span class="tag">SINOV</span><span class="gi">🔫</span><b>Lazer jang</b><small>Kamera bilan · nishonni odamga qarating</small><button data-gm="lazer">O'ynash</button></div>
     <div class="gmc" style="border-color:#7fd6ff"><span class="tag" style="background:#2ecc71">YANGI</span><span class="gi">💎</span><b>Uchtalik</b><small>3 ta bir xil toshni tering · tanga yuting</small><button data-gm="uch">O'ynash</button></div>
-    <div class="gmc soon"><span class="gi">🧩</span><b>Yangi o'yin</b><small>Tez orada qo'shiladi</small><button disabled>Tez orada</button></div>
+    <div class="gmc" style="border-color:#ff9de2"><span class="tag" style="background:#2ecc71">YANGI</span><span class="gi">🔀</span><b>Birlashtir</b><small>2 ta bir xilini qo'shib kattarog'ini oling</small><button data-gm="merge">O'ynash</button></div>
+    <div class="gmc" style="border-color:#ffb36b"><span class="tag" style="background:#2ecc71">YANGI</span><span class="gi">🧩</span><b>Plitka</b><small>3 ta bir xil plitkani yig'ing · 6 daraja</small><button data-gm="tile">O'ynash</button></div>
+    <div class="gmc" style="border-color:#5ad1ff"><span class="tag" style="background:#2ecc71">YANGI</span><span class="gi">🎲</span><b>Omad yo'li</b><small>Kubik tashlang, uy quring, tanga yig'ing</small><button data-gm="omad">O'ynash</button></div>
+    <div class="gmc" style="border-color:#7ee36b"><span class="tag" style="background:#2ecc71">YANGI</span><span class="gi">🌾</span><b>Hosil</b><small>60 soniyada ekin ekib, hosil yig'ing</small><button data-gm="hosil">O'ynash</button></div>
   </div>
 </div>
 </section>
@@ -589,6 +592,57 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 <div id="ub"></div>
 <div id="uMsg">3 ta bir xil toshni qatorga tering!</div>
 <div id="uEnd" hidden><div class="bx"><div id="uEi">🏆</div><p id="uEt"></p><button id="uAgain">🔄 Yana o'ynash</button><button class="g" id="uHome">🎮 O'yinlarga qaytish</button></div></div>
+</div>
+<div id="mgV" hidden>
+<style>
+#mgV{position:fixed;inset:0;z-index:85;background:radial-gradient(120% 70% at 50% 0%,#1c3a7a 0%,#0a1432 55%,#02050f 100%);color:#fff;display:flex;flex-direction:column;align-items:center;padding:12px 12px 20px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#mgV[hidden]{display:none!important}
+#mgArea{position:relative;width:100%;max-width:400px;flex:1;display:flex;flex-direction:column;align-items:center;min-height:0}
+.mgb{border-radius:18px;background:rgba(8,12,40,.7);border:2px solid rgba(255,200,90,.6);box-shadow:0 0 24px rgba(255,190,60,.2)}
+.mgbtn{min-height:50px;padding:0 22px;border-radius:25px;font-weight:900;font-size:17px;background:linear-gradient(180deg,#ffe27a,#f5ad12);color:#2a1500;box-shadow:0 4px 14px rgba(255,170,0,.35)}
+.mgbtn:disabled{opacity:.45}
+/* Birlashtir */
+.mg-grid{display:grid;gap:6px;padding:8px}
+.mg-cell{aspect-ratio:1;border-radius:12px;background:rgba(255,255,255,.06);display:grid;place-items:center;font-size:30px;position:relative;transition:transform .12s}
+.mg-cell.sel{outline:2.5px solid #ffd54a;background:rgba(255,213,74,.25)}
+.mg-cell.pop{animation:mgPop .3s}
+.mg-cell small{position:absolute;bottom:2px;right:5px;font-size:10px;font-weight:900;color:#ffd54a}
+@keyframes mgPop{50%{transform:scale(1.25)}}
+/* Plitka */
+#tlBoard{position:relative}
+.ptl{position:absolute;border-radius:10px;display:grid;place-items:center;background:linear-gradient(180deg,#fff7e0,#e8d3a0);border:1.5px solid #b8925a;box-shadow:0 3px 0 #8a6a3a;transition:filter .15s,transform .15s}
+.ptl.blk{filter:brightness(.45) saturate(.6)}
+.ptl:not(.blk):active{transform:scale(.92)}
+#tlTray{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:6px;margin-top:10px;width:100%}
+#tlTray div{aspect-ratio:1;border-radius:9px;background:rgba(255,255,255,.08);display:grid;place-items:center}
+/* Omad yo'li */
+#omBoard{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:8px;width:100%}
+.om{aspect-ratio:1;border-radius:11px;background:rgba(255,255,255,.07);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:22px;position:relative}
+.om small{font-size:9.5px;font-weight:800;color:#cfd6f5;line-height:1}
+.om.mid{background:none}
+.om.cur{outline:3px solid #ffd54a;background:rgba(255,213,74,.25)}
+.om .hs{position:absolute;top:1px;right:3px;font-size:12px}
+#omDice{font-size:64px;margin:6px 0;transition:transform .4s}
+/* Hosil */
+#hsGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:10px;width:100%}
+.hp{aspect-ratio:1;border-radius:18px;background:linear-gradient(180deg,#7a4b23,#5a3515);border:2px solid #9a6a3a;display:grid;place-items:center;font-size:42px;position:relative;overflow:hidden}
+.hp b{font-weight:400}.hp i{position:absolute;left:0;bottom:0;height:6px;background:#43e08a;font-style:normal}
+.hp.ripe{box-shadow:0 0 18px #43e08a;animation:mgPop 1s infinite}
+#hsSeeds{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;margin-top:8px}
+#hsSeeds button{min-height:54px;border-radius:16px;background:rgba(255,255,255,.08);color:#fff;font-weight:800;font-size:13px;border:1.5px solid rgba(255,255,255,.15)}
+#hsSeeds button[aria-pressed=true]{background:rgba(67,224,138,.25);border-color:#43e08a}
+#mgEnd{position:absolute;inset:0;background:rgba(5,2,15,.82);display:grid;place-items:center;padding:24px;z-index:5}
+#mgEnd[hidden]{display:none!important}
+#mgEnd .bx{width:100%;max-width:330px;padding:24px 18px;border-radius:24px;text-align:center;background:linear-gradient(180deg,#13306e,#081432);border:1.5px solid rgba(255,213,74,.6)}
+#mgEnd .bx div{font-size:56px}#mgEnd .bx p{font-size:16px;font-weight:800;line-height:1.5;margin:10px 0 16px}
+#mgEnd button{width:100%;min-height:48px;border-radius:24px;font-weight:900;font-size:16px;margin-top:8px;background:linear-gradient(180deg,#ffe27a,#ffb300);color:#2a1500}
+#mgEnd button.g{background:rgba(255,255,255,.12);color:#fff}
+</style>
+<div class="uh"><h3 id="mgT">O'yin</h3><button id="mgX" aria-label="Yopish">✕</button></div>
+<div class="ust"><div><small>Ball</small><b id="mgS">0</b></div><div><small id="mg2l">—</small><b id="mg2">—</b></div><div><small>Rekord</small><b id="mgB">0</b></div></div>
+<div id="mgArea"></div>
+<div id="mgMsg" style="min-height:22px;margin-top:8px;font-weight:900;color:#ffd54a;text-align:center"></div>
+<div id="mgEnd" hidden><div class="bx"><div id="mgEi">🏆</div><p id="mgEt"></p><button id="mgAgain">🔄 Yana o'ynash</button><button class="g" id="mgHome">🎮 O'yinlarga qaytish</button></div></div>
 </div>
 <script>
 {
@@ -865,6 +919,99 @@ boot();
 {const bp=$("p-bank");$("bankWrap").appendChild(bp);bp.hidden=false}
 tiles();render();if(!location.hash)show("game");route();gdraw();
 
+// ---- 🎮 Umumiy mini o'yin oynasi: Birlashtir, Plitka, Omad yo'li, Hosil ----
+(function(){
+const A=$("mgArea");let G=null,score=0,live=false,bests={},timers=[];
+const wait=ms=>new Promise(z=>setTimeout(z,ms));
+const msg=t=>{$("mgMsg").textContent=t||""};
+const sc=n=>{score=Math.max(0,score+n);$("mgS").textContent=fmt(score);$("mgB").textContent=fmt(Math.max(bests[G.id]||0,score))};
+const stat2=(l,v)=>{$("mg2l").textContent=l;$("mg2").textContent=v};
+const later=(f,ms)=>{const t=setTimeout(f,ms);timers.push(t);return t};
+const every=(f,ms)=>{const t=setInterval(f,ms);timers.push(t);return t};
+function clearT(){timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[]}
+async function finish(winText){if(!live)return;live=false;clearT();await wait(350);let r;try{await flush()}catch(e){}try{r=await api("mg_end",{g:G.id,score})}catch(e){r={}}
+ if(r.me)setMe(r.me);if(r.best!=null)bests[G.id]=r.best;$("mgB").textContent=fmt(bests[G.id]||score);
+ $("mgEi").textContent=r.coins>0?"🏆":"⭐";
+ $("mgEt").innerHTML=(winText?winText+"<br>":"")+`Ball: <b>${fmt(score)}</b><br>`+(r.coins>0?`+${fmt(r.coins)} tanga hisobingizga tushdi! 🎉<br><small>Bugun yana ${r.left} ta mukofotli o'yin</small>`:r.score!=null?"Bugungi mukofotlar tugadi. Ertaga yana keling!":"Natijani saqlab bo'lmadi");
+ $("mgEnd").hidden=false}
+async function start(){clearT();$("mgEnd").hidden=true;score=0;$("mgS").textContent="0";$("mgB").textContent=fmt(bests[G.id]||0);A.innerHTML="";msg("");$("mgT").textContent=G.title;live=true;
+ let r;try{r=await api("mg_start",{g:G.id})}catch(e){r={}}G.init();if(r&&r.left===0)msg("Bugungi mukofotlar tugadi — rekord uchun o'ynang!")}
+const GAMES={};
+// 🔀 Birlashtir
+GAMES.merge={id:"merge",title:"🔀 Birlashtir",init(){
+ const L=["🌱","🌿","🌳","🍎","🧺","🏠","🏰","👑","💎"],N=5;let g=Array(N*N).fill(-1),sel=-1,spawns=40;
+ A.innerHTML=`<div class="mgb mg-grid" id="mgG" style="grid-template-columns:repeat(${N},1fr);width:100%"></div><button class="mgbtn" id="mgSp" style="margin-top:12px">🎁 Yangi narsa</button>`;
+ const draw=(pop)=>{$("mgG").innerHTML=g.map((v,i)=>`<div class="mg-cell${i===sel?" sel":""}${i===pop?" pop":""}" data-i="${i}">${v>=0?L[v]+"<small>"+(v+1)+"</small>":""}</div>`).join("");stat2("Sovg'a",spawns)};
+ const spawn=()=>{const e=g.map((v,i)=>v<0?i:-1).filter(i=>i>=0);if(!e.length||spawns<=0)return;const i=e[Math.floor(Math.random()*e.length)];g[i]=Math.random()<.8?0:1;spawns--;draw(i);check()};
+ const check=()=>{const full=g.every(v=>v>=0);const canMerge=g.some((v,i)=>v>=0&&v<L.length-1&&g.some((w,j)=>j!==i&&w===v));if((spawns<=0||full)&&!canMerge)finish(full?"Maydon to'ldi!":"Sovg'alar tugadi!")};
+ for(let k=0;k<4;k++){spawns++;spawn()}
+ $("mgSp").onclick=()=>{if(live)spawn();try{haptic()}catch(e){}};
+ $("mgG").onclick=e=>{const c=e.target.closest(".mg-cell");if(!c||!live)return;const i=+c.dataset.i;
+  if(sel<0){if(g[i]>=0){sel=i;draw()}return}
+  if(i===sel){sel=-1;draw();return}
+  if(g[i]<0){g[i]=g[sel];g[sel]=-1;sel=-1;draw(i);return}
+  if(g[i]===g[sel]&&g[i]<L.length-1){g[i]++;g[sel]=-1;sel=-1;const pts=Math.pow(2,g[i])*10;sc(pts);msg(`${L[g[i]]} +${pts}`);try{haptic()}catch(e){}draw(i);check();return}
+  sel=g[i]>=0?i:-1;draw()};
+ msg("Ikkita bir xil narsani birlashtiring: 🌱+🌱 = 🌿");draw()}};
+// 🧩 Plitka
+GAMES.tile={id:"tile",title:"🧩 Plitka",init(){
+ const T=["🍓","🍒","🍑","🥝","🍍","🥥","🍌","🫐","🍉","🍊"];let level=1;
+ A.innerHTML=`<div class="mgb" id="tlBoard" style="width:100%"></div><div class="mgb" id="tlTray"></div>`;
+ let tiles=[],tray=[];const cw=()=>Math.floor(($("tlBoard").clientWidth-16)/7);
+ const build=()=>{const kinds=Math.min(T.length,4+level),triples=6+level*3;let bag=[];for(let i=0;i<triples;i++){const t=i%kinds;bag.push(t,t,t)}bag.sort(()=>Math.random()-.5);
+  tiles=[];let id=0;const layers=[[6,6,0,0],[5,5,.5,.5],[4,4,1,1],[3,3,1.5,1.5]];
+  for(let L=0;L<layers.length&&bag.length;L++){const [w,h,ox,oy]=layers[L];const pos=[];for(let y=0;y<h;y++)for(let x=0;x<w;x++)pos.push([x+ox,y+oy]);pos.sort(()=>Math.random()-.5);
+   const cap=L===layers.length-1?bag.length:Math.ceil(bag.length*(L===0?.55:.6));let n=0;for(const [x,y] of pos){if(!bag.length||n>=cap)break;if(L>0&&!tiles.some(b=>b.l===L-1&&Math.abs(b.x-x)<1&&Math.abs(b.y-y)<1))continue;tiles.push({id:id++,t:bag.pop(),x,y,l:L});n++}}
+  while(bag.length){const t=tiles[Math.floor(Math.random()*tiles.length)];tiles.push({id:id++,t:bag.pop(),x:t.x,y:t.y,l:t.l+1})}
+  tray=[];draw();stat2("Daraja",level)};
+ const blocked=a=>tiles.some(b=>b.l>a.l&&Math.abs(b.x-a.x)<1&&Math.abs(b.y-a.y)<1);
+ const draw=()=>{const c=cw(),B=$("tlBoard");B.style.height=(c*6.2+16)+"px";
+  B.innerHTML=tiles.slice().sort((a,b)=>a.l-b.l).map(a=>`<div class="ptl${blocked(a)?" blk":""}" data-id="${a.id}" style="left:${8+a.x*c}px;top:${8+a.y*c-a.l*3}px;width:${c-3}px;height:${c-3}px;font-size:${c*.55}px;z-index:${a.l+1}">${T[a.t]}</div>`).join("");
+  $("tlTray").innerHTML=Array.from({length:7},(_,i)=>`<div style="font-size:${c*.5}px">${tray[i]!=null?T[tray[i]]:""}</div>`).join("")};
+ $("tlBoard").onclick=async e=>{const el=e.target.closest(".ptl");if(!el||!live)return;const a=tiles.find(x=>x.id==el.dataset.id);if(!a||blocked(a))return;
+  tiles=tiles.filter(x=>x!==a);tray.push(a.t);tray.sort((x,y)=>x-y);try{haptic()}catch(e){}
+  const cnt=tray.filter(x=>x===a.t).length;if(cnt>=3){let k=0;tray=tray.filter(x=>x!==a.t||++k>3);sc(30*level);msg("✨ +"+30*level)}
+  draw();
+  if(!tiles.length){const bonus=300*level;sc(bonus);msg(`🎉 Daraja ${level} tugadi! +${bonus}`);level++;if(level>6){finish("Barcha darajalar tugadi! 👑");return}later(build,900)}
+  else if(tray.length>=7)finish("Lagan to'lib qoldi!")};
+ msg("Bir xil 3 ta plitkani pastga yig'ing. Qora plitkalar yopiq.");later(build,30)}};
+// 🎲 Omad yo'li
+GAMES.omad={id:"omad",title:"🎲 Omad yo'li",init(){
+ const C=[["🏁","Start"],["🪙","+50"],["🏠","Uy"],["🎁","Sovg'a"],["🪙","+80"],["🏠","Uy"],["🚀","+3"],["🪙","+100"],["⭐","x2"],["🏠","Uy"],["💸","Soliq"],["🪙","+120"],["🏠","Uy"],["🎁","Sovg'a"],["🪙","+150"],["🏠","Uy"],["🚀","+3"],["🏰","Saroy"],["🪙","+200"],["💸","Soliq"]];
+ const ring=[];for(let x=0;x<6;x++)ring.push([0,x]);for(let y=1;y<5;y++)ring.push([y,5]);for(let x=5;x>=0;x--)ring.push([5,x]);for(let y=4;y>=1;y--)ring.push([y,0]);
+ let pos=0,rolls=20,dbl=false,houses={},rolling=false;
+ A.innerHTML=`<div class="mgb" id="omBoard"></div><div id="omDice">🎲</div><button class="mgbtn" id="omRoll">🎲 Kubik tashlash</button>`;
+ const cellAt=(y,x)=>ring.findIndex(([a,b])=>a===y&&b===x);
+ const draw=()=>{let h="";for(let y=0;y<6;y++)for(let x=0;x<6;x++){const i=cellAt(y,x);if(i<0){h+=`<div class="om mid"></div>`;continue}const c=C[i%C.length];h+=`<div class="om${i===pos?" cur":""}">${i===pos?"🧑":c[0]}<small>${c[1]}</small>${houses[i]?`<span class="hs">${"🏠".repeat(Math.min(houses[i],2))}</span>`:""}</div>`}$("omBoard").innerHTML=h;stat2("Kubik",rolls)};
+ const land=async()=>{const c=C[pos];let g=0,t="";
+  if(c[0]==="🪙")g=+c[1].slice(1);else if(c[0]==="🏠"){houses[pos]=(houses[pos]||0)+1;g=40*houses[pos];t=houses[pos]>1?"🏠 Uyingiz kattalashdi!":"🏠 Uy qurildi!"}
+  else if(c[0]==="🏰"){g=300;t="🏰 Saroy!"}else if(c[0]==="🎁"){g=[30,60,120,250][Math.floor(Math.random()*4)];t="🎁 Sovg'a!"}
+  else if(c[0]==="⭐"){dbl=true;t="⭐ Keyingi yutuq x2!"}else if(c[0]==="💸"){g=-Math.min(score,60);t="💸 Soliq to'landi"}
+  else if(c[0]==="🚀"){t="🚀 3 qadam oldinga!";msg(t);await wait(400);await step(3);return}
+  if(g>0&&dbl){g*=2;dbl=false}if(g)sc(g);msg((t?t+" ":"")+(g?(g>0?"+":"")+g:""))};
+ const step=async n=>{for(let k=0;k<n;k++){pos=(pos+1)%C.length;if(pos===0){const pass=100+Object.values(houses).reduce((a,b)=>a+b,0)*30;sc(pass);msg("🏁 Aylana! +"+pass)}draw();await wait(170)}await land();draw()};
+ $("omRoll").onclick=async()=>{if(rolling||!live||rolls<=0)return;rolling=true;rolls--;const d=1+Math.floor(Math.random()*6);const D=$("omDice");D.style.transform="rotate(360deg) scale(1.2)";
+  await wait(350);D.style.transform="";D.textContent=["⚀","⚁","⚂","⚃","⚄","⚅"][d-1];try{haptic()}catch(e){}await step(d);rolling=false;if(rolls<=0)finish("Kubiklar tugadi!")};
+ msg("Kubik tashlang, uylar quring va tanga yig'ing!");draw()}};
+// 🌾 Hosil
+GAMES.hosil={id:"hosil",title:"🌾 Hosil",init(){
+ const S=[["🥕",2.5,10],["🌽",5,30],["🍉",9,70]];let cur=0,left=60,plots=Array(9).fill(null);
+ A.innerHTML=`<div class="mgb" id="hsGrid"></div><div id="hsSeeds">${S.map((x,i)=>`<button data-s="${i}" aria-pressed="${i===0}">${x[0]} ${x[1]}s<br>+${x[2]}</button>`).join("")}</div>`;
+ $("hsGrid").innerHTML=plots.map((p,i)=>`<div class="hp" data-i="${i}"><b></b><i></i></div>`).join("");
+ const draw=()=>{const ch=$("hsGrid").children;plots.forEach((p,i)=>{const el=ch[i],b=el.firstChild,bar=el.lastChild;let html,ripe=false,w=0;
+  if(!p)html='<span style="opacity:.35;font-size:26px">＋</span>';else{const k=Math.min(1,(Date.now()-p.t)/(S[p.s][1]*1000));ripe=k>=1;w=k*100;html=ripe?S[p.s][0]:k>.5?"🌿":"🌱"}
+  if(b.innerHTML!==html)b.innerHTML=html;el.classList.toggle("ripe",ripe);bar.style.width=w+"%"});stat2("Vaqt",left+"s")};
+ $("hsSeeds").onclick=e=>{const b=e.target.closest("[data-s]");if(!b)return;cur=+b.dataset.s;for(const x of $("hsSeeds").children)x.setAttribute("aria-pressed",x===b)};
+ $("hsGrid").onclick=e=>{const c=e.target.closest(".hp");if(!c||!live)return;const i=+c.dataset.i,p=plots[i];
+  if(!p){plots[i]={s:cur,t:Date.now()};try{haptic()}catch(e){}}else if(Date.now()-p.t>=S[p.s][1]*1000){sc(S[p.s][2]);msg(`${S[p.s][0]} +${S[p.s][2]}`);plots[i]=null;try{haptic()}catch(e){}}draw()};
+ every(draw,250);every(()=>{left--;if(left<=0)finish("Vaqt tugadi! 🌾");},1000);
+ msg("Ekin eking, pishganda yig'ing! 60 soniya");draw()}};
+window.openMg=function(id){G=GAMES[id];if(!G)return;$("mgV").hidden=false;start()};
+$("mgX").onclick=()=>{live=false;clearT();$("mgV").hidden=true};
+$("mgAgain").onclick=start;
+$("mgHome").onclick=()=>{$("mgV").hidden=true;show("games")};
+})();
+
 // ---- 💎 Uchtalik (3 ta bir xil tosh) ----
 (function(){
 const COLS=7,ROWS=8,MOVES=25,GEMS=["💎","🍋","🍇","🍎","🍀","⭐"];
@@ -924,7 +1071,7 @@ $("uHome").onclick=()=>{$("uchV").hidden=true;show("games")};
 
 // ---- 🎮 O'yinlar bo'limi ----
 $("gmGrid").addEventListener("click",e=>{const b=e.target.closest("[data-gm]");if(!b)return;const g=b.dataset.gm;try{haptic()}catch(x){}
- if(g==="duel")window.openDuelV&&openDuelV();else if(g==="arena")window.openArenaV&&openArenaV();else if(g==="bash")window.openBashV&&openBashV();else if(g==="lazer")location.href="/lazer.html";else if(g==="uch")openUch()});
+ if(g==="duel")window.openDuelV&&openDuelV();else if(g==="arena")window.openArenaV&&openArenaV();else if(g==="bash")window.openBashV&&openBashV();else if(g==="lazer")location.href="/lazer.html";else if(g==="uch")openUch();else openMg(g)});
 
 // ---- 🪙 Do'kon: tanga dizaynlari ----
 const SKINS=[

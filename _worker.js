@@ -254,7 +254,13 @@ function comboState(u) {
 }
 
 // 🎮 Mini o'yinlar sozlamasi: max ball, soniyasiga max ball, ball→tanga, bir o'yinlik tanga chegarasi, kunlik mukofotli o'yinlar
-const MINIGAMES = { uch: { max: 20000, perSec: 400, k: 1, cap: 15000, daily: 5 } };
+const MINIGAMES = {
+  uch: { max: 20000, perSec: 400, k: 1, cap: 15000, daily: 20 },   // 💎 Uchtalik
+  merge: { max: 40000, perSec: 600, k: 0.5, cap: 15000, daily: 20 }, // 🔀 Birlashtir
+  tile: { max: 20000, perSec: 300, k: 1, cap: 15000, daily: 20 },  // 🧩 Plitka
+  omad: { max: 20000, perSec: 500, k: 1, cap: 15000, daily: 20 },  // 🎲 Omad yo'li
+  hosil: { max: 12000, perSec: 150, k: 2, cap: 15000, daily: 20 }, // 🌾 Hosil
+};
 // 🪙 Tanga dizaynlari (Do'kon)
 const SKINS = [["klassik", 0], ["kumush", 50000], ["zumrad", 150000], ["yoqut", 300000], ["olmos", 600000], ["milliy", 1000000], ["kosmos", 2000000], ["olov", 3000000]];
 const ownSkins = (u) => ["klassik", ...String(u.skins || "").split(",").filter(Boolean)];
@@ -529,7 +535,7 @@ async function onRequest({ request, env, params }) {
       const size = Number(body.size), stake = Number(body.stake);
       if (!AR_SIZES.includes(size) || !AR_STAKES.includes(stake)) return json({ msg: "Noto'g'ri tanlov" });
       const cnt = (await db.prepare(`SELECT COUNT(*) AS n FROM arenas WHERE a=? AND created > ?`).bind(u.id, now - 86400e3).first())?.n || 0;
-      if (cnt >= 10) return json({ msg: "Bir kunda 10 tadan ortiq xona ochib bo'lmaydi" });
+      if (cnt >= 30) return json({ msg: "Bir kunda 30 tadan ortiq xona ochib bo'lmaydi" });
       if (u.bal < stake) return json({ msg: "Tanga yetmaydi 🙂" });
       const ins = await db.prepare(`INSERT INTO arenas (a, size, stake, status, created) VALUES (?,?,?,?,?)`).bind(u.id, size, stake, "open", now).run();
       const ar = await getA(ins.meta.last_row_id);
@@ -824,7 +830,7 @@ async function getMedia(env, id) {
 }
 
 // ---- ⚔️ Duel: ikki o'yinchi tanga tikib, 10 soniya bosadi ----
-const DUEL_STAKES = [1000, 5000, 10000, 50000], DUEL_SEC = 10, DUEL_MAX_RATE = 20, DUEL_TTL = 3600e3, DUEL_DAY_LIMIT = 10;
+const DUEL_STAKES = [1000, 5000, 10000, 50000], DUEL_SEC = 10, DUEL_MAX_RATE = 20, DUEL_TTL = 3600e3, DUEL_DAY_LIMIT = 30;
 let duelReady = false;
 async function duelTable(db) {
   if (duelReady) return;
