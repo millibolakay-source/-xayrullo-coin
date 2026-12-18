@@ -652,6 +652,39 @@ async function onRequest({ request, env, params }) {
     }
     return json({ msg: "?" });
   }
+  if (path === "ty" || path === "ty_up" || path === "ty_collect" || path === "ty_task") {
+    const cfg = TYCOONS[body.g];
+    if (!cfg) return json({ msg: "Topilmadi" });
+    await db.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
+    const key = `ty_${body.g}_${u.id}`;
+    const raw = (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(key).first())?.v || "";
+    if (path === "ty") return json({ me: publicState(u), ty: tyState(cfg, raw, now) });
+    const b = tyTick(cfg, tyGet(raw), now);
+    let msg = null, changed = false;
+    if (path === "ty_up") {
+      const st = cfg.st.find((x) => x.id === body.id), idx = cfg.st.indexOf(st);
+      const lv = st ? b.lv[st.id] || 0 : 0, cost = st ? (lv === 0 ? st.open : bankUpCost(st, lv)) : 0;
+      if (!st) msg = "Bunday bo'lim yo'q";
+      else if (lv === 0 && idx > 0 && !(b.lv[cfg.st[idx - 1].id] > 0)) msg = `Avval ${cfg.st[idx - 1].n}ni oching`;
+      else if (lv >= BANK_MAX_LV) msg = "Eng yuqori daraja ✅";
+      else if (u.bal < cost) msg = "Tanga yetmaydi 🙂";
+      else { u.bal -= cost; u.spent = (u.spent ?? calcSpent(u)) + cost; b.lv[st.id] = lv + 1; changed = true; msg = lv === 0 ? `${st.ic} ${st.n} ochildi!` : `${st.n}: ${lv + 1}-daraja`; }
+    } else if (path === "ty_collect") {
+      const got = Math.floor(b.v);
+      if (got <= 0) msg = "Kassa hozircha bo'sh";
+      else { u.bal += got; b.coll += got; b.v -= got; changed = true; msg = `+${got.toLocaleString("ru-RU")} tanga yig'ildi 💰`; }
+    } else {
+      const t = tyTasks(cfg).find((x) => x.id === body.id);
+      if (!t || b.done.includes(t.id)) msg = "Topshiriq topilmadi";
+      else if (!tyTaskOk(cfg, b, t)) msg = "Topshiriq hali bajarilmagan";
+      else { b.done.push(t.id); u.bal += t.r; changed = true; msg = `🎉 Topshiriq bajarildi: +${t.r.toLocaleString("ru-RU")}`; }
+    }
+    delete b.cap;
+    const nb = JSON.stringify(b);
+    await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind(key, nb).run();
+    if (changed) await save(db, u);
+    return json({ me: publicState(u), ty: tyState(cfg, nb, now), msg });
+  }
   if (path === "bank") return json({ me: publicState(u), bank: bankState(u, now) });
   if (path === "bank_up" || path === "bank_collect" || path === "bank_task") {
     const b = bankTick(bankGet(u), now);
@@ -1246,6 +1279,40 @@ function bankState(u, now = Date.now()) {
       p: t.k === "coll" ? Math.min(1, b.coll / t.n) : t.k === "all" ? BANK_ST.reduce((s, st) => s + Math.min(t.n, b.lv[st.id] || 0), 0) / (t.n * BANK_ST.length) : Math.min(1, (b.lv[t.a] || 0) / t.n) })),
     done: b.done.length, total: BANK_TASKS.length,
   };
+}
+
+// ---- 💼 Biznes o'yinlari (Bank kabi): Osh markazi, Oltin koni, Bozor, Taksi parki ----
+const TY_ST = (a) => a.map(([id, ic, n, open, c0, inc]) => ({ id, ic, n, open, c0, inc }));
+const TYCOONS = {
+  osh: { n: "Osh markazi", ic: "🍚", w: "👨‍🍳", st: TY_ST([["qozon", "🍲", "Osh qozoni", 0, 150, 110], ["somsa", "🥟", "Somsa tandiri", 5000, 1500, 420], ["choy", "🫖", "Choyxona", 25000, 8000, 1500], ["shashlik", "🍢", "Shashlikxona", 100000, 30000, 5000], ["shirin", "🎂", "Shirinliklar", 300000, 90000, 12500], ["toy", "💒", "To'yxona", 800000, 250000, 31000]]) },
+  kon: { n: "Oltin koni", ic: "⛏", w: "👷", st: TY_ST([["shaxta", "⛏", "Shaxta", 0, 150, 115], ["burgu", "🔩", "Burg'ulash", 5000, 1500, 430], ["lift", "🛗", "Lift", 25000, 8000, 1550], ["yuk", "🚚", "Yuk mashinasi", 100000, 30000, 5100], ["eritish", "🔥", "Eritish zavodi", 300000, 90000, 12800], ["olmos", "💎", "Olmos koni", 800000, 250000, 31500]]) },
+  bozor: { n: "Bozor", ic: "🏪", w: "🧑‍💼", st: TY_ST([["meva", "🍎", "Meva rastasi", 0, 150, 112], ["kiyim", "👗", "Kiyim do'koni", 5000, 1500, 425], ["telefon", "📱", "Telefon do'koni", 25000, 8000, 1520], ["poyabzal", "👟", "Poyabzal do'koni", 100000, 30000, 5050], ["zargar", "💍", "Zargarlik", 300000, 90000, 12600], ["savdo", "🏬", "Savdo markazi", 800000, 250000, 31200]]) },
+  taksi: { n: "Taksi parki", ic: "🚕", w: "🧑‍✈️", st: TY_ST([["damas", "🚐", "Damas", 0, 150, 108], ["cobalt", "🚗", "Cobalt", 5000, 1500, 415], ["gentra", "🚙", "Gentra", 25000, 8000, 1480], ["malibu", "🚘", "Malibu", 100000, 30000, 4950], ["biznes", "🚖", "Biznes klass", 300000, 90000, 12400], ["elektro", "⚡", "Elektromobil", 800000, 250000, 30800]]) },
+};
+function tyTasks(cfg) {
+  if (cfg.tasks) return cfg.tasks;
+  const S = cfg.st, T = (id, t, k, a, n, r) => ({ id, t, k, a, n, r });
+  cfg.tasks = [
+    T("t1", `${S[0].n}ni 5-darajaga ko'tar`, "lv", S[0].id, 5, 1500), T("t2", `${S[1].n}ni och`, "lv", S[1].id, 1, 2500),
+    T("t3", `Jami 10 000 tanga yig'`, "coll", null, 10000, 2500), T("t4", `${S[0].n}ni 15-darajaga ko'tar`, "lv", S[0].id, 15, 5000),
+    T("t5", `${S[2].n}ni och`, "lv", S[2].id, 1, 7500), T("t6", `${S[1].n}ni 10-darajaga ko'tar`, "lv", S[1].id, 10, 10000),
+    T("t7", `Jami 100 000 tanga yig'`, "coll", null, 100000, 15000), T("t8", `${S[3].n}ni och`, "lv", S[3].id, 1, 25000),
+    T("t9", `${S[0].n}ni 25-darajaga ko'tar (x2 daromad)`, "lv", S[0].id, 25, 30000), T("t10", `${S[4].n}ni och`, "lv", S[4].id, 1, 50000),
+    T("t11", `Jami 1 000 000 tanga yig'`, "coll", null, 1000000, 75000), T("t12", `${S[5].n}ni och`, "lv", S[5].id, 1, 125000),
+    T("t13", `Barcha bo'limlarni 25-darajaga ko'tar`, "all", null, 25, 500000)];
+  return cfg.tasks;
+}
+function tyGet(raw) { let b; try { b = JSON.parse(raw || "{}"); } catch { b = {}; } b.lv = b.lv || {}; b.done = b.done || []; b.coll = b.coll || 0; b.v = b.v || 0; b.vt = b.vt || Date.now(); return b; }
+const tyIncH = (cfg, b) => cfg.st.reduce((s, st) => s + bankStInc(st, b.lv[st.id] || 0), 0);
+function tyTick(cfg, b, now) { const inc = tyIncH(cfg, b), cap = Math.floor((inc * BANK_CAP_MS) / 3600e3); b.v = Math.min(cap, b.v + (inc * Math.max(0, now - b.vt)) / 3600e3); b.vt = now; b.cap = cap; return b; }
+function tyTaskOk(cfg, b, t) { if (t.k === "lv") return (b.lv[t.a] || 0) >= t.n; if (t.k === "coll") return b.coll >= t.n; if (t.k === "all") return cfg.st.every((st) => (b.lv[st.id] || 0) >= t.n); return false; }
+function tyState(cfg, raw, now = Date.now()) {
+  const b = tyTick(cfg, tyGet(raw), now), TS = tyTasks(cfg);
+  return { n: cfg.n, ic: cfg.ic, w: cfg.w, v: Math.floor(b.v), cap: b.cap, inc: tyIncH(cfg, b), coll: Math.floor(b.coll),
+    st: cfg.st.map((st) => { const lv = b.lv[st.id] || 0; return { id: st.id, ic: st.ic, n: st.n, lv, inc: bankStInc(st, lv), next: lv < BANK_MAX_LV ? bankStInc(st, lv + 1) - bankStInc(st, lv) : 0, cost: lv === 0 ? st.open : lv < BANK_MAX_LV ? bankUpCost(st, lv) : 0, max: lv >= BANK_MAX_LV }; }),
+    tasks: TS.filter((t) => !b.done.includes(t.id)).slice(0, 3).map((t) => ({ id: t.id, t: t.t, r: t.r, ok: tyTaskOk(cfg, b, t),
+      p: t.k === "coll" ? Math.min(1, b.coll / t.n) : t.k === "all" ? cfg.st.reduce((s, st) => s + Math.min(t.n, b.lv[st.id] || 0), 0) / (t.n * cfg.st.length) : Math.min(1, (b.lv[t.a] || 0) / t.n) })),
+    done: b.done.length, total: TS.length };
 }
 
 // ---- Har 1000 o'yinchida sovrin: admin'ga xabar ----

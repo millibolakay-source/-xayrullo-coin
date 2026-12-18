@@ -351,6 +351,14 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     <div class="gmc" style="border-color:#5ad1ff"><span class="tag" style="background:#2ecc71">YANGI</span><span class="gi">🎲</span><b>Omad yo'li</b><small>Kubik tashlang, uy quring, tanga yig'ing</small><button data-gm="omad">O'ynash</button></div>
     <div class="gmc" style="border-color:#7ee36b"><span class="tag" style="background:#2ecc71">YANGI</span><span class="gi">🌾</span><b>Hosil</b><small>60 soniyada ekin ekib, hosil yig'ing</small><button data-gm="hosil">O'ynash</button></div>
   </div>
+  <h3 style="margin:22px 2px 4px;font-size:22px;font-weight:900">💼 Biznes o'yinlari</h3>
+  <p style="margin:0 2px 12px;color:var(--soft);font-size:13px">Bank kabi: bo'limlarni oching, kassa o'zi to'ladi, yig'ib oling</p>
+  <div class="gmg" id="tyGrid">
+    <div class="gmc" style="border-color:#ffb36b"><span class="tag" style="background:#2ecc71">YANGI</span><span class="gi">🍚</span><b>Osh markazi</b><small>Qozon, somsa, choyxona, to'yxona</small><button data-ty="osh">Ochish</button></div>
+    <div class="gmc" style="border-color:#ffd54a"><span class="tag" style="background:#2ecc71">YANGI</span><span class="gi">⛏</span><b>Oltin koni</b><small>Shaxta, lift, eritish zavodi, olmos</small><button data-ty="kon">Ochish</button></div>
+    <div class="gmc" style="border-color:#5ad1ff"><span class="tag" style="background:#2ecc71">YANGI</span><span class="gi">🏪</span><b>Bozor</b><small>Meva, kiyim, telefon, zargarlik</small><button data-ty="bozor">Ochish</button></div>
+    <div class="gmc" style="border-color:#ffe066"><span class="tag" style="background:#2ecc71">YANGI</span><span class="gi">🚕</span><b>Taksi parki</b><small>Damas → Cobalt → Malibu → Elektromobil</small><button data-ty="taksi">Ochish</button></div>
+  </div>
 </div>
 </section>
 
@@ -644,6 +652,26 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 <div id="mgMsg" style="min-height:22px;margin-top:8px;font-weight:900;color:#ffd54a;text-align:center"></div>
 <div id="mgEnd" hidden><div class="bx"><div id="mgEi">🏆</div><p id="mgEt"></p><button id="mgAgain">🔄 Yana o'ynash</button><button class="g" id="mgHome">🎮 O'yinlarga qaytish</button></div></div>
 </div>
+<div id="tyOv" hidden>
+<style>
+#tyOv{position:fixed;inset:0;z-index:84;background:radial-gradient(120% 70% at 50% 0%,#1c3a7a 0%,#0a1432 55%,#02050f 100%);color:#fff;overflow-y:auto;padding:12px 14px 40px}
+#tyOv[hidden]{display:none!important}
+#tyOv .uh{margin:0 auto 10px}
+#tyHall.osh{background:linear-gradient(180deg,#5a2a10 0%,#7a3a14 38%,#e8c99a 38%,#d4b07a 100%)}
+#tyHall.kon{background:linear-gradient(180deg,#1b2a3a 0%,#263848 38%,#6b4a2a 38%,#4a3018 100%)}
+#tyHall.bozor{background:linear-gradient(180deg,#2a6a9a 0%,#4a9ad0 38%,#d9c8a6 38%,#c9b48c 100%)}
+#tyHall.taksi{background:linear-gradient(180deg,#1a1f2e 0%,#2a3245 38%,#555 38%,#3a3a3a 100%)}
+#tyHall.taksi::after{content:"";position:absolute;left:0;right:0;top:170px;height:4px;background:repeating-linear-gradient(90deg,#ffd54a 0 22px,transparent 22px 40px)}
+</style>
+<div class="uh" style="max-width:520px"><h3 id="tyT">Biznes</h3><button id="tyX" aria-label="Yopish">✕</button></div>
+<div style="max-width:520px;margin:0 auto">
+<div class="bkh" id="tyHall"><div class="ttl" id="tyTtl"></div><div class="floorline"></div><div class="door"></div></div>
+<div class="bkv glass"><div class="r1"><span class="ic">💰</span><div><b id="tyVn">Kassa</b><div class="amt" id="tyAmt">0</div></div><button class="bkbtn" id="tyCollect">Yig'ish</button></div>
+  <div class="bar"><i id="tyBar" style="width:0"></i></div><small id="tyInfo"></small></div>
+<div class="bkt glass"><h4 id="tyTh">📋 Topshiriqlar</h4><div id="tyTasks"></div></div>
+<div class="bks" id="tySt"></div>
+</div>
+</div>
 <script>
 {
 const IMG=Object.fromEntries(["school", "cap", "teacher", "friends", "cal", "book", "camera", "star", "apple", "bell", "gift", "heart", "house", "people", "photos", "grid"].map(n=>[n,n+".webp"]));
@@ -917,6 +945,37 @@ boot();
 {const bp=$("p-bank");$("bankWrap").appendChild(bp);bp.hidden=false}
 tiles();render();if(!location.hash)show("game");route();gdraw();
 
+// ---- 💼 Biznes o'yinlari: Osh markazi, Oltin koni, Bozor, Taksi parki ----
+(function(){
+let TY=null,TG_="",tyAt=0;
+const CU={osh:["🧔","👳","👩","👨‍👩‍👦","👴","👵","🧑"],kon:["🪨","🪙","🪨","🪙","💎"],bozor:["🧍‍♀️","🧍‍♂️","👩‍🦱","👨‍🦱","👵","🧕","🧑‍🎓"],taksi:["🧍‍♂️","🧍‍♀️","👨‍💼","👩‍💼","🧳"]};
+const tyV=()=>TY?Math.min(TY.cap,TY.v+TY.inc*(Date.now()-tyAt)/3600e3):0;
+async function tyApi(p,b){try{await flush()}catch(e){}let r;try{r=await api(p,{g:TG_,...(b||{})})}catch(e){r={msg:"📶 Internet sekin"}}if(r.me)setMe(r.me);if(r.ty){TY=r.ty;tyAt=Date.now();draw()}if(r.msg)msg(r.msg);try{gdraw()}catch(e){}return r}
+function draw(){if(!TY)return;$("tyT").textContent=TY.ic+" "+TY.n;$("tyTtl").textContent=(TY.ic+" "+TY.n).toUpperCase();$("tyVn").textContent=TY.n+" kassasi";
+ const hall=$("tyHall");hall.className="bkh "+TG_;hall.querySelectorAll(".desk").forEach(d=>d.remove());
+ TY.st.forEach((s,i)=>{const d=document.createElement("div");d.className="desk"+(s.lv?"":" off");d.style.left=(4+i*16)+"%";d.innerHTML=`<span class="tl">${TY.w}</span><span class="cn">${s.ic}</span>`;hall.appendChild(d)});
+ $("tyTh").textContent="📋 Topshiriqlar ("+TY.done+" / "+TY.total+")";
+ $("tyTasks").innerHTML=TY.tasks.length?TY.tasks.map(t=>`<div class="tk"><div class="tx">${esc(t.t)} · <em>+${fmt(t.r)}</em><div class="pb"><i style="width:${Math.round(t.p*100)}%"></i></div></div>${t.ok?`<button data-tt="${t.id}">Olish</button>`:""}</div>`).join(""):'<p class="lbinfo">Barcha topshiriqlar bajarildi 🏆</p>';
+ let prev=true;$("tySt").innerHTML=TY.st.map(s=>{const lock=!s.lv&&!prev;prev=s.lv>0;const can=ME&&localBal()>=s.cost&&!s.max&&!lock;
+  return `<div class="row glass ${lock?"lk":""}"><span class="ic">${lock?"🔒":s.ic}</span><div class="nm"><b>${esc(s.n)}</b><small>${s.lv?s.lv+"-daraja · soatiga <i>+"+fmt(s.inc)+"</i>":lock?"Avval oldingi bo'limni oching":"Yopiq · ochsa soatiga <i>+"+fmt(s.next)+"</i>"}</small></div>${s.max?"<small>MAX</small>":`<button class="${s.lv?"":"op"}" data-tu="${s.id}" data-c="${lock?1e18:s.cost}" ${can?"":"disabled"}>${s.lv?"⬆ ":"Ochish "}${short(s.cost)}</button>`}</div>`}).join("");
+ tick()}
+function tick(){if(!TY)return;const v=tyV();$("tyAmt").textContent=fmt(Math.floor(v))+" / "+fmt(TY.cap);$("tyBar").style.width=(TY.cap?v/TY.cap*100:0)+"%";
+ $("tyInfo").textContent=TY.inc?"Soatiga +"+fmt(TY.inc)+" · kassa 3 soatda to'ladi"+(v>=TY.cap?" — TO'LDI, yig'ing!":""):"Birinchi bo'limni oching va daromad boshlansin 👇";$("tyCollect").disabled=v<1;
+ const bal=localBal();document.querySelectorAll("#tySt [data-tu]").forEach(x=>x.disabled=bal<Number(x.dataset.c))}
+$("tyCollect").onclick=()=>tyApi("ty_collect");
+$("tyOv").addEventListener("click",e=>{const u=e.target.closest("[data-tu]"),t=e.target.closest("[data-tt]");if(u)tyApi("ty_up",{id:u.dataset.tu});if(t)tyApi("ty_task",{id:t.dataset.tt})});
+$("tyX").onclick=()=>{$("tyOv").hidden=true};
+window.openTy=function(g){TG_=g;TY=null;$("tyOv").hidden=false;$("tyOv").scrollTop=0;$("tySt").innerHTML='<p class="lbinfo">Yuklanmoqda…</p>';tyApi("ty")};
+setInterval(()=>{if(TY&&!$("tyOv").hidden)tick()},1000);
+setInterval(()=>{if(!TY||$("tyOv").hidden||document.hidden)return;const open=TY.st.map((s,i)=>s.lv?i:-1).filter(i=>i>=0);if(!open.length)return;
+ const hall=$("tyHall");if(hall.querySelectorAll(".cust").length>6)return;const L=CU[TG_]||CU.bozor;
+ const i=open[Math.floor(Math.random()*open.length)],c=document.createElement("span");c.className="cust";c.textContent=L[Math.floor(Math.random()*L.length)];
+ c.style.left="12px";c.style.top="190px";hall.appendChild(c);
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{c.style.left=(4+i*16+3)+"%";c.style.top="128px"}));
+ setTimeout(()=>{const s=TY.st[i];const p=document.createElement("span");p.className="pop";p.textContent="+"+short(Math.max(1,Math.round(s.inc/60)));p.style.left=(4+i*16+2)+"%";p.style.top="108px";hall.appendChild(p);setTimeout(()=>p.remove(),1200);
+  c.style.left="92%";c.style.top="196px";setTimeout(()=>c.remove(),1700)},2400)},900);
+})();
+
 // ---- 🎮 Umumiy mini o'yin oynasi: Birlashtir, Plitka, Omad yo'li, Hosil ----
 (function(){
 const A=$("mgArea");let G=null,score=0,live=false,bests={},timers=[];
@@ -1068,6 +1127,7 @@ $("uHome").onclick=()=>{$("uchV").hidden=true;show("games")};
 })();
 
 // ---- 🎮 O'yinlar bo'limi ----
+$("tyGrid").addEventListener("click",e=>{const b=e.target.closest("[data-ty]");if(b){try{haptic()}catch(x){}openTy(b.dataset.ty)}});
 $("gmGrid").addEventListener("click",e=>{const b=e.target.closest("[data-gm]");if(!b)return;const g=b.dataset.gm;try{haptic()}catch(x){}
  if(g==="duel")window.openDuelV&&openDuelV();else if(g==="arena")window.openArenaV&&openArenaV();else if(g==="bash")window.openBashV&&openBashV();else if(g==="lazer")location.href="/lazer.html";else if(g==="uch")openUch();else openMg(g)});
 
