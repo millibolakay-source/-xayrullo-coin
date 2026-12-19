@@ -607,7 +607,8 @@ async function onRequest({ request, env, params }) {
     const fresh = async () => { const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return publicState(f); };
     if (path === "auc_list") {
       const any = await db.prepare(`SELECT 1 FROM lots WHERE status='open' LIMIT 1`).first();
-      if (!any && !(await db.prepare(`SELECT 1 FROM kv WHERE k='auc_seeded'`).first().catch(() => null))) {
+      await db.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
+      if (!any && !(await db.prepare(`SELECT 1 FROM kv WHERE k='auc_seeded'`).first())) {
         for (const [i, [e, t, st, price, wn]] of LOT_PRESET.entries())
           await db.prepare(`INSERT INTO lots (title, emoji, gift, winners, minbid, ends, status, created, rep) VALUES (?,?,?,?,?,?,?,?,?)`).bind(t, e, `auto:${st}:${e}`, wn, price, now + 3 * 86400e3 + i * 3 * 3600e3, "open", now, 3).run();
         await db.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
