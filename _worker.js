@@ -559,6 +559,47 @@ async function onRequest({ request, env, params }) {
     const list = UZ.map((x, i) => { const f = rows.find((y) => y.r === i) || { n: 0, s: 0 }; return { r: i, name: x[0], n: f.n, s: f.s }; }).sort((a, b) => b.s - a.s);
     return json({ list, mine: mine ?? null, regions: UZ.map((x) => x[0]), msg: path === "set_reg" ? "✅ Viloyatingiz saqlandi" : undefined });
   }
+  if (path.startsWith("cpay_")) {
+    await cpTables(db);
+    const card = await cpCard(db);
+    const act = async () => {
+      const o = await db.prepare(`SELECT * FROM corders WHERE user=? AND status IN ('wait','sent') ORDER BY id DESC LIMIT 1`).bind(u.id).first();
+      if (o && o.status === "wait" && now > o.t + CP_TTL) { await db.prepare(`UPDATE corders SET status='expired' WHERE id=? AND status='wait'`).bind(o.id).run(); return null; }
+      return o;
+    };
+    if (path === "cpay_info") return json({ card: card ? { num: card.num, name: card.name } : null, packs: CPACKS, order: cpView(await act()), me: publicState(u) });
+    if (!card) return json({ msg: "Karta orqali to'lov hozircha yopiq" });
+    if (path === "cpay_new") {
+      const pk = CPACKS[body.pack];
+      if (!pk) return json({ msg: "Paket topilmadi" });
+      if (await act()) return json({ msg: "Avvalgi to'lovingiz hali tugamagan", order: cpView(await act()) });
+      const today = (await db.prepare(`SELECT COUNT(*) AS n FROM corders WHERE user=? AND t > ?`).bind(u.id, now - 86400e3).first())?.n || 0;
+      if (today >= 6) return json({ msg: "Bugun juda ko'p urindingiz, ertaga qaytadan" });
+      let amount = 0;
+      for (let i = 0; i < 20 && !amount; i++) {
+        const a = pk.som + 1 + Math.floor(Math.random() * 999);
+        const busy = await db.prepare(`SELECT 1 FROM corders WHERE amount=? AND status IN ('wait','sent') AND t > ?`).bind(a, now - CP_TTL).first();
+        if (!busy) amount = a;
+      }
+      if (!amount) return json({ msg: "Hozir band, birozdan keyin urinib ko'ring" });
+      const r = await db.prepare(`INSERT INTO corders (user, pack, tilla, amount, status, t) VALUES (?,?,?,?,?,?)`).bind(u.id, body.pack, pk.tilla, amount, "wait", now).run();
+      return json({ order: cpView(await db.prepare(`SELECT * FROM corders WHERE id=?`).bind(r.meta.last_row_id).first()) });
+    }
+    const o = await db.prepare(`SELECT * FROM corders WHERE id=? AND user=?`).bind(Number(body.id) || 0, u.id).first();
+    if (!o) return json({ msg: "Topilmadi" });
+    if (path === "cpay_cancel") {
+      await db.prepare(`UPDATE corders SET status='cancel' WHERE id=? AND status='wait'`).bind(o.id).run();
+      return json({ order: null });
+    }
+    if (path === "cpay_sent") {
+      const r = await db.prepare(`UPDATE corders SET status='sent' WHERE id=? AND status='wait' AND t > ?`).bind(o.id, now - CP_TTL).run();
+      if (!r.meta?.changes) return json({ msg: o.status === "sent" ? "Tekshirilmoqda…" : "Vaqt tugagan, qaytadan boshlang", order: cpView(await act()) });
+      const admin = await getAdmin(env);
+      if (admin) await tgApi(env, "sendMessage", { chat_id: admin, parse_mode: "HTML", text: `💳 <b>Karta to'lovi #${o.id}</b>\n\n👤 <a href="tg://user?id=${u.id}">${escHtml(u.name || "—")}</a> (id:${u.id})\n💰 Summa: <b>${o.amount.toLocaleString("ru-RU")} so'm</b>\n🟡 Oladi: ${o.tilla} tilla\n\nBank ilovangizda aynan shu summa tushganini tekshiring.`, reply_markup: { inline_keyboard: [[{ text: "✅ Tushdi — tilla berish", callback_data: "cp_ok:" + o.id }], [{ text: "❌ Tushmadi", callback_data: "cp_no:" + o.id }]] } });
+      return json({ order: cpView({ ...o, status: "sent" }), msg: "✅ Qabul qilindi! Admin tekshirgach tilla tushadi" });
+    }
+    return json({ msg: "?" });
+  }
   if (path.startsWith("auc_")) {
     await aucTables(db);
     const origin = new URL(request.url).origin;
@@ -1031,6 +1072,20 @@ async function duelNotify(env, origin, d, db) {
   await tg(env, "sendMessage", { chat_id: d.a, parse_mode: "HTML", text: res(d.a, B, d.a_score, d.b_score), reply_markup: kb });
   await tg(env, "sendMessage", { chat_id: d.b, parse_mode: "HTML", text: res(d.b, A, d.b_score, d.a_score), reply_markup: kb });
 }
+
+// ---- 💳 Karta orqali tilla (qo'lda tasdiqlash: odam "To'ladim" bosadi → admin ✅/❌) ----
+const CPACKS = { c15: { som: 15000, tilla: 15 }, c30: { som: 30000, tilla: 31 }, c60: { som: 60000, tilla: 66 }, c120: { som: 120000, tilla: 138 }, c250: { som: 250000, tilla: 300 } };
+const CP_TTL = 40 * 60e3;
+let cpReady = false;
+async function cpTables(db) {
+  if (cpReady) return;
+  await db.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS corders (id INTEGER PRIMARY KEY AUTOINCREMENT, user INTEGER, pack TEXT, tilla INTEGER, amount INTEGER, status TEXT, t INTEGER)`).run();
+  cpReady = true;
+}
+const CP_DEFAULT = { num: "9860 1601 1926 2006", name: "Xayrullo Ahmadjonov" };
+async function cpCard(db) { try { const v = (await db.prepare(`SELECT v FROM kv WHERE k='pay_card'`).first())?.v; return v === "off" ? null : v ? JSON.parse(v) : CP_DEFAULT; } catch { return CP_DEFAULT; } }
+const cpView = (o) => o && { id: o.id, tilla: o.tilla, amount: o.amount, status: o.status, ends: o.t + CP_TTL };
 
 // ---- 🔨 Auksion: tilla tikib haqiqiy Telegram sovg'asi yutish. Yutqazganga tilla to'liq qaytadi ----
 let aucReady = false;
@@ -1718,6 +1773,21 @@ async function onCallback(env, cq, origin) {
   if (!chat) { await answer(); return; }
   const gameBtn = [{ text: "🎮 Xayrullo Coin o'ynash", web_app: { url: origin } }];
 
+  if (/^cp_(ok|no):\d+$/.test(data)) {
+    const admin = await getAdmin(env);
+    if (String(cq.from.id) !== String(admin)) { await answer("Faqat admin uchun", true); return; }
+    await cpTables(env.DB);
+    const [, act, idS] = data.match(/^cp_(ok|no):(\d+)$/), id = Number(idS);
+    const o = await env.DB.prepare(`SELECT * FROM corders WHERE id=?`).bind(id).first();
+    if (!o) { await answer("Topilmadi", true); return; }
+    const r = await env.DB.prepare(`UPDATE corders SET status=? WHERE id=? AND status IN ('wait','sent','expired')`).bind(act === "ok" ? "paid" : "rejected", id).run();
+    if (!r.meta?.changes) { await answer("Bu to'lov allaqachon ko'rib chiqilgan", true); return; }
+    if (act === "ok") await env.DB.prepare(`UPDATE users SET tilla = COALESCE(tilla, 0) + ? WHERE id=?`).bind(o.tilla, o.user).run();
+    await tg(env, "sendMessage", { chat_id: o.user, parse_mode: "HTML", text: act === "ok" ? `✅ <b>To'lov tasdiqlandi!</b>\n\n🟡 +${o.tilla} tilla hisobingizga tushdi. Rahmat! 🎉` : `❌ To'lov #${o.id} (${o.amount.toLocaleString("ru-RU")} so'm) topilmadi.\n\nAgar pul o'tkazgan bo'lsangiz, chekni (skrinshot) shu botga yuboring.`, reply_markup: { inline_keyboard: [gameBtn] } });
+    await tg(env, "editMessageText", { chat_id: chat, message_id: cq.message.message_id, parse_mode: "HTML", text: (cq.message.text || "").slice(0, 3500) + (act === "ok" ? `\n\n✅ Tasdiqlandi: +${o.tilla} tilla berildi` : "\n\n❌ Rad etildi") });
+    await answer(act === "ok" ? "✅ Tilla berildi" : "Rad etildi");
+    return;
+  }
   if (data === "chk") {
     if (await isSubscribed(env, cq.from.id)) {
       await answer("✅ Rahmat!");
@@ -1948,6 +2018,27 @@ async function onTelegram(request, env, origin) {
     const r = await tg(env, "copyMessage", { chat_id: o.user, from_chat_id: chat, message_id: msg.message_id });
     if (r?.ok) await env.DB.prepare(`UPDATE orders SET status='done' WHERE id=?`).bind(oid).run();
     await tg(env, "sendMessage", { chat_id: chat, reply_to_message_id: msg.message_id, text: r?.ok ? `✅ #${oid} buyurtmachiga yuborildi` : "❌ Yuborilmadi (buyurtmachi botni to'xtatgan bo'lishi mumkin)" });
+    return new Response("ok");
+  }
+  if (isAdmin && env.DB && /^\/(karta|kartaoff|tolovlar)\b/.test(text)) {
+    await cpTables(env.DB);
+    const say = (t) => tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: t });
+    if (/^\/kartaoff/.test(text)) { await env.DB.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES ('pay_card', 'off')`).run(); await say("⛔ Karta orqali to'lov o'chirildi."); return new Response("ok"); }
+    if (/^\/tolovlar/.test(text)) {
+      const l = (await env.DB.prepare(`SELECT * FROM corders WHERE status IN ('sent','paid','rejected') ORDER BY id DESC LIMIT 15`).all()).results || [];
+      await say(l.length ? "💳 <b>Oxirgi to'lovlar:</b>\n\n" + l.map((o) => `#${o.id} · ${o.amount.toLocaleString("ru-RU")} so'm · ${o.tilla} 🟡 · id:${o.user} · ${o.status === "paid" ? "✅" : o.status === "sent" ? "⏳ tekshirilmagan" : "❌"}`).join("\n") : "Hali to'lov yo'q");
+      return new Response("ok");
+    }
+    const p = text.replace(/^\/karta\s*/, "").split("|").map((x) => x.trim());
+    const num = (p[0] || "").replace(/\D/g, "");
+    if (num.length !== 16 || !p[1]) {
+      const c = await cpCard(env.DB);
+      await say((c ? `💳 Hozirgi karta: <code>${escHtml(c.num)}</code> · ${escHtml(c.name)}\n\n` : "Karta hali kiritilmagan.\n\n") + "Kiritish: <code>/karta 8600 1234 5678 9012 | Ism F.</code>\nO'chirish: /kartaoff\nTo'lovlar ro'yxati: /tolovlar");
+      return new Response("ok");
+    }
+    const c = { num: num.replace(/(\d{4})(?=\d)/g, "$1 "), name: p[1].slice(0, 40) };
+    await env.DB.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES ('pay_card', ?)`).bind(JSON.stringify(c)).run();
+    await say(`✅ Karta saqlandi: <code>${escHtml(c.num)}</code> · ${escHtml(c.name)}\n\nEndi o'yinda Do'kon → 🟡 Tilla → 💳 Karta orqali bo'limi ochiladi. Har bir to'lovda sizga ✅/❌ tugmali xabar keladi.`);
     return new Response("ok");
   }
   if (isAdmin && env.DB && /^\/(lot|lotlar|lotbekor|sovgalar)\b/.test(text)) {
