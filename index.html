@@ -341,6 +341,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   <h2 style="margin:4px 2px 4px;font-size:30px;font-weight:900">🎮 O'yinlar</h2>
   <p style="margin:0 2px 14px;color:var(--soft);font-size:13.5px">O'ynang, do'stlaringiz bilan bellashing va tanga yutib oling!</p>
   <div class="gmg" id="gmGrid">
+    <div class="gmc" style="border-color:#ffd54a;box-shadow:0 0 18px rgba(255,200,60,.4)"><span class="tag" style="background:#2ecc71">YANGI</span><span class="gi">🔨</span><b>Auksion</b><small>Tilla tiking · haqiqiy Telegram sovg'asini yuting</small><button data-gm="auc">Ochish</button></div>
     <div class="gmc duel"><span class="gi">⚔️</span><b>Duel</b><small>1 ga 1 · 10 soniya bosish bellashuvi</small><button data-gm="duel">O'ynash</button></div>
     <div class="gmc arena"><span class="gi">🏆</span><b>Omon qolish</b><small>5–10 kishi · bitta g'olib hammasini oladi</small><button data-gm="arena">O'ynash</button></div>
     <div class="gmc bash"><span class="gi">⚽</span><b>Bashorat</b><small>Bepul · futbol hisobini toping</small><button data-gm="bash">O'ynash</button></div>
@@ -385,6 +386,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 <div class="wrap" style="padding-top:6px">
   <div class="shh"><img src="skins/dia.jpg" alt=""><h2>Do'kon</h2></div>
   <p style="margin:0 2px 14px;color:var(--soft);font-size:13.5px">Bosiladigan tangangiz uchun yangi dizayn tanlang. Sotib olingan dizayn sizda abadiy qoladi.</p>
+  <div id="tlCard"></div>
   <div id="vipCard"></div>
   <div class="skg" id="skGrid"></div>
 </div>
@@ -659,6 +661,33 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 <div id="mgMsg" style="min-height:22px;margin-top:8px;font-weight:900;color:#ffd54a;text-align:center"></div>
 <div id="mgEnd" hidden><div class="bx"><div id="mgEi">🏆</div><p id="mgEt"></p><button id="mgAgain">🔄 Yana o'ynash</button><button class="g" id="mgHome">🎮 O'yinlarga qaytish</button></div></div>
 </div>
+<div id="aucV" hidden>
+<style>
+#aucV{position:fixed;inset:0;z-index:86;background:radial-gradient(120% 70% at 50% 0%,#3a2a00 0%,#141032 55%,#02050f 100%);color:#fff;overflow-y:auto;padding:12px 14px 40px}
+#aucV[hidden]{display:none!important}
+#aucV .uh{max-width:520px;margin:0 auto 10px}
+.auw{max-width:520px;margin:0 auto}
+.aut{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-radius:18px;background:rgba(255,213,74,.12);border:1.5px solid rgba(255,213,74,.5);margin-bottom:12px;font-weight:900}
+.aut button{border-radius:14px;padding:8px 12px;font-weight:900;background:linear-gradient(180deg,#ffe27a,#f5ad12);color:#2a1500}
+.lot{padding:14px;border-radius:22px;margin-bottom:14px;background:linear-gradient(180deg,rgba(40,30,90,.95),rgba(12,14,40,.95));border:1.5px solid rgba(255,200,90,.55)}
+.lot .hd{display:flex;align-items:center;gap:12px}.lot .em{font-size:52px;line-height:1}
+.lot h4{margin:0;font-size:19px;font-weight:900}.lot .sub{font-size:12.5px;color:#d7def5;margin-top:2px}
+.lot .tm{margin-top:8px;font-size:14px;font-weight:900;color:#ffd54a}
+.lot ol{margin:10px 0 6px;padding-left:22px;font-size:13.5px;line-height:1.55}.lot ol li.me{color:#7dffb3;font-weight:900}
+.lot .my{font-size:13.5px;margin:6px 0;color:#7dffb3;font-weight:800}
+.lot .bid{display:flex;gap:8px;align-items:center;margin-top:8px}
+.lot .bid input{flex:1;min-width:0;min-height:44px;border-radius:14px;border:1.5px solid rgba(255,213,74,.6);background:rgba(0,0,0,.35);color:#fff;font-size:17px;font-weight:900;padding:0 12px}
+.lot .bid button{min-height:44px;border-radius:14px;padding:0 16px;font-weight:900;font-size:15px;background:linear-gradient(180deg,#ffe27a,#f5ad12);color:#2a1500}
+.lot.done{opacity:.75;border-style:dashed}
+.aunote{font-size:12px;color:#c9d2ee;line-height:1.5;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.06);margin:6px 0 14px}
+</style>
+<div class="uh"><h3>🔨 Auksion</h3><button id="aucX" aria-label="Yopish">✕</button></div>
+<div class="auw">
+<div class="aut"><span>🟡 Sizda: <span id="aucTl">0</span> tilla</span><button id="aucGet">+ Tilla olish</button></div>
+<div class="aunote">Eng ko'p tilla tikkanlar <b>haqiqiy Telegram sovg'asini</b> yutadi. Yutqazganlarga tilla <b>to'liq qaytadi</b>. Tikishni istalgan payt oshirish mumkin.<br>⚠️ Tanga va tilla faqat o'yin ichida ishlaydi — pulga almashtirilmaydi, kartaga chiqarilmaydi.</div>
+<div id="aucList"><p class="lbinfo">Yuklanmoqda…</p></div>
+</div>
+</div>
 <div id="tyOv" hidden>
 <style>
 #tyOv{position:fixed;inset:0;z-index:84;background:radial-gradient(120% 70% at 50% 0%,#1c3a7a 0%,#0a1432 55%,#02050f 100%);color:#fff;overflow-y:auto;padding:12px 14px 40px}
@@ -758,6 +787,7 @@ let ME=null, recvAt=0, pending=0, sending=0, inflight=false, BON={inviter:2500,n
 const perTap=()=>ME?ME.tap_lv:1;
 const localEn=()=>ME?Math.min(ME.max_energy,ME.energy+(Date.now()-recvAt)/1000*2)-(pending+sending)*perTap():0;
 const passive=()=>ME&&ME.pph?ME.pph*(Date.now()-recvAt)/3600e3:0;
+const tlCoins=()=>ME?(ME.tilla||0)*(ME.tilla_rate||1e7):0;
 const localBal=()=>ME?ME.bal+(pending+sending)*perTap()+passive():0;
 let lastSkin=null;
 function setMe(m){ME=m;recvAt=Date.now();try{mineDraw()}catch(e){}try{r10draw()}catch(e){}try{if(m&&m.skin!==lastSkin){lastSkin=m.skin;skinApply(m.skin)}if(!$("v-shop").hidden)shopDraw()}catch(e){}}
@@ -881,14 +911,14 @@ function bankDraw(){if(!BANK)return;
  const tasks=BANK.tasks;$("bkTh").textContent="📋 Topshiriqlar ("+BANK.done+" / "+BANK.total+")";
  $("bkTasks").innerHTML=tasks.length?tasks.map(t=>`<div class="tk"><div class="tx">${esc(t.t)} · <em>+${fmt(t.r)}</em><div class="pb"><i style="width:${Math.round(t.p*100)}%"></i></div></div>${t.ok?`<button data-bt="${t.id}">Olish</button>`:""}</div>`).join(""):'<p class="lbinfo">Barcha topshiriqlar bajarildi 🏆</p>';
  let prevOpen=true;
- $("bkSt").innerHTML=BANK.st.map((s,i)=>{const lock=!s.lv&&!prevOpen;prevOpen=s.lv>0;const can=ME&&localBal()>=s.cost&&!s.max&&!lock;
+ $("bkSt").innerHTML=BANK.st.map((s,i)=>{const lock=!s.lv&&!prevOpen;prevOpen=s.lv>0;const can=ME&&localBal()+tlCoins()>=s.cost&&!s.max&&!lock;
   return `<div class="row glass ${lock?"lk":""}"><span class="ic">${lock?"🔒":s.ic}</span><div class="nm"><b>${esc(s.n)}</b><small>${s.lv?s.lv+"-daraja · soatiga <i>+"+fmt(s.inc)+"</i>":lock?"Avval oldingi bo'limni oching":"Yopiq · ochsa soatiga <i>+"+fmt(s.next)+"</i>"}</small></div>${s.max?"<small>MAX</small>":`<button class="${s.lv?"":"op"}" data-bu="${s.id}" data-c="${lock?1e18:s.cost}" ${can?"":"disabled"}>${s.lv?"⬆ ":"Ochish "}${short(s.cost)}</button>`}</div>`}).join("");
  bankTickUI()}
 function bankTickUI(){if(!BANK)return;const v=bankV();$("bkV").textContent=fmt(Math.floor(v))+" / "+fmt(BANK.cap);$("bkBar").style.width=(BANK.cap?v/BANK.cap*100:0)+"%";
  $("bkInfo").textContent=BANK.inc?"Soatiga +"+fmt(BANK.inc)+" · kassa 3 soatda to'ladi"+(v>=BANK.cap?" — TO'LDI, yig'ing!":""):"Kassani oching va daromad boshlansin 👇";$("bkCollect").disabled=v<1;
- const bal=localBal();document.querySelectorAll("#bkSt [data-bu]").forEach(x=>x.disabled=bal<Number(x.dataset.c))}
+ const bal=localBal();document.querySelectorAll("#bkSt [data-bu]").forEach(x=>{const c=Number(x.dataset.c);x.disabled=bal+tlCoins()<c;x.classList.toggle("tlb",bal<c&&bal+tlCoins()>=c)})}
 $("bkCollect").onclick=()=>bankAct("bank_collect");
-$("p-bank").addEventListener("click",e=>{const u=e.target.closest("[data-bu]"),t=e.target.closest("[data-bt]");if(u)bankAct("bank_up",{id:u.dataset.bu});if(t)bankAct("bank_task",{id:t.dataset.bt})});
+$("p-bank").addEventListener("click",e=>{const u=e.target.closest("[data-bu]"),t=e.target.closest("[data-bt]");if(u)bankAct("bank_up",{id:u.dataset.bu,tilla:1});if(t)bankAct("bank_task",{id:t.dataset.bt})});
 // Mijozlar animatsiyasi
 const CUST=["🧍‍♂️","🧍‍♀️","👨‍💼","👩‍💼","👴","👵","🧔","👩‍🦱","👨‍🦱","🧑‍🎓"];
 setInterval(()=>{const pane=$("p-bank");if(!BANK||$("v-bank").hidden||document.hidden)return;const open=BANK.st.map((s,i)=>s.lv?i:-1).filter(i=>i>=0);if(!open.length)return;
@@ -952,6 +982,59 @@ boot();
 {const bp=$("p-bank");$("bankWrap").appendChild(bp);bp.hidden=false}
 tiles();render();if(!location.hash)show("game");route();gdraw();
 
+// ---- 🟡 Tilla: sotib olish (Stars), tanga ⇄ tilla, auksion ----
+(function(){
+const R=()=>(ME&&ME.tilla_rate)||1e7;
+const st=document.createElement("style");st.textContent=`
+.tlc{margin-bottom:14px;padding:16px;border-radius:24px;background:linear-gradient(135deg,#2a1d00,#5a3d00 50%,#1d1400);border:2px solid #ffcf3a;box-shadow:0 0 24px rgba(255,200,60,.35)}
+.tlc h3{margin:0 0 2px;font-size:24px;font-weight:900;color:#ffe27a}.tlc .bl{font-size:15px;font-weight:900;margin-bottom:10px}
+.tlp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.tlp button{position:relative;padding:12px 6px;border-radius:18px;background:rgba(0,0,0,.35);border:1.5px solid rgba(255,213,74,.6);color:#fff;display:flex;flex-direction:column;align-items:center;gap:4px}
+.tlp button b{font-size:22px;font-weight:900;color:#ffe27a}.tlp button span{font-size:13px;font-weight:900;padding:5px 12px;border-radius:12px;background:#fff;color:#1a1a2e}
+.tlp button i{position:absolute;top:6px;right:6px;font-style:normal;font-size:10.5px;font-weight:900;padding:2px 6px;border-radius:8px;background:#ffd54a;color:#2a1500}
+.tlx{padding:12px;border-radius:18px;background:rgba(0,0,0,.3);margin-bottom:10px}
+.tlx .rw{display:flex;align-items:center;gap:8px;margin-top:8px}
+.tlx .rw button.st{width:44px;min-height:44px;border-radius:14px;font-size:22px;font-weight:900;background:rgba(255,255,255,.12);color:#fff}
+.tlx .rw b{flex:1;text-align:center;font-size:20px;font-weight:900}
+.tlx .go{width:100%;min-height:44px;margin-top:8px;border-radius:16px;font-weight:900;font-size:15px;background:linear-gradient(180deg,#ffe27a,#f5ad12);color:#2a1500}
+.tlx .go.alt{background:rgba(255,255,255,.14);color:#fff}
+.tlx .go:disabled{opacity:.45}
+.tln{font-size:11.5px;color:#ffe9b0;line-height:1.5;margin:4px 2px 0}
+button.tlo{width:100%;min-height:40px;border-radius:20px;font-weight:900;font-size:14.5px;background:rgba(255,213,74,.15)!important;border:1.5px solid #ffd54a;color:#ffe27a!important;box-shadow:none!important}
+button.tlb{background:linear-gradient(180deg,#fff1a8,#ffcf3a)!important;color:#2a1500!important}`;document.head.appendChild(st);
+let nx=15;
+window.tlDraw=function(){const el=$("tlCard");if(!el||!ME)return;const t=ME.tilla||0,r=R();
+ el.innerHTML=`<div class="tlc"><h3>🟡 Tilla</h3><div class="bl">Sizda: ${fmt(t)} tilla</div>
+ <div class="tlp">${[["t15",15,75,""],["t50",50,240,"+4%"],["t100",100,450,"+11%"],["t250",250,1000,"+25%"]].map(p=>`<button data-star="${p[0]}">${p[3]?`<i>${p[3]}</i>`:""}<b>${p[1]}</b>tilla<span>⭐ ${p[2]}</span></button>`).join("")}</div>
+ <div class="tlx"><b>🔄 Tanga ⇄ Tilla</b><div class="tln">1 tilla = ${fmt(r)} tanga</div>
+  <div class="rw"><button class="st" data-tn="-5">−</button><b>${nx} tilla</b><button class="st" data-tn="5">+</button></div>
+  <button class="go" data-tx="buy" ${ME.bal<nx*r?"disabled":""}>${fmt(nx*r)} tanga → ${nx} tilla</button>
+  <button class="go alt" data-tx="sell" ${t<nx?"disabled":""}>${nx} tilla → ${fmt(nx*r)} tanga</button></div>
+ <div class="tln">Tilla bilan: 🔨 auksionda haqiqiy Telegram sovg'alari, 👑 VIP va dizaynlar, 🏦 bank va bizneslarda tanga yetmasa — tilla to'ldiradi.<br>Tilladan olingan tanga reytingga qo'shilmaydi.<br>⚠️ Tanga va tilla pulga almashtirilmaydi, kartaga chiqarilmaydi.</div></div>`};
+document.getElementById("v-shop").addEventListener("click",async e=>{
+ const n=e.target.closest("[data-tn]");if(n){nx=Math.max(1,Math.min(10000,(nx===1&&+n.dataset.tn>0?0:nx)+Number(n.dataset.tn)));if(nx<1)nx=1;tlDraw();return}
+ const x=e.target.closest("[data-tx]"),it=e.target.closest("[data-tli]");if(!x&&!it)return;const b=x||it;b.disabled=true;
+ try{await flush()}catch(q){}let r;try{r=x?await api("tilla_x",{dir:x.dataset.tx,n:nx}):await api("tilla_item",{item:it.dataset.tli})}catch(q){r={msg:"📶 Internet sekin"}}
+ if(r.me)setMe(r.me);if(r.msg)msg(r.msg);try{haptic()}catch(q){}shopDraw();try{gdraw()}catch(q){}});
+// 🔨 Auksion
+let AUC=null,aucT=null;
+const left=ms=>{if(ms<=0)return"tugadi";const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5),m=Math.floor(ms%36e5/6e4),s=Math.floor(ms%6e4/1e3);return(d?d+" kun ":"")+String(h).padStart(2,"0")+":"+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0")};
+function lotHtml(l,done){const tops=l.top.length?`<ol>${l.top.map(t=>`<li class="${t.me?"me":""}">${esc(t.name)} — ${t.amount} 🟡</li>`).join("")}</ol>`:`<div class="sub" style="margin:8px 0">Hali hech kim tikmadi — birinchi bo'ling!</div>`;
+ const my=l.mine?`<div class="my">${done?(l.mine.win?"🏆 Siz yutdingiz!":"↩️ Tillangiz qaytarildi"):`Sizning tikishingiz: ${l.mine.amount} 🟡 · ${l.mine.rank}-o'rin ${l.mine.rank<=l.winners?"✅":"— g'oliblardan tashqarida"}`}</div>`:"";
+ return `<div class="lot${done?" done":""}"><div class="hd"><span class="em">${esc(l.emoji)}</span><div><h4>${esc(l.title)}</h4><div class="sub">🎁 Haqiqiy Telegram sovg'asi · ${l.winners} g'olib · ${l.bidders} ishtirokchi</div></div></div>
+ ${done?"":`<div class="tm">⏰ <span data-end="${l.ends}">${left(l.ends-Date.now())}</span></div>`}
+ ${tops}${my}${done?"":`<div class="bid"><input type="number" inputmode="numeric" min="${l.need}" value="${Math.max(l.need,(l.mine?l.mine.amount+1:0))}" data-in="${l.id}"><button data-bid="${l.id}">Tikish 🟡</button></div><div class="sub" style="margin-top:6px">G'oliblar qatoriga kirish: kamida ${l.need} tilla</div>`}</div>`}
+function aucDraw(){if(!AUC)return;$("aucTl").textContent=fmt((ME&&ME.tilla)||0);
+ $("aucList").innerHTML=(AUC.open.length?AUC.open.map(l=>lotHtml(l,false)).join(""):'<p class="lbinfo">Hozircha ochiq auksion yo\'q. Tez orada yangi sovg\'alar qo\'yiladi 🎁</p>')+(AUC.past.length?'<h4 style="margin:18px 2px 10px">📜 Tugagan auksionlar</h4>'+AUC.past.map(l=>lotHtml(l,true)).join(""):"")}
+async function aucLoad(){let r;try{await flush()}catch(e){}try{r=await api("auc_list")}catch(e){r={msg:"📶 Internet sekin"}}if(r.me)setMe(r.me);if(r.open){AUC=r;aucDraw()}if(r.msg)msg(r.msg)}
+window.openAuc=function(){$("aucV").hidden=false;$("aucV").scrollTop=0;aucLoad();clearInterval(aucT);aucT=setInterval(()=>{if($("aucV").hidden){clearInterval(aucT);return}let end=false;document.querySelectorAll("#aucList [data-end]").forEach(x=>{const ms=Number(x.dataset.end)-Date.now();x.textContent=left(ms);if(ms<=0)end=true});if(end){clearInterval(aucT);setTimeout(aucLoad,3000)}},1000)};
+$("aucX").onclick=()=>{$("aucV").hidden=true;clearInterval(aucT)};
+$("aucGet").onclick=()=>{$("aucV").hidden=true;clearInterval(aucT);show("shop");setTimeout(()=>{try{$("tlCard").scrollIntoView({behavior:"smooth"})}catch(e){}},80)};
+$("aucList").addEventListener("click",async e=>{const b=e.target.closest("[data-bid]");if(!b)return;const id=b.dataset.bid,inp=document.querySelector(`[data-in="${id}"]`),amount=Math.floor(Number(inp&&inp.value)||0);
+ if(!(amount>0)){msg("Miqdorni yozing");return}b.disabled=true;let r;try{r=await api("auc_bid",{id,amount})}catch(x){r={msg:"📶 Internet sekin"}}b.disabled=false;
+ if(r.me)setMe(r.me);if(r.msg)msg(r.msg);try{haptic()}catch(x){}if(r.lot)aucLoad()});
+})();
+
 // ---- 💼 Biznes o'yinlari: Osh markazi, Oltin koni, Bozor, Taksi parki ----
 (function(){
 let TY=null,TG_="",tyAt=0;
@@ -963,14 +1046,14 @@ function draw(){if(!TY)return;$("tyT").textContent=TY.ic+" "+TY.n;$("tyTtl").tex
  TY.st.forEach((s,i)=>{const d=document.createElement("div");d.className="desk"+(s.lv?"":" off");d.style.left=(4+i*16)+"%";d.innerHTML=`<span class="tl">${TY.w}</span><span class="cn">${s.ic}</span>`;hall.appendChild(d)});
  $("tyTh").textContent="📋 Topshiriqlar ("+TY.done+" / "+TY.total+")";
  $("tyTasks").innerHTML=TY.tasks.length?TY.tasks.map(t=>`<div class="tk"><div class="tx">${esc(t.t)} · <em>+${fmt(t.r)}</em><div class="pb"><i style="width:${Math.round(t.p*100)}%"></i></div></div>${t.ok?`<button data-tt="${t.id}">Olish</button>`:""}</div>`).join(""):'<p class="lbinfo">Barcha topshiriqlar bajarildi 🏆</p>';
- let prev=true;$("tySt").innerHTML=TY.st.map(s=>{const lock=!s.lv&&!prev;prev=s.lv>0;const can=ME&&localBal()>=s.cost&&!s.max&&!lock;
+ let prev=true;$("tySt").innerHTML=TY.st.map(s=>{const lock=!s.lv&&!prev;prev=s.lv>0;const can=ME&&localBal()+tlCoins()>=s.cost&&!s.max&&!lock;
   return `<div class="row glass ${lock?"lk":""}"><span class="ic">${lock?"🔒":s.ic}</span><div class="nm"><b>${esc(s.n)}</b><small>${s.lv?s.lv+"-daraja · soatiga <i>+"+fmt(s.inc)+"</i>":lock?"Avval oldingi bo'limni oching":"Yopiq · ochsa soatiga <i>+"+fmt(s.next)+"</i>"}</small></div>${s.max?"<small>MAX</small>":`<button class="${s.lv?"":"op"}" data-tu="${s.id}" data-c="${lock?1e18:s.cost}" ${can?"":"disabled"}>${s.lv?"⬆ ":"Ochish "}${short(s.cost)}</button>`}</div>`}).join("");
  tick()}
 function tick(){if(!TY)return;const v=tyV();$("tyAmt").textContent=fmt(Math.floor(v))+" / "+fmt(TY.cap);$("tyBar").style.width=(TY.cap?v/TY.cap*100:0)+"%";
  $("tyInfo").textContent=TY.inc?"Soatiga +"+fmt(TY.inc)+" · kassa 3 soatda to'ladi"+(v>=TY.cap?" — TO'LDI, yig'ing!":""):"Birinchi bo'limni oching va daromad boshlansin 👇";$("tyCollect").disabled=v<1;
- const bal=localBal();document.querySelectorAll("#tySt [data-tu]").forEach(x=>x.disabled=bal<Number(x.dataset.c))}
+ const bal=localBal();document.querySelectorAll("#tySt [data-tu]").forEach(x=>{const c=Number(x.dataset.c);x.disabled=bal+tlCoins()<c;x.classList.toggle("tlb",bal<c&&bal+tlCoins()>=c)})}
 $("tyCollect").onclick=()=>tyApi("ty_collect");
-$("tyOv").addEventListener("click",e=>{const u=e.target.closest("[data-tu]"),t=e.target.closest("[data-tt]");if(u)tyApi("ty_up",{id:u.dataset.tu});if(t)tyApi("ty_task",{id:t.dataset.tt})});
+$("tyOv").addEventListener("click",e=>{const u=e.target.closest("[data-tu]"),t=e.target.closest("[data-tt]");if(u)tyApi("ty_up",{id:u.dataset.tu,tilla:1});if(t)tyApi("ty_task",{id:t.dataset.tt})});
 $("tyX").onclick=()=>{$("tyOv").hidden=true};
 window.openTy=function(g){TG_=g;TY=null;$("tyOv").hidden=false;$("tyOv").scrollTop=0;$("tySt").innerHTML='<p class="lbinfo">Yuklanmoqda…</p>';tyApi("ty")};
 setInterval(()=>{if(TY&&!$("tyOv").hidden)tick()},1000);
@@ -1136,7 +1219,7 @@ $("uHome").onclick=()=>{$("uchV").hidden=true;show("games")};
 // ---- 🎮 O'yinlar bo'limi ----
 $("tyGrid").addEventListener("click",e=>{const b=e.target.closest("[data-ty]");if(b){try{haptic()}catch(x){}openTy(b.dataset.ty)}});
 $("gmGrid").addEventListener("click",e=>{const b=e.target.closest("[data-gm]");if(!b)return;const g=b.dataset.gm;try{haptic()}catch(x){}
- if(g==="duel")window.openDuelV&&openDuelV();else if(g==="arena")window.openArenaV&&openArenaV();else if(g==="bash")window.openBashV&&openBashV();else if(g==="lazer")location.href="/lazer.html";else if(g==="uch")openUch();else openMg(g)});
+ if(g==="duel")window.openDuelV&&openDuelV();else if(g==="arena")window.openArenaV&&openArenaV();else if(g==="bash")window.openBashV&&openBashV();else if(g==="lazer")location.href="/lazer.html";else if(g==="uch")openUch();else if(g==="auc")window.openAuc&&openAuc();else openMg(g)});
 
 // ---- 🪙 Do'kon: tanga dizaynlari ----
 const SKINS=[
@@ -1161,9 +1244,10 @@ function skinApply(id){const k=SKB[id]||SKINS[0];const st=(g,c)=>{const e=docume
 function skinPrev(k){return `<svg viewBox="0 0 200 200"><defs><linearGradient id="pe_${k.id}" x1="0" y1="0" x2="1" y2="1">${k.e.map((c,i)=>`<stop offset="${[0,.5,1][i]}" stop-color="${c}"/>`).join("")}</linearGradient><radialGradient id="pf_${k.id}" cx=".38" cy=".32" r=".75">${k.f.map((c,i)=>`<stop offset="${[0,.45,1][i]}" stop-color="${c}"/>`).join("")}</radialGradient></defs><circle cx="100" cy="104" r="92" fill="rgba(0,0,0,.35)"/><circle cx="100" cy="98" r="92" fill="url(#pe_${k.id})"/><circle cx="100" cy="98" r="78" fill="url(#pf_${k.id})"/><circle cx="100" cy="98" r="69" fill="none" stroke="${k.d}" stroke-width="${k.d2?4:2}" stroke-dasharray="${k.d2?"9 5":"4 7"}" stroke-opacity="${k.d2?1:.6}"/>${k.d2?`<circle cx="100" cy="98" r="69" fill="none" stroke="${k.d2}" stroke-width="4" stroke-dasharray="5 9" stroke-dashoffset="7"/>`:""}<text x="100" y="122" text-anchor="middle" font-size="70" font-weight="900" fill="#fff" opacity=".9">X</text></svg>`}
 const COINI='<svg class="mc" viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" fill="#f3b733"/><circle cx="100" cy="100" r="76" fill="#2f6fe0"/><text x="100" y="128" text-anchor="middle" font-size="84" font-weight="900" fill="#fff">X</text></svg>';
 window.shopDraw=function(){if(!ME)return;const own=ME.skins||["klassik"],cur=ME.skin||"klassik",vipOn=(ME.vip||0)>Date.now();
- $("vipCard").innerHTML=`<div class="vipc"><h3>👑 VIP</h3><ul><li>Reytingda ismingiz yonida 👑 toj va oltin rang</li><li>Eksklyuziv «Qirollik» tanga dizayni</li><li>Hamma sizni ajratib turadi 😎</li></ul>${vipOn?`<div class="on">✅ VIP faol · ${Math.ceil((ME.vip-Date.now())/864e5)} kun qoldi</div><button data-star="vip" style="margin-top:8px">⭐ 100 — yana 30 kun</button>`:`<button data-star="vip">⭐ 100 — 30 kunga olish</button>`}</div>`;
+ $("vipCard").innerHTML=`<div class="vipc"><h3>👑 VIP</h3><ul><li>Reytingda ismingiz yonida 👑 toj va oltin rang</li><li>Eksklyuziv «Qirollik» tanga dizayni</li><li>Hamma sizni ajratib turadi 😎</li></ul>${vipOn?`<div class="on">✅ VIP faol · ${Math.ceil((ME.vip-Date.now())/864e5)} kun qoldi</div><button data-star="vip" style="margin-top:8px">⭐ 100 — yana 30 kun</button>`:`<button data-star="vip">⭐ 100 — 30 kunga olish</button>`}<button data-tli="vip" class="tlo" style="margin-top:8px">🟡 20 tilla bilan</button></div>`;
+ tlDraw();
  $("skGrid").innerHTML=SKINS.map(k=>{const o=own.includes(k.id),on=cur===k.id;const pic=k.p!=null&&!k.star&&!k.vip?`<img src="skins/${k.id}.jpg" alt="${k.n}" loading="lazy">`:skinPrev(k);
-  const btn=on?`<button class="on" disabled style="opacity:1">✅ Tanlangan</button>`:o?`<button class="own" data-sks="${k.id}">Tanlash</button>`:k.vip?`<button class="stb" data-star="vip">👑 VIP bilan</button>`:k.star?`<button class="stb" data-star="${k.id}">⭐ ${k.star}</button>`:`<button data-skb="${k.id}" ${ME.bal<k.p?"disabled":""}>${fmt(k.p)} ${COINI}</button>`;
+  const btn=on?`<button class="on" disabled style="opacity:1">✅ Tanlangan</button>`:o?`<button class="own" data-sks="${k.id}">Tanlash</button>`:k.vip?`<button class="stb" data-star="vip">👑 VIP bilan</button>`:k.star?`<button class="stb" data-star="${k.id}">⭐ ${k.star}</button><button class="tlo" data-tli="${k.id}" style="margin-top:6px">🟡 ${Math.round(k.star/5)} tilla</button>`:`<button data-skb="${k.id}" ${ME.bal<k.p?"disabled":""}>${fmt(k.p)} ${COINI}</button>`;
   return `<div class="skc${on?" sel":""}"${k.star||k.vip?` style="border-color:#ffd54a;box-shadow:0 0 18px ${k.g}66"`:""}>${pic}<b>${k.n}</b><small>${k.t}</small>${btn}</div>`}).join("")};
 document.getElementById("v-shop").addEventListener("click",async e=>{const b=e.target.closest("[data-star]");if(!b)return;b.disabled=true;
  let r;try{r=await api("star_inv",{item:b.dataset.star})}catch(x){r={msg:"📶 Internet sekin"}}b.disabled=false;if(r.msg)msg(r.msg);if(!r.link)return;

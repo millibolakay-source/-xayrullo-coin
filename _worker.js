@@ -168,6 +168,7 @@ async function ensureSchema(db) {
     ["skins", "TEXT NOT NULL DEFAULT ''"], // sotib olingan tanga dizaynlari
     ["skin", "TEXT NOT NULL DEFAULT ''"], // tanlangan dizayn
     ["vip", "INTEGER NOT NULL DEFAULT 0"], // VIP tugash vaqti (ms)
+    ["tilla", "INTEGER NOT NULL DEFAULT 0"], // 🟡 Tilla (premium valyuta, pulga almashtirilmaydi)
   ].filter(([n]) => !cols.has(n));
   for (const [n, def] of add) {
     try { await db.prepare(`ALTER TABLE users ADD COLUMN ${n} ${def}`).run(); } catch { /* allaqachon bor */ }
@@ -277,7 +278,33 @@ const STAR_ITEMS = {
   neon: { stars: 50, title: "💜 Neon tanga", desc: "Eksklyuziv «Neon» tanga dizayni — abadiy sizniki.", skin: "neon" },
   ajdar: { stars: 75, title: "🐉 Oltin ajdar tanga", desc: "Eksklyuziv «Oltin ajdar» tanga dizayni — abadiy sizniki.", skin: "ajdar" },
   brilliant: { stars: 150, title: "💠 Brilliant tanga", desc: "Eng noyob «Brilliant» tanga dizayni — abadiy sizniki.", skin: "brilliant" },
+  t15: { stars: 75, tilla: 15, title: "🟡 15 tilla", desc: "15 tilla — auksion, do'kon va bank uchun. Tilla pulga almashtirilmaydi va kartaga chiqarilmaydi." },
+  t50: { stars: 240, tilla: 50, title: "🟡 50 tilla", desc: "50 tilla — auksion, do'kon va bank uchun. Tilla pulga almashtirilmaydi va kartaga chiqarilmaydi." },
+  t100: { stars: 450, tilla: 100, title: "🟡 100 tilla", desc: "100 tilla — auksion, do'kon va bank uchun. Tilla pulga almashtirilmaydi va kartaga chiqarilmaydi." },
+  t250: { stars: 1000, tilla: 250, title: "🟡 250 tilla", desc: "250 tilla — auksion, do'kon va bank uchun. Tilla pulga almashtirilmaydi va kartaga chiqarilmaydi." },
 };
+// 🟡 Tilla: 1 tilla = 10 000 000 tanga (150 mln tanga = 15 tilla). Tilla→tanga reytingni oshirmaydi.
+const TILLA_RATE = 10000000;
+const tillaPrice = (it) => Math.round(it.stars / 5); // VIP 20, Neon 10, Ajdar 15, Brilliant 30
+async function grantStarItem(db, uid, key) {
+  const it = STAR_ITEMS[key];
+  if (it.tilla) return db.prepare(`UPDATE users SET tilla = COALESCE(tilla, 0) + ? WHERE id=?`).bind(it.tilla, uid).run();
+  if (key === "vip") return db.prepare(`UPDATE users SET vip = MAX(COALESCE(vip, 0), ?) + ?, skin = 'qirollik' WHERE id=?`).bind(Date.now(), 30 * 86400e3, uid).run();
+  const u0 = await db.prepare(`SELECT skins FROM users WHERE id=?`).bind(uid).first();
+  const list = String(u0?.skins || "").split(",").filter(Boolean);
+  if (!list.includes(it.skin)) list.push(it.skin);
+  return db.prepare(`UPDATE users SET skins=?, skin=? WHERE id=?`).bind(list.join(","), it.skin, uid).run();
+}
+// Bank/biznesda tanga yetmasa, yetishmaganini tilladan almashtirib to'ldirish
+async function tillaCover(db, u, cost) {
+  if (u.bal >= cost) return true;
+  const need = Math.ceil((cost - u.bal) / TILLA_RATE);
+  if ((u.tilla || 0) < need) return false;
+  const r = await db.prepare(`UPDATE users SET tilla = tilla - ? WHERE id=? AND tilla >= ?`).bind(need, u.id, need).run();
+  if (!r.meta?.changes) return false;
+  u.tilla -= need; u.bal += need * TILLA_RATE; u.spent = (u.spent ?? calcSpent(u)) - need * TILLA_RATE;
+  return true;
+}
 function publicState(u) {
   return {
     id: u.id, name: u.name, bal: u.bal, tap_lv: u.tap_lv, en_lv: u.en_lv,
@@ -286,7 +313,7 @@ function publicState(u) {
     tiers: REF_TIERS.map((t) => ({ g: t.g, p: t.p, got: !!u[t.k] })), sub: !!u.sub, channel_bonus: CHANNEL_BONUS,
     tap_cost: tapCost(u.tap_lv), en_cost: enCost(u.en_lv),
     pph: u.pph || 0, spent: u.spent ?? calcSpent(u), cards: cardsState(u), daily: dailyState(u), combo: comboState(u),
-    skins: ownSkins(u), skin: (u.skin === "qirollik" && !isVip(u)) ? "klassik" : u.skin || "klassik", vip: u.vip || 0,
+    skins: ownSkins(u), skin: (u.skin === "qirollik" && !isVip(u)) ? "klassik" : u.skin || "klassik", vip: u.vip || 0, tilla: u.tilla || 0, tilla_rate: TILLA_RATE,
     server_time: Date.now(),
   };
 }
@@ -478,6 +505,29 @@ async function onRequest({ request, env, params }) {
     if (!r?.ok) return json({ msg: "To'lovni ochib bo'lmadi, keyinroq urinib ko'ring" });
     return json({ link: r.result });
   }
+  if (path === "tilla_x" || path === "tilla_item") {
+    const fresh = async () => { const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return publicState(f); };
+    if (path === "tilla_item") {
+      const it = STAR_ITEMS[body.item];
+      if (!it || it.tilla) return json({ msg: "Topilmadi" });
+      if (it.skin && ownSkins(u).includes(it.skin)) return json({ msg: "Bu dizayn allaqachon sizda ✅" });
+      const c = tillaPrice(it);
+      const r = await db.prepare(`UPDATE users SET tilla = tilla - ? WHERE id=? AND tilla >= ?`).bind(c, u.id, c).run();
+      if (!r.meta?.changes) return json({ msg: "Tilla yetmaydi 🙂" });
+      await grantStarItem(db, u.id, body.item);
+      return json({ me: await fresh(), msg: `🎉 ${it.title} sizniki!` });
+    }
+    await save(db, u); // bosilgan tangalar saqlansin
+    const n = Math.floor(Number(body.n) || 0);
+    if (!(n >= 1 && n <= 100000)) return json({ msg: "Miqdorni tanlang" });
+    const coins = n * TILLA_RATE;
+    if (body.dir === "sell") { // tilla → tanga (reytingga qo'shilmaydi)
+      const r = await db.prepare(`UPDATE users SET tilla = tilla - ?, bal = bal + ?, spent = COALESCE(spent, 0) - ? WHERE id=? AND tilla >= ?`).bind(n, coins, coins, u.id, n).run();
+      return json({ me: await fresh(), msg: r.meta?.changes ? `✅ ${n} tilla → ${coins.toLocaleString("ru-RU")} tanga` : "Tilla yetmaydi 🙂" });
+    }
+    const r = await db.prepare(`UPDATE users SET bal = bal - ?, spent = COALESCE(spent, 0) + ?, tilla = COALESCE(tilla, 0) + ? WHERE id=? AND bal >= ?`).bind(coins, coins, n, u.id, coins).run();
+    return json({ me: await fresh(), msg: r.meta?.changes ? `🟡 +${n} tilla! (${coins.toLocaleString("ru-RU")} tanga almashtirildi)` : `Tanga yetmaydi — ${n} tilla uchun ${coins.toLocaleString("ru-RU")} tanga kerak` });
+  }
   if (path === "skin_buy" || path === "skin_set") {
     const sk = SKINS.find((x) => x[0] === body.id);
     const fresh = async () => { const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return publicState(f); };
@@ -508,6 +558,31 @@ async function onRequest({ request, env, params }) {
     if (path === "set_reg") { const i = rows.findIndex((x) => x.r === Number(body.r)); if (i < 0) rows.push({ r: Number(body.r), n: 1, s: u.bal + (u.spent || 0) }); }
     const list = UZ.map((x, i) => { const f = rows.find((y) => y.r === i) || { n: 0, s: 0 }; return { r: i, name: x[0], n: f.n, s: f.s }; }).sort((a, b) => b.s - a.s);
     return json({ list, mine: mine ?? null, regions: UZ.map((x) => x[0]), msg: path === "set_reg" ? "✅ Viloyatingiz saqlandi" : undefined });
+  }
+  if (path.startsWith("auc_")) {
+    await aucTables(db);
+    const origin = new URL(request.url).origin;
+    await aucFinish(env, origin).catch(() => {});
+    const fresh = async () => { const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return publicState(f); };
+    if (path === "auc_list") {
+      const open = (await db.prepare(`SELECT * FROM lots WHERE status='open' ORDER BY ends`).all()).results || [];
+      const past = (await db.prepare(`SELECT * FROM lots WHERE status='done' ORDER BY ends DESC LIMIT 6`).all()).results || [];
+      return json({ me: await fresh(), open: await Promise.all(open.map((l) => aucView(db, l, u.id))), past: await Promise.all(past.map((l) => aucView(db, l, u.id))) });
+    }
+    if (path === "auc_bid") {
+      const l = await db.prepare(`SELECT * FROM lots WHERE id=?`).bind(Number(body.id) || 0).first();
+      const amount = Math.floor(Number(body.amount) || 0);
+      if (!l || l.status !== "open" || now >= l.ends) return json({ msg: "Bu auksion tugagan" });
+      if (amount < l.minbid) return json({ msg: `Kamida ${l.minbid} tilla tiking` });
+      const prev = (await db.prepare(`SELECT amount FROM bids WHERE lot=? AND user=?`).bind(l.id, u.id).first())?.amount || 0;
+      if (amount <= prev) return json({ msg: `Yangi tikish avvalgisidan (${prev} tilla) ko'p bo'lsin` });
+      const diff = amount - prev;
+      const r = await db.prepare(`UPDATE users SET tilla = tilla - ? WHERE id=? AND tilla >= ?`).bind(diff, u.id, diff).run();
+      if (!r.meta?.changes) return json({ msg: "Tilla yetmaydi 🙂 Do'kondan oling yoki tangani almashtiring" });
+      await db.prepare(`INSERT INTO bids (lot, user, amount, t) VALUES (?,?,?,?) ON CONFLICT(lot, user) DO UPDATE SET amount=excluded.amount, t=excluded.t`).bind(l.id, u.id, amount, now).run();
+      return json({ me: await fresh(), lot: await aucView(db, l, u.id), msg: "✅ Tikishingiz qabul qilindi!" });
+    }
+    return json({ msg: "?" });
   }
   if (path.startsWith("bash_")) {
     await bashTables(db);
@@ -690,7 +765,7 @@ async function onRequest({ request, env, params }) {
       if (!st) msg = "Bunday bo'lim yo'q";
       else if (lv === 0 && idx > 0 && !(b.lv[cfg.st[idx - 1].id] > 0)) msg = `Avval ${cfg.st[idx - 1].n}ni oching`;
       else if (lv >= BANK_MAX_LV) msg = "Eng yuqori daraja ✅";
-      else if (u.bal < cost) msg = "Tanga yetmaydi 🙂";
+      else if (u.bal < cost && !(body.tilla && await tillaCover(db, u, cost))) msg = "Tanga yetmaydi 🙂";
       else { u.bal -= cost; u.spent = (u.spent ?? calcSpent(u)) + cost; b.lv[st.id] = lv + 1; changed = true; msg = lv === 0 ? `${st.ic} ${st.n} ochildi!` : `${st.n}: ${lv + 1}-daraja`; }
     } else if (path === "ty_collect") {
       const got = Math.floor(b.v);
@@ -720,7 +795,7 @@ async function onRequest({ request, env, params }) {
       if (!st) msg = "Bunday bo'lim yo'q";
       else if (lv === 0 && idx > 0 && !(b.lv[BANK_ST[idx - 1].id] > 0)) msg = `Avval ${BANK_ST[idx - 1].n} bo'limini oching`;
       else if (lv >= BANK_MAX_LV) msg = "Eng yuqori daraja ✅";
-      else if (u.bal < cost) msg = "Tanga yetmaydi 🙂";
+      else if (u.bal < cost && !(body.tilla && await tillaCover(db, u, cost))) msg = "Tanga yetmaydi 🙂";
       else { u.bal -= cost; u.spent = (u.spent ?? calcSpent(u)) + cost; b.lv[st.id] = lv + 1; msg = lv === 0 ? `${st.ic} ${st.n} ochildi!` : `${st.n}: ${lv + 1}-daraja`; }
     } else if (path === "bank_collect") {
       const got = Math.floor(b.v);
@@ -955,6 +1030,47 @@ async function duelNotify(env, origin, d, db) {
   const kb = { inline_keyboard: [[{ text: "⚔️ Yangi duel", web_app: { url: origin + "/?duel=new" } }]] };
   await tg(env, "sendMessage", { chat_id: d.a, parse_mode: "HTML", text: res(d.a, B, d.a_score, d.b_score), reply_markup: kb });
   await tg(env, "sendMessage", { chat_id: d.b, parse_mode: "HTML", text: res(d.b, A, d.b_score, d.a_score), reply_markup: kb });
+}
+
+// ---- 🔨 Auksion: tilla tikib haqiqiy Telegram sovg'asi yutish. Yutqazganga tilla to'liq qaytadi ----
+let aucReady = false;
+async function aucTables(db) {
+  if (aucReady) return;
+  await db.prepare(`CREATE TABLE IF NOT EXISTS lots (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, emoji TEXT, gift TEXT, winners INTEGER, minbid INTEGER, ends INTEGER, status TEXT, created INTEGER)`).run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS bids (lot INTEGER, user INTEGER, amount INTEGER, t INTEGER, win INTEGER, PRIMARY KEY (lot, user))`).run();
+  aucReady = true;
+}
+async function aucView(db, l, me) {
+  const top = (await db.prepare(`SELECT b.user, b.amount, u.name FROM bids b LEFT JOIN users u ON u.id=b.user WHERE b.lot=? ORDER BY b.amount DESC, b.t ASC LIMIT ?`).bind(l.id, Math.max(l.winners, 10)).all()).results || [];
+  const cnt = (await db.prepare(`SELECT COUNT(*) AS n FROM bids WHERE lot=?`).bind(l.id).first())?.n || 0;
+  const mine = me ? await db.prepare(`SELECT amount, win FROM bids WHERE lot=? AND user=?`).bind(l.id, me).first() : null;
+  let rank = null;
+  if (mine) rank = ((await db.prepare(`SELECT COUNT(*) AS n FROM bids WHERE lot=? AND (amount > ? OR (amount = ? AND t < (SELECT t FROM bids WHERE lot=? AND user=?)))`).bind(l.id, mine.amount, mine.amount, l.id, me).first())?.n || 0) + 1;
+  const full = top.length >= l.winners;
+  const need = full ? top[l.winners - 1].amount + 1 : l.minbid; // g'oliblar qatoriga kirish uchun kerakli minimal tikish
+  return { id: l.id, title: l.title, emoji: l.emoji, winners: l.winners, minbid: l.minbid, ends: l.ends, status: l.status, bidders: cnt, need,
+    top: top.slice(0, l.winners).map((x) => ({ name: x.name || "—", amount: x.amount, me: x.user === me })), mine: mine ? { amount: mine.amount, rank, win: mine.win } : null };
+}
+async function aucFinish(env, origin) {
+  const db = env.DB, now = Date.now();
+  const due = (await db.prepare(`SELECT * FROM lots WHERE status='open' AND ends <= ? LIMIT 3`).bind(now).all()).results || [];
+  for (const l of due) {
+    const r = await db.prepare(`UPDATE lots SET status='done' WHERE id=? AND status='open'`).bind(l.id).run();
+    if (!r.meta?.changes) continue;
+    await db.prepare(`UPDATE bids SET win=1 WHERE lot=? AND user IN (SELECT user FROM bids WHERE lot=? ORDER BY amount DESC, t ASC LIMIT ?)`).bind(l.id, l.id, l.winners).run();
+    // Yutqazganlarga tanga to'liq qaytadi
+    await db.prepare(`UPDATE users SET tilla = tilla + (SELECT amount FROM bids WHERE lot=? AND user=users.id) WHERE id IN (SELECT user FROM bids WHERE lot=? AND win IS NULL)`).bind(l.id, l.id).run();
+    const ws = (await db.prepare(`SELECT b.user, b.amount, u.name, u.username FROM bids b LEFT JOIN users u ON u.id=b.user WHERE b.lot=? AND b.win=1 ORDER BY b.amount DESC`).bind(l.id).all()).results || [];
+    const sent = [];
+    for (const w of ws) {
+      let ok = false;
+      if (l.gift) { const g = await tg(env, "sendGift", { user_id: w.user, gift_id: l.gift, text: `🔨 Xayrullo Coin auksioni g'olibi! ${l.title}` }); ok = !!g?.ok; }
+      sent.push(ok);
+      try { await tg(env, "sendMessage", { chat_id: w.user, parse_mode: "HTML", text: `🎉 <b>Tabriklaymiz!</b> Siz auksionda <b>${escHtml(l.emoji + " " + l.title)}</b> yutdingiz! 🏆\n\n` + (ok ? "🎁 Sovg'a sizga yuborildi — chatni tekshiring." : "🎁 Sovg'a tez orada sizga yuboriladi."), reply_markup: { inline_keyboard: [[{ text: "🎮 O'yinni ochish", web_app: { url: origin } }]] } }); } catch {}
+    }
+    const admin = await getAdmin(env);
+    if (admin) await tg(env, "sendMessage", { chat_id: admin, parse_mode: "HTML", text: `🔨 <b>Auksion #${l.id} tugadi:</b> ${escHtml(l.emoji + " " + l.title)}\n\n` + (ws.length ? ws.map((w, i) => `${i + 1}. <a href="tg://user?id=${w.user}">${escHtml(w.name || "—")}</a>${w.username ? " @" + escHtml(w.username) : ""} — ${w.amount} 🟡 ${l.gift ? (sent[i] ? "✅ yuborildi" : "❌ yuborilmadi (bot hisobida Stars yetmagan bo'lishi mumkin)") : "— qo'lda yuboring"}`).join("\n") : "Hech kim tikmadi.") });
+  }
 }
 
 // ---- 🌤 Ob-havo va 💵 Valyuta kursi (bepul ochiq manbalar: open-meteo.com, cbu.uz) ----
@@ -1784,14 +1900,8 @@ async function onTelegram(request, env, origin) {
     if (it && env.DB) {
       const dup = await env.DB.prepare(`INSERT OR IGNORE INTO kv (k, v) VALUES (?, ?)`).bind("pay_" + sp.telegram_payment_charge_id, JSON.stringify({ uid, item: m[1], stars: sp.total_amount, t: Date.now() })).run();
       if (dup.meta?.changes) {
-        if (m[1] === "vip") await env.DB.prepare(`UPDATE users SET vip = MAX(COALESCE(vip, 0), ?) + ?, skin = 'qirollik' WHERE id=?`).bind(Date.now(), 30 * 86400e3, uid).run();
-        else {
-          const u0 = await env.DB.prepare(`SELECT skins FROM users WHERE id=?`).bind(uid).first();
-          const list = String(u0?.skins || "").split(",").filter(Boolean);
-          if (!list.includes(it.skin)) list.push(it.skin);
-          await env.DB.prepare(`UPDATE users SET skins=?, skin=? WHERE id=?`).bind(list.join(","), it.skin, uid).run();
-        }
-        await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `✅ <b>Rahmat!</b> ${it.title} faollashdi 🎉\n\nO'yinni ochib ko'ring!`, reply_markup: { inline_keyboard: [[{ text: "🎮 O'yinni ochish", web_app: { url: origin } }]] } });
+        await grantStarItem(env.DB, uid, m[1]);
+        await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `✅ <b>Rahmat!</b> ${it.title} ${it.tilla ? "hisobingizga tushdi" : "faollashdi"} 🎉\n\nO'yinni ochib ko'ring!`, reply_markup: { inline_keyboard: [[{ text: "🎮 O'yinni ochish", web_app: { url: origin } }]] } });
         const admin = await getAdmin(env);
         if (admin) await tg(env, "sendMessage", { chat_id: admin, text: `⭐ Yangi xarid: ${it.title} — ${sp.total_amount} ⭐\n👤 ${msg.from?.first_name || ""} (id:${uid})` });
       }
@@ -1838,6 +1948,40 @@ async function onTelegram(request, env, origin) {
     const r = await tg(env, "copyMessage", { chat_id: o.user, from_chat_id: chat, message_id: msg.message_id });
     if (r?.ok) await env.DB.prepare(`UPDATE orders SET status='done' WHERE id=?`).bind(oid).run();
     await tg(env, "sendMessage", { chat_id: chat, reply_to_message_id: msg.message_id, text: r?.ok ? `✅ #${oid} buyurtmachiga yuborildi` : "❌ Yuborilmadi (buyurtmachi botni to'xtatgan bo'lishi mumkin)" });
+    return new Response("ok");
+  }
+  if (isAdmin && env.DB && /^\/(lot|lotlar|lotbekor|sovgalar)\b/.test(text)) {
+    await aucTables(env.DB);
+    const say = (t) => tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: t });
+    if (/^\/sovgalar/.test(text)) {
+      const g = await tg(env, "getAvailableGifts", {});
+      const L = (g?.result?.gifts || []).slice(0, 40).map((x) => `${x.sticker?.emoji || "🎁"} ${x.star_count} ⭐ — <code>${x.id}</code>`);
+      await say(L.length ? "🎁 <b>Bot yubora oladigan sovg'alar</b> (ID'ni nusxalab /lot'ga qo'shing):\n\n" + L.join("\n") : "Sovg'alar ro'yxatini olib bo'lmadi");
+      return new Response("ok");
+    }
+    if (/^\/lotlar/.test(text)) {
+      const l = (await env.DB.prepare(`SELECT l.*, (SELECT COUNT(*) FROM bids b WHERE b.lot=l.id) AS n FROM lots l WHERE status='open' ORDER BY ends`).all()).results || [];
+      await say(l.length ? "🔨 <b>Ochiq auksionlar:</b>\n\n" + l.map((x) => `#${x.id} ${escHtml(x.emoji + " " + x.title)} · ${x.winners} g'olib · ${x.n} ta tikish · tugaydi ${tashTime(x.ends)}${x.gift ? " · 🤖 avtomatik" : " · ✋ qo'lda"}`).join("\n") + "\n\nBekor qilish: <code>/lotbekor ID</code>" : "Ochiq auksion yo'q");
+      return new Response("ok");
+    }
+    if (/^\/lotbekor/.test(text)) {
+      const id = Number((text.match(/\d+/) || [])[0]);
+      const r = await env.DB.prepare(`UPDATE lots SET status='cancel' WHERE id=? AND status='open'`).bind(id).run();
+      if (r.meta?.changes) await env.DB.prepare(`UPDATE users SET tilla = tilla + (SELECT amount FROM bids WHERE lot=? AND user=users.id) WHERE id IN (SELECT user FROM bids WHERE lot=?)`).bind(id, id).run();
+      await say(r.meta?.changes ? `↩️ #${id} bekor qilindi, tikilgan tillalar qaytarildi.` : "Topilmadi");
+      return new Response("ok");
+    }
+    // /lot 🧸 Ayiqcha | 10 | 15 | 7 | gift_id  (narx tillada)
+    const p = text.replace(/^\/lot\s*/, "").split("|").map((x) => x.trim());
+    const winners = Number(p[1]), minbid = Number(String(p[2] || "").replace(/\D/g, "")), days = Number(p[3]);
+    if (!p[0] || !(winners >= 1 && winners <= 100) || !(minbid >= 1) || !(days > 0 && days <= 60)) {
+      await say("Format:\n<code>/lot 🧸 Ayiqcha | 10 | 15 | 7</code>\n(nom | g'oliblar soni | boshlang'ich narx (tilla) | necha kun)\n\nBot o'zi yuborishi uchun oxiriga sovg'a ID'sini qo'shing: <code>| 5170233102089322756</code>\nID'lar: /sovgalar");
+      return new Response("ok");
+    }
+    const m = p[0].match(/^(\p{Extended_Pictographic}\uFE0F?)\s*(.*)$/u);
+    const emoji = m ? m[1] : "🎁", title = (m ? m[2] : p[0]).slice(0, 40) || "Sovg'a";
+    const r = await env.DB.prepare(`INSERT INTO lots (title, emoji, gift, winners, minbid, ends, status, created) VALUES (?,?,?,?,?,?,?,?)`).bind(title, emoji, p[4] || null, winners, minbid, Date.now() + days * 86400e3, "open", Date.now()).run();
+    await say(`✅ Auksion #${r.meta.last_row_id} ochildi!\n\n${escHtml(emoji + " " + title)}\n🏆 ${winners} g'olib · boshlang'ich ${minbid} 🟡 tilla\n⏰ Tugaydi: ${tashTime(Date.now() + days * 86400e3)}\n${p[4] ? "🤖 G'oliblarga bot o'zi yuboradi (bot hisobida Stars bo'lsin)" : "✋ G'oliblar ro'yxati sizga keladi — qo'lda yuborasiz"}`);
     return new Response("ok");
   }
   if (isAdmin && env.DB && /^\/(match|natija|bekor|matchlar)\b/.test(text)) {
@@ -2139,6 +2283,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/api/") && ctx && ctx.waitUntil && env.DB && env.BOT_TOKEN) ctx.waitUntil(bcTick(env, url.origin, url.pathname === "/api/tg" ? 15 : 25).catch(() => {}));
+    if (url.pathname.startsWith("/api/") && ctx && ctx.waitUntil && env.DB && env.BOT_TOKEN && !(globalThis.__aucNext > Date.now())) { globalThis.__aucNext = Date.now() + 60e3; ctx.waitUntil(aucTables(env.DB).then(() => aucFinish(env, url.origin)).catch(() => {})); }
     if (url.pathname === "/api/tg" && request.method === "POST" && env.BOT_TOKEN) {
       if (request.headers.get("x-telegram-bot-api-secret-token") !== (await webhookSecret(env))) return new Response("no", { status: 403 });
       if (!globalThis.__hookChecked && ctx && ctx.waitUntil) { globalThis.__hookChecked = true; ctx.waitUntil(ensureHook(env, url.origin).catch(() => {})); }
