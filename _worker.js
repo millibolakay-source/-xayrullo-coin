@@ -606,6 +606,13 @@ async function onRequest({ request, env, params }) {
     await aucFinish(env, origin).catch(() => {});
     const fresh = async () => { const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return publicState(f); };
     if (path === "auc_list") {
+      const any = await db.prepare(`SELECT 1 FROM lots WHERE status='open' LIMIT 1`).first();
+      if (!any && !(await db.prepare(`SELECT 1 FROM kv WHERE k='auc_seeded'`).first().catch(() => null))) {
+        for (const [i, [e, t, st, price, wn]] of LOT_PRESET.entries())
+          await db.prepare(`INSERT INTO lots (title, emoji, gift, winners, minbid, ends, status, created, rep) VALUES (?,?,?,?,?,?,?,?,?)`).bind(t, e, `auto:${st}:${e}`, wn, price, now + 3 * 86400e3 + i * 3 * 3600e3, "open", now, 3).run();
+        await db.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
+        await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES ('auc_seeded', '1')`).run();
+      }
       const open = (await db.prepare(`SELECT * FROM lots WHERE status='open' ORDER BY ends`).all()).results || [];
       const past = (await db.prepare(`SELECT * FROM lots WHERE status='done' ORDER BY ends DESC LIMIT 6`).all()).results || [];
       return json({ me: await fresh(), open: await Promise.all(open.map((l) => aucView(db, l, u.id))), past: await Promise.all(past.map((l) => aucView(db, l, u.id))) });
