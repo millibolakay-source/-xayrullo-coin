@@ -326,6 +326,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 </section>
 <section class="view" id="v-bank" hidden>
 <div class="wrap" style="padding-top:6px" id="bankWrap">
+  <button data-nav="games" style="margin:2px 0 4px;padding:6px 12px;border-radius:14px;background:rgba(255,255,255,.1);color:#fff;font-weight:800;font-size:14px">‹ O'yinlar</button>
   <h2 style="margin:4px 2px 14px;font-size:26px;font-weight:900">🏦 Bank</h2>
 </div>
 </section>
@@ -359,6 +360,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   <h3 style="margin:22px 2px 4px;font-size:22px;font-weight:900">💼 Biznes o'yinlari</h3>
   <p style="margin:0 2px 12px;color:var(--soft);font-size:13px">Bank kabi: bo'limlarni oching, kassa o'zi to'ladi, yig'ib oling</p>
   <div class="gmg" id="tyGrid">
+    <div class="gmc" style="border-color:#7fb2ff;box-shadow:0 0 16px rgba(90,150,255,.35)"><span class="gi">🏦</span><b>Xayrullo Bank</b><small>Kassa, bankomat, kredit, seyf</small><button data-nav="bank" class="bkopen">Ochish</button></div>
     <div class="gmc" style="border-color:#ffb36b"><span class="tag" style="background:#2ecc71">YANGI</span><span class="gi">🍚</span><b>Osh markazi</b><small>Qozon, somsa, choyxona, to'yxona</small><button data-ty="osh">Ochish</button></div>
     <div class="gmc" style="border-color:#ffd54a"><span class="tag" style="background:#2ecc71">YANGI</span><span class="gi">⛏</span><b>Oltin koni</b><small>Shaxta, lift, eritish zavodi, olmos</small><button data-ty="kon">Ochish</button></div>
     <div class="gmc" style="border-color:#5ad1ff"><span class="tag" style="background:#2ecc71">YANGI</span><span class="gi">🏪</span><b>Bozor</b><small>Meva, kiyim, telefon, zargarlik</small><button data-ty="bozor">Ochish</button></div>
@@ -445,17 +447,16 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 
 <!-- NAV -->
 <style>
-.nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:10;max-width:532px;margin:0 auto;border-radius:36px;padding:8px 10px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:linear-gradient(160deg,rgba(20,40,110,.75),rgba(6,12,35,.9))}
+.nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:10;max-width:532px;margin:0 auto;border-radius:36px;padding:8px 10px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:linear-gradient(160deg,rgba(20,40,110,.75),rgba(6,12,35,.9))}
 .nv .mc{width:40px;height:40px;filter:drop-shadow(0 0 6px rgba(47,125,255,.7))}
 .nv.on .mc{filter:drop-shadow(0 0 12px rgba(47,125,255,1))}
 .nv{display:flex;flex-direction:column;align-items:center;gap:4px;color:#c3cde6;font-size:12.5px;font-weight:800;min-height:62px;justify-content:center}
-.nv svg{width:27px;height:27px}.nav{padding:8px 6px!important}.nv{font-size:11px!important;letter-spacing:-.2px}.nv .mc{width:38px!important;height:38px!important}
+.nv svg{width:27px;height:27px}.nav{padding:8px 6px!important}.nv{font-size:12px!important;letter-spacing:-.2px}.nv .mc{width:38px!important;height:38px!important}
 .nv.on{color:#fff}
 .nv.on svg{color:#2f7dff;filter:drop-shadow(0 0 8px rgba(47,125,255,.9))}
 @media(max-width:380px){.nv{font-size:12px}}
 </style>
 <nav class="nav glass" id="nav" aria-label="Menyu">
-  <button class="nv" data-nav="bank"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 2.5 7.2V9h19V7.2zM4.5 10.5h3v7h-3zm6 0h3v7h-3zm6 0h3v7h-3zM2.5 19h19v2.5h-19z"/></svg>Bank</button>
   <button class="nv" data-nav="games"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10a5 5 0 0 1 4.9 6l-.9 4.2a2.6 2.6 0 0 1-4.4 1.3L14.4 16H9.6l-2.2 2.5A2.6 2.6 0 0 1 3 17.2L2.1 13A5 5 0 0 1 7 7zm0 3v1.5H5.5v1.6H7v1.5h1.6v-1.5H10v-1.6H8.6V10zm8.8.3a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm2 2.4a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"/></svg>O'yinlar</button>
   <button class="nv on" data-nav="game"><svg class="mc" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="cf4" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#d6e6ff"/><stop offset=".45" stop-color="#3d86ff"/><stop offset="1" stop-color="#0d2f9a"/></radialGradient><linearGradient id="ce4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".5" stop-color="#f3b733"/><stop offset="1" stop-color="#b9780e"/></linearGradient></defs><circle cx="100" cy="104" r="92" fill="#071c5c"/><circle cx="100" cy="98" r="92" fill="url(#ce4)"/><circle cx="100" cy="98" r="78" fill="url(#cf4)"/><circle cx="100" cy="98" r="70" fill="none" stroke="#d6e6ff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 7"/><path d="M100 140s-38-22-38-48a20 20 0 0 1 38-8 20 20 0 0 1 38 8c0 26-38 48-38 48z" fill="#fff" fill-opacity=".18"/><text x="100" y="124" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="78" fill="#fff" style="paint-order:stroke" stroke="#0b2a8a" stroke-width="6">X</text><ellipse cx="70" cy="56" rx="26" ry="12" fill="#fff" opacity=".35" transform="rotate(-30 70 56)"/></svg>O'yin</button>
   <button class="nv" data-nav="auc"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.6 2.2l5.7 5.7-2.1 2.1-1-1-4.6 4.6 1 1-2.1 2.1-5.7-5.7 2.1-2.1 1 1 4.6-4.6-1-1zM10.5 15.8l1.4 1.4-6.4 6.4-1.4-1.4zM12 19.5h9.5V22H12z"/></svg>Auksion</button>
@@ -778,7 +779,7 @@ function render(){stats();chips();list()}
 function show(v){
  if(!["game","friends","bank","shop","games","auc"].includes(v))v="game";
  for(const s of document.querySelectorAll(".view"))s.hidden=s.id!=="v-"+v;
- const tab=v;if(v==="bank")try{loadBank()}catch(e){}if(v==="shop")try{shopDraw()}catch(e){}if(v==="auc")try{aucStart()}catch(e){}
+ const tab=v==="bank"?"games":v;if(v==="bank")try{loadBank()}catch(e){}if(v==="shop")try{shopDraw()}catch(e){}if(v==="auc")try{aucStart()}catch(e){}
  for(const b of document.querySelectorAll(".nv"))b.classList.toggle("on",b.dataset.nav===tab);
  $("hello").hidden=tab!=="home";
  if(v==="friends")try{loadFriends()}catch(e){}
