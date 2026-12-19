@@ -167,6 +167,7 @@ async function ensureSchema(db) {
     ["ref25", "INTEGER NOT NULL DEFAULT 0"],
     ["skins", "TEXT NOT NULL DEFAULT ''"], // sotib olingan tanga dizaynlari
     ["skin", "TEXT NOT NULL DEFAULT ''"], // tanlangan dizayn
+    ["vip", "INTEGER NOT NULL DEFAULT 0"], // VIP tugash vaqti (ms)
   ].filter(([n]) => !cols.has(n));
   for (const [n, def] of add) {
     try { await db.prepare(`ALTER TABLE users ADD COLUMN ${n} ${def}`).run(); } catch { /* allaqachon bor */ }
@@ -267,8 +268,16 @@ const MINIGAMES = { // tanga topish qiyinlashtirilgan: bir o'yindan ko'pi bilan 
   hosil: { max: 12000, perSec: 150, k: 0.5, cap: 3000, daily: 20 },  // 🌾 Hosil
 };
 // 🪙 Tanga dizaynlari (Do'kon)
-const SKINS = [["klassik", 0], ["kumush", 50000], ["zumrad", 150000], ["yoqut", 300000], ["olmos", 600000], ["milliy", 1000000], ["kosmos", 2000000], ["olov", 3000000]];
-const ownSkins = (u) => ["klassik", ...String(u.skins || "").split(",").filter(Boolean)];
+const SKINS = [["klassik", 0], ["kumush", 50000], ["zumrad", 150000], ["yoqut", 300000], ["olmos", 600000], ["milliy", 1000000], ["kosmos", 2000000], ["olov", 3000000], ["neon", null], ["ajdar", null], ["brilliant", null], ["qirollik", null]];
+const isVip = (u) => (u.vip || 0) > Date.now();
+const ownSkins = (u) => ["klassik", ...String(u.skins || "").split(",").filter(Boolean), ...(isVip(u) ? ["qirollik"] : [])];
+// ⭐ Telegram Stars do'koni (faqat chiroy va maqom — reytingdagi tangaga ta'sir qilmaydi)
+const STAR_ITEMS = {
+  vip: { stars: 100, title: "👑 VIP — 30 kun", desc: "Reytingda 👑 toj va oltin ism, eksklyuziv «Qirollik» tanga dizayni. 30 kun amal qiladi." },
+  neon: { stars: 50, title: "💜 Neon tanga", desc: "Eksklyuziv «Neon» tanga dizayni — abadiy sizniki.", skin: "neon" },
+  ajdar: { stars: 75, title: "🐉 Oltin ajdar tanga", desc: "Eksklyuziv «Oltin ajdar» tanga dizayni — abadiy sizniki.", skin: "ajdar" },
+  brilliant: { stars: 150, title: "💠 Brilliant tanga", desc: "Eng noyob «Brilliant» tanga dizayni — abadiy sizniki.", skin: "brilliant" },
+};
 function publicState(u) {
   return {
     id: u.id, name: u.name, bal: u.bal, tap_lv: u.tap_lv, en_lv: u.en_lv,
@@ -277,7 +286,7 @@ function publicState(u) {
     tiers: REF_TIERS.map((t) => ({ g: t.g, p: t.p, got: !!u[t.k] })), sub: !!u.sub, channel_bonus: CHANNEL_BONUS,
     tap_cost: tapCost(u.tap_lv), en_cost: enCost(u.en_lv),
     pph: u.pph || 0, spent: u.spent ?? calcSpent(u), cards: cardsState(u), daily: dailyState(u), combo: comboState(u),
-    skins: ownSkins(u), skin: u.skin || "klassik",
+    skins: ownSkins(u), skin: (u.skin === "qirollik" && !isVip(u)) ? "klassik" : u.skin || "klassik", vip: u.vip || 0,
     server_time: Date.now(),
   };
 }
@@ -461,11 +470,20 @@ async function onRequest({ request, env, params }) {
     if (score > best) await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind(bk, String(score)).run();
     return json({ me: await fresh(), score, coins, best: Math.max(best, score), left: Math.max(0, G.daily - used - (coins > 0 ? 1 : 0)) });
   }
+  if (path === "star_inv") {
+    const it = STAR_ITEMS[body.item];
+    if (!it) return json({ msg: "Topilmadi" });
+    if (it.skin && ownSkins(u).includes(it.skin)) return json({ msg: "Bu dizayn allaqachon sizda ✅" });
+    const r = await tgApi(env, "createInvoiceLink", { title: it.title, description: it.desc, payload: `st_${body.item}_${u.id}`, currency: "XTR", prices: [{ label: it.title, amount: it.stars }] });
+    if (!r?.ok) return json({ msg: "To'lovni ochib bo'lmadi, keyinroq urinib ko'ring" });
+    return json({ link: r.result });
+  }
   if (path === "skin_buy" || path === "skin_set") {
     const sk = SKINS.find((x) => x[0] === body.id);
     const fresh = async () => { const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return publicState(f); };
     if (!sk) return json({ msg: "Dizayn topilmadi" });
     const own = ownSkins(u);
+    if (path === "skin_buy" && !own.includes(sk[0]) && sk[1] == null) return json({ msg: "Bu dizayn faqat ⭐ Stars bilan olinadi" });
     if (path === "skin_buy" && !own.includes(sk[0])) {
       const list = own.filter((x) => x !== "klassik").concat(sk[0]).join(",");
       const r = await db.prepare(`UPDATE users SET bal = bal - ?, spent = COALESCE(spent, 0) + ?, skins = ?, skin = ? WHERE id=? AND bal >= ? AND skins = ?`).bind(sk[1], sk[1], list, sk[0], u.id, sk[1], u.skins || "").run();
@@ -765,7 +783,7 @@ async function onRequest({ request, env, params }) {
 
   if (path === "top") {
     // Reyting jami ishlab topilgan tanga bo'yicha (balans + sarflangan) — karta olgan o'yinchi pastga tushmaydi
-    const top = await db.prepare(`SELECT id, name, photo, bal + COALESCE(spent, 0) AS bal FROM users ORDER BY bal DESC, created ASC LIMIT 1000`).all();
+    const top = await db.prepare(`SELECT id, name, photo, bal + COALESCE(spent, 0) AS bal, CASE WHEN COALESCE(vip, 0) > ? THEN 1 ELSE 0 END AS vip FROM users ORDER BY bal DESC, created ASC LIMIT 1000`).bind(now).all();
     const rank = await db.prepare(`SELECT COUNT(*) + 1 AS r FROM users WHERE bal + COALESCE(spent, 0) > ?`).bind(u.bal + (u.spent || 0)).first();
     const total = await db.prepare(`SELECT COUNT(*) AS n FROM users`).first();
     return json({ top: top.results, rank: rank.r, total: total.n, milestone: MILESTONE, prize: MILESTONE_PRIZE, me: publicState(u) });
@@ -1743,6 +1761,12 @@ async function onTelegram(request, env, origin) {
   if (request.headers.get("x-telegram-bot-api-secret-token") !== (await webhookSecret(env))) return new Response("no", { status: 403 });
   let up;
   try { up = await request.json(); } catch { return new Response("ok"); }
+  if (up.pre_checkout_query && /^st_/.test(up.pre_checkout_query.invoice_payload || "")) {
+    const q = up.pre_checkout_query, m = /^st_(\w+?)_(\d+)$/.exec(q.invoice_payload || ""), it = m && STAR_ITEMS[m[1]];
+    const ok = !!it && it.stars === q.total_amount && q.currency === "XTR" && String(q.from?.id) === m[2];
+    await tg(env, "answerPreCheckoutQuery", ok ? { pre_checkout_query_id: q.id, ok: true } : { pre_checkout_query_id: q.id, ok: false, error_message: "Xarid topilmadi. Qaytadan urinib ko'ring." });
+    return new Response("ok");
+  }
   if (up.pre_checkout_query) {
     const q = up.pre_checkout_query, m = /^vt_(\d+)$/.exec(q.invoice_payload || "");
     let ok = false;
@@ -1755,6 +1779,25 @@ async function onTelegram(request, env, origin) {
   if (!msg || !msg.chat || msg.chat.type !== "private") return new Response("ok");
   const chat = msg.chat.id;
   const text = (msg.text || msg.caption || "").trim();
+  if (msg.successful_payment && /^st_/.test(msg.successful_payment.invoice_payload || "")) {
+    const sp = msg.successful_payment, m = /^st_(\w+?)_(\d+)$/.exec(sp.invoice_payload), it = m && STAR_ITEMS[m[1]], uid = m ? Number(m[2]) : 0;
+    if (it && env.DB) {
+      const dup = await env.DB.prepare(`INSERT OR IGNORE INTO kv (k, v) VALUES (?, ?)`).bind("pay_" + sp.telegram_payment_charge_id, JSON.stringify({ uid, item: m[1], stars: sp.total_amount, t: Date.now() })).run();
+      if (dup.meta?.changes) {
+        if (m[1] === "vip") await env.DB.prepare(`UPDATE users SET vip = MAX(COALESCE(vip, 0), ?) + ?, skin = 'qirollik' WHERE id=?`).bind(Date.now(), 30 * 86400e3, uid).run();
+        else {
+          const u0 = await env.DB.prepare(`SELECT skins FROM users WHERE id=?`).bind(uid).first();
+          const list = String(u0?.skins || "").split(",").filter(Boolean);
+          if (!list.includes(it.skin)) list.push(it.skin);
+          await env.DB.prepare(`UPDATE users SET skins=?, skin=? WHERE id=?`).bind(list.join(","), it.skin, uid).run();
+        }
+        await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `✅ <b>Rahmat!</b> ${it.title} faollashdi 🎉\n\nO'yinni ochib ko'ring!`, reply_markup: { inline_keyboard: [[{ text: "🎮 O'yinni ochish", web_app: { url: origin } }]] } });
+        const admin = await getAdmin(env);
+        if (admin) await tg(env, "sendMessage", { chat_id: admin, text: `⭐ Yangi xarid: ${it.title} — ${sp.total_amount} ⭐\n👤 ${msg.from?.first_name || ""} (id:${uid})` });
+      }
+    }
+    return new Response("ok");
+  }
   if (msg.successful_payment) {
     const sp = msg.successful_payment, m = /^vt_(\d+)$/.exec(sp.invoice_payload || "");
     if (m && env.DB) {
