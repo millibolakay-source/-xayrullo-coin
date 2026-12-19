@@ -367,6 +367,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 </div>
 </section>
 
+<section class="view" id="v-auc" hidden><div class="wrap" style="padding-top:6px" id="aucHost"><h2 style="margin:4px 2px 10px;font-size:30px;font-weight:900">🔨 Auksion</h2></div></section>
+
 <section class="view" id="v-shop" hidden>
 <style>
 .skg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -443,11 +445,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 
 <!-- NAV -->
 <style>
-.nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:10;max-width:532px;margin:0 auto;border-radius:36px;padding:8px 10px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:linear-gradient(160deg,rgba(20,40,110,.75),rgba(6,12,35,.9))}
+.nav{position:fixed;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:10;max-width:532px;margin:0 auto;border-radius:36px;padding:8px 10px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:linear-gradient(160deg,rgba(20,40,110,.75),rgba(6,12,35,.9))}
 .nv .mc{width:40px;height:40px;filter:drop-shadow(0 0 6px rgba(47,125,255,.7))}
 .nv.on .mc{filter:drop-shadow(0 0 12px rgba(47,125,255,1))}
 .nv{display:flex;flex-direction:column;align-items:center;gap:4px;color:#c3cde6;font-size:12.5px;font-weight:800;min-height:62px;justify-content:center}
-.nv svg{width:30px;height:30px}
+.nv svg{width:27px;height:27px}.nav{padding:8px 6px!important}.nv{font-size:11px!important;letter-spacing:-.2px}.nv .mc{width:38px!important;height:38px!important}
 .nv.on{color:#fff}
 .nv.on svg{color:#2f7dff;filter:drop-shadow(0 0 8px rgba(47,125,255,.9))}
 @media(max-width:380px){.nv{font-size:12px}}
@@ -456,6 +458,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   <button class="nv" data-nav="bank"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5 2.5 7.2V9h19V7.2zM4.5 10.5h3v7h-3zm6 0h3v7h-3zm6 0h3v7h-3zM2.5 19h19v2.5h-19z"/></svg>Bank</button>
   <button class="nv" data-nav="games"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10a5 5 0 0 1 4.9 6l-.9 4.2a2.6 2.6 0 0 1-4.4 1.3L14.4 16H9.6l-2.2 2.5A2.6 2.6 0 0 1 3 17.2L2.1 13A5 5 0 0 1 7 7zm0 3v1.5H5.5v1.6H7v1.5h1.6v-1.5H10v-1.6H8.6V10zm8.8.3a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm2 2.4a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z"/></svg>O'yinlar</button>
   <button class="nv on" data-nav="game"><svg class="mc" viewBox="0 0 200 200" aria-hidden="true"><defs><radialGradient id="cf4" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#d6e6ff"/><stop offset=".45" stop-color="#3d86ff"/><stop offset="1" stop-color="#0d2f9a"/></radialGradient><linearGradient id="ce4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a8"/><stop offset=".5" stop-color="#f3b733"/><stop offset="1" stop-color="#b9780e"/></linearGradient></defs><circle cx="100" cy="104" r="92" fill="#071c5c"/><circle cx="100" cy="98" r="92" fill="url(#ce4)"/><circle cx="100" cy="98" r="78" fill="url(#cf4)"/><circle cx="100" cy="98" r="70" fill="none" stroke="#d6e6ff" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 7"/><path d="M100 140s-38-22-38-48a20 20 0 0 1 38-8 20 20 0 0 1 38 8c0 26-38 48-38 48z" fill="#fff" fill-opacity=".18"/><text x="100" y="124" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="78" fill="#fff" style="paint-order:stroke" stroke="#0b2a8a" stroke-width="6">X</text><ellipse cx="70" cy="56" rx="26" ry="12" fill="#fff" opacity=".35" transform="rotate(-30 70 56)"/></svg>O'yin</button>
+  <button class="nv" data-nav="auc"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.6 2.2l5.7 5.7-2.1 2.1-1-1-4.6 4.6 1 1-2.1 2.1-5.7-5.7 2.1-2.1 1 1 4.6-4.6-1-1zM10.5 15.8l1.4 1.4-6.4 6.4-1.4-1.4zM12 19.5h9.5V22H12z"/></svg>Auksion</button>
   <button class="nv" data-nav="shop"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 8.5h18v4H3zM4.5 13.5h6.5V21H6.5a2 2 0 0 1-2-2zM13 13.5h6.5V19a2 2 0 0 1-2 2H13zM11 8.5h2V21h-2zM12 8.3C10.6 5.5 8.6 4 7 4.4c-1.6.4-1.7 2.5-.1 3.3.9.5 2.6.6 5.1.6zm0 0c1.4-2.8 3.4-4.3 5-3.9 1.6.4 1.7 2.5.1 3.3-.9.5-2.6.6-5.1.6z"/></svg>Do'kon</button>
   <button class="nv" data-nav="friends"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.6"/><path d="M2.5 19.5c.6-3.7 3.2-6 6.5-6s5.9 2.3 6.5 6z"/><circle cx="17" cy="9" r="2.8"/><path d="M15.8 13.6c2.9-.4 5.3 1.6 5.8 5.2h-4.3c-.2-2-.7-3.7-1.5-5.2z"/></svg>Do'stlar</button>
 </nav>
@@ -773,9 +776,9 @@ function list(){
 }
 function render(){stats();chips();list()}
 function show(v){
- if(!["game","friends","bank","shop","games"].includes(v))v="game";
+ if(!["game","friends","bank","shop","games","auc"].includes(v))v="game";
  for(const s of document.querySelectorAll(".view"))s.hidden=s.id!=="v-"+v;
- const tab=v;if(v==="bank")try{loadBank()}catch(e){}if(v==="shop")try{shopDraw()}catch(e){}
+ const tab=v;if(v==="bank")try{loadBank()}catch(e){}if(v==="shop")try{shopDraw()}catch(e){}if(v==="auc")try{aucStart()}catch(e){}
  for(const b of document.querySelectorAll(".nv"))b.classList.toggle("on",b.dataset.nav===tab);
  $("hello").hidden=tab!=="home";
  if(v==="friends")try{loadFriends()}catch(e){}
@@ -792,7 +795,7 @@ function open(id){
  $("cp").onclick=async e=>{try{await navigator.clipboard.writeText(p.t+"\n\n"+p.b.join("\n\n"));e.target.textContent="Nusxalandi ✓"}catch(err){e.target.textContent="Nusxalab bo'lmadi"}};
 }
 function close(){$("det").classList.remove("on");document.body.style.overflow=""}
-function route(){const h=location.hash.slice(1);if(["games","bank","shop","friends"].includes(h)){show(h);return}h&&posts.some(p=>p.id===h)?open(h):close()}
+function route(){const h=location.hash.slice(1);if(["games","bank","shop","friends","auc"].includes(h)){show(h);return}h&&posts.some(p=>p.id===h)?open(h):close()}
 document.addEventListener("click",e=>{
  const t=e.target.closest("[data-id],[data-cat],[data-nav]");if(!t)return;
  if(t.dataset.id)location.hash=t.dataset.id;
@@ -1084,10 +1087,12 @@ function aucDetail(){const l=AUC&&[...AUC.open,...AUC.past].find(x=>x.id===aucSe
 function aucDraw(){if(!AUC)return;$("aucTl").textContent=fmt((ME&&ME.tilla)||0);if(!$("aucD").hidden)aucDetail();
  $("aucList").innerHTML=(AUC.open.length?`<div class="aug">${AUC.open.map(cardHtml).join("")}</div>`:'<p class="lbinfo">Hozircha ochiq auksion yo\'q. Tez orada yangi sovg\'alar qo\'yiladi 🎁</p>')+(AUC.past.length?'<h4 style="margin:18px 2px 10px">📜 Tugagan auksionlar</h4>'+AUC.past.map(l=>lotHtml(l,true)).join(""):"")}
 async function aucLoad(){let r;try{await flush()}catch(e){}try{r=await api("auc_list")}catch(e){r={msg:"📶 Internet sekin"}}if(r.me)setMe(r.me);if(r.open){AUC=r;aucDraw()}if(r.msg)msg(r.msg)}
-window.openAuc=function(){$("aucV").hidden=false;$("aucV").scrollTop=0;aucLoad();clearInterval(aucT);aucT=setInterval(()=>{if($("aucV").hidden){clearInterval(aucT);return}let end=false;document.querySelectorAll("#aucV [data-end]").forEach(x=>{const ms=Number(x.dataset.end)-Date.now();x.textContent=left(ms);if(ms<=0)end=true});if(end){clearInterval(aucT);setTimeout(aucLoad,3000)}},1000)};
+{const h=$("aucHost");h.appendChild(document.querySelector("#aucV .auw"));h.appendChild($("aucD"));h.querySelector(".auw").style.maxWidth="none"}
+window.openAuc=function(){show("auc")};
+window.aucStart=function(){aucLoad();clearInterval(aucT);aucT=setInterval(()=>{if($("v-auc").hidden){clearInterval(aucT);return}let end=false;document.querySelectorAll("#v-auc [data-end]").forEach(x=>{const ms=Number(x.dataset.end)-Date.now();x.textContent=left(ms);if(ms<=0)end=true});if(end){clearInterval(aucT);setTimeout(aucLoad,3000)}},1000)};
 $("auOpen").onclick=()=>{try{haptic()}catch(e){}openAuc()};
-$("aucX").onclick=()=>{$("aucV").hidden=true;clearInterval(aucT)};
-$("aucGet").onclick=()=>{$("aucV").hidden=true;clearInterval(aucT);show("shop");setTimeout(()=>{try{$("tlCard").scrollIntoView({behavior:"smooth"})}catch(e){}},80)};
+
+$("aucGet").onclick=()=>{clearInterval(aucT);show("shop");setTimeout(()=>{try{$("tlCard").scrollIntoView({behavior:"smooth"})}catch(e){}},80)};
 $("aucList").addEventListener("click",e=>{const c=e.target.closest("[data-lot]");if(c){aucSel=Number(c.dataset.lot);aucDetail();try{haptic()}catch(x){}}});
 $("aucDx").onclick=()=>{$("aucD").hidden=true};$("aucD").addEventListener("click",e=>{if(e.target.id==="aucD")$("aucD").hidden=true});
 $("aucDb").addEventListener("click",async e=>{const b=e.target.closest("[data-bid]");if(!b)return;const id=b.dataset.bid,inp=document.querySelector(`[data-in="${id}"]`),amount=Math.floor(Number(inp&&inp.value)||0);
