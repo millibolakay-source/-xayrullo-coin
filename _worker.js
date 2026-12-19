@@ -1093,6 +1093,7 @@ async function aucTables(db) {
   if (aucReady) return;
   await db.prepare(`CREATE TABLE IF NOT EXISTS lots (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, emoji TEXT, gift TEXT, winners INTEGER, minbid INTEGER, ends INTEGER, status TEXT, created INTEGER)`).run();
   await db.prepare(`CREATE TABLE IF NOT EXISTS bids (lot INTEGER, user INTEGER, amount INTEGER, t INTEGER, win INTEGER, PRIMARY KEY (lot, user))`).run();
+  for (const c of ["img TEXT", "rep INTEGER"]) { try { await db.prepare(`ALTER TABLE lots ADD COLUMN ${c}`).run(); } catch {} }
   aucReady = true;
 }
 async function aucView(db, l, me) {
@@ -1104,8 +1105,41 @@ async function aucView(db, l, me) {
   const full = top.length >= l.winners;
   const need = full ? top[l.winners - 1].amount + 1 : l.minbid; // g'oliblar qatoriga kirish uchun kerakli minimal tikish
   return { id: l.id, title: l.title, emoji: l.emoji, winners: l.winners, minbid: l.minbid, ends: l.ends, status: l.status, bidders: cnt, need,
-    top: top.slice(0, l.winners).map((x) => ({ name: x.name || "—", amount: x.amount, me: x.user === me })), mine: mine ? { amount: mine.amount, rank, win: mine.win } : null };
+    img: !!(l.img || /^auto:/.test(l.gift || "")), auto: /^auto:/.test(l.gift || ""), top: top.slice(0, l.winners).map((x) => ({ name: x.name || "—", amount: x.amount, me: x.user === me })), mine: mine ? { amount: mine.amount, rank, win: mine.win } : null };
 }
+// "auto:15:🧸" → Telegram'dagi oddiy sovg'aning ID'si (narx va emoji bo'yicha)
+async function aucGift(env, spec) {
+  const m = /^auto:(\d+):(.+)$/.exec(spec || "");
+  if (!m) return null;
+  const g = await tg(env, "getAvailableGifts", {});
+  const list = g?.result?.gifts || [];
+  return list.find((x) => x.star_count === Number(m[1]) && (x.sticker?.emoji || "").replace(/\uFE0F/g, "") === m[2].replace(/\uFE0F/g, "")) || list.find((x) => x.star_count === Number(m[1])) || null;
+}
+async function aucGiftId(env, spec) { if (!spec) return null; if (!/^auto:/.test(spec)) return spec; return (await aucGift(env, spec))?.id || null; }
+// Lot rasmi: admin yuborgan rasm yoki Telegram sovg'asining rasmi
+async function lotImg(env, id) {
+  const db = env.DB; await aucTables(db);
+  const l = await db.prepare(`SELECT img, gift FROM lots WHERE id=?`).bind(id).first();
+  if (!l) return new Response("", { status: 404 });
+  const ck = "lotimg_" + (l.img || l.gift);
+  let fid = l.img || (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(ck).first())?.v;
+  if (!fid && /^auto:/.test(l.gift || "")) {
+    const g = await aucGift(env, l.gift);
+    fid = g?.sticker?.thumbnail?.file_id || null;
+    if (fid) await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind(ck, fid).run();
+  }
+  if (!fid) return new Response("", { status: 404 });
+  const f = await tg(env, "getFile", { file_id: fid });
+  if (!f?.ok) return new Response("", { status: 404 });
+  const r = await fetch(`https://api.telegram.org/file/bot${env.BOT_TOKEN}/${f.result.file_path}`);
+  if (!r.ok) return new Response("", { status: 404 });
+  return new Response(r.body, { headers: { "content-type": /\.webp$/.test(f.result.file_path) ? "image/webp" : "image/jpeg", "cache-control": "public, max-age=86400" } });
+}
+const LOT_PRESET = [
+  ["🧸", "Ayiqcha", 15, 26, 10], ["💝", "Yurak", 15, 20, 10], ["🎁", "Sovg'a qutisi", 25, 32, 10], ["🌹", "Atirgul", 25, 32, 10],
+  ["🎂", "Tort", 50, 56, 5], ["💐", "Guldasta", 50, 56, 5], ["🚀", "Raketa", 50, 64, 5], ["🍾", "Shampan", 50, 64, 5],
+  ["🏆", "Kubok", 100, 111, 3], ["💍", "Uzuk", 100, 111, 3], ["💎", "Olmos", 100, 132, 3],
+];
 async function aucFinish(env, origin) {
   const db = env.DB, now = Date.now();
   const due = (await db.prepare(`SELECT * FROM lots WHERE status='open' AND ends <= ? LIMIT 3`).bind(now).all()).results || [];
@@ -1117,9 +1151,11 @@ async function aucFinish(env, origin) {
     await db.prepare(`UPDATE users SET tilla = tilla + (SELECT amount FROM bids WHERE lot=? AND user=users.id) WHERE id IN (SELECT user FROM bids WHERE lot=? AND win IS NULL)`).bind(l.id, l.id).run();
     const ws = (await db.prepare(`SELECT b.user, b.amount, u.name, u.username FROM bids b LEFT JOIN users u ON u.id=b.user WHERE b.lot=? AND b.win=1 ORDER BY b.amount DESC`).bind(l.id).all()).results || [];
     const sent = [];
+    const giftId = await aucGiftId(env, l.gift);
+    if (l.rep) await db.prepare(`INSERT INTO lots (title, emoji, gift, winners, minbid, ends, status, created, img, rep) VALUES (?,?,?,?,?,?,?,?,?,?)`).bind(l.title, l.emoji, l.gift, l.winners, l.minbid, Date.now() + l.rep * 86400e3, "open", Date.now(), l.img || null, l.rep).run();
     for (const w of ws) {
       let ok = false;
-      if (l.gift) { const g = await tg(env, "sendGift", { user_id: w.user, gift_id: l.gift, text: `🔨 Xayrullo Coin auksioni g'olibi! ${l.title}` }); ok = !!g?.ok; }
+      if (giftId) { const g = await tg(env, "sendGift", { user_id: w.user, gift_id: giftId, text: `🔨 Xayrullo Coin auksioni g'olibi! ${l.title}` }); ok = !!g?.ok; }
       sent.push(ok);
       try { await tg(env, "sendMessage", { chat_id: w.user, parse_mode: "HTML", text: `🎉 <b>Tabriklaymiz!</b> Siz auksionda <b>${escHtml(l.emoji + " " + l.title)}</b> yutdingiz! 🏆\n\n` + (ok ? "🎁 Sovg'a sizga yuborildi — chatni tekshiring." : "🎁 Sovg'a tez orada sizga yuboriladi."), reply_markup: { inline_keyboard: [[{ text: "🎮 O'yinni ochish", web_app: { url: origin } }]] } }); } catch {}
     }
@@ -2041,9 +2077,21 @@ async function onTelegram(request, env, origin) {
     await say(`✅ Karta saqlandi: <code>${escHtml(c.num)}</code> · ${escHtml(c.name)}\n\nEndi o'yinda Do'kon → 🟡 Tilla → 💳 Karta orqali bo'limi ochiladi. Har bir to'lovda sizga ✅/❌ tugmali xabar keladi.`);
     return new Response("ok");
   }
-  if (isAdmin && env.DB && /^\/(lot|lotlar|lotbekor|sovgalar)\b/.test(text)) {
+  if (isAdmin && env.DB && /^\/(lot|lotlar|lotbekor|sovgalar|lotnamuna)\b/.test(text)) {
     await aucTables(env.DB);
     const say = (t) => tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: t });
+    if (/^\/lotnamuna/.test(text)) {
+      const days = Math.min(30, Math.max(1, Number((text.match(/\d+/) || [])[0]) || 3));
+      const now0 = Date.now(), L = [];
+      for (const [i, [e, t, st, price, wn]] of LOT_PRESET.entries()) {
+        const ex = await env.DB.prepare(`SELECT 1 FROM lots WHERE status='open' AND title=?`).bind(t).first();
+        if (ex) continue;
+        await env.DB.prepare(`INSERT INTO lots (title, emoji, gift, winners, minbid, ends, status, created, rep) VALUES (?,?,?,?,?,?,?,?,?)`).bind(t, e, `auto:${st}:${e}`, wn, price, now0 + days * 86400e3 + i * 3 * 3600e3, "open", now0, days).run();
+        L.push(`${e} ${t} — ${price} 🟡 · ${wn} g'olib (Telegram'da ${st} ⭐)`);
+      }
+      await say(L.length ? `✅ <b>${L.length} ta auksion ochildi</b> (${days} kun, tugagach o'zi qayta ochiladi):\n\n${L.join("\n")}\n\n🤖 G'oliblarga bot sovg'ani o'zi yuboradi — buning uchun bot hisobida ⭐ Stars bo'lishi kerak.` : "Bu auksionlar allaqachon ochiq ✅ (/lotlar)");
+      return new Response("ok");
+    }
     if (/^\/sovgalar/.test(text)) {
       const g = await tg(env, "getAvailableGifts", {});
       const L = (g?.result?.gifts || []).slice(0, 40).map((x) => `${x.sticker?.emoji || "🎁"} ${x.star_count} ⭐ — <code>${x.id}</code>`);
@@ -2066,12 +2114,13 @@ async function onTelegram(request, env, origin) {
     const p = text.replace(/^\/lot\s*/, "").split("|").map((x) => x.trim());
     const winners = Number(p[1]), minbid = Number(String(p[2] || "").replace(/\D/g, "")), days = Number(p[3]);
     if (!p[0] || !(winners >= 1 && winners <= 100) || !(minbid >= 1) || !(days > 0 && days <= 60)) {
-      await say("Format:\n<code>/lot 🧸 Ayiqcha | 10 | 15 | 7</code>\n(nom | g'oliblar soni | boshlang'ich narx (tilla) | necha kun)\n\nBot o'zi yuborishi uchun oxiriga sovg'a ID'sini qo'shing: <code>| 5170233102089322756</code>\nID'lar: /sovgalar");
+      await say("Format:\n<code>/lot 🧸 Ayiqcha | 10 | 15 | 7</code>\n(nom | g'oliblar soni | boshlang'ich narx (tilla) | necha kun)\n\n📸 Rasm qo'shish: rasmni yuborib, izohiga shu buyruqni yozing.\n🎁 Tayyor to'plam: /lotnamuna\n\nBot o'zi yuborishi uchun oxiriga sovg'a ID'sini qo'shing: <code>| 5170233102089322756</code>\nID'lar: /sovgalar");
       return new Response("ok");
     }
     const m = p[0].match(/^(\p{Extended_Pictographic}\uFE0F?)\s*(.*)$/u);
     const emoji = m ? m[1] : "🎁", title = (m ? m[2] : p[0]).slice(0, 40) || "Sovg'a";
-    const r = await env.DB.prepare(`INSERT INTO lots (title, emoji, gift, winners, minbid, ends, status, created) VALUES (?,?,?,?,?,?,?,?)`).bind(title, emoji, p[4] || null, winners, minbid, Date.now() + days * 86400e3, "open", Date.now()).run();
+    const photo = msg.photo?.length ? msg.photo[msg.photo.length - 1].file_id : null;
+    const r = await env.DB.prepare(`INSERT INTO lots (title, emoji, gift, winners, minbid, ends, status, created, img) VALUES (?,?,?,?,?,?,?,?,?)`).bind(title, emoji, p[4] || null, winners, minbid, Date.now() + days * 86400e3, "open", Date.now(), photo).run();
     await say(`✅ Auksion #${r.meta.last_row_id} ochildi!\n\n${escHtml(emoji + " " + title)}\n🏆 ${winners} g'olib · boshlang'ich ${minbid} 🟡 tilla\n⏰ Tugaydi: ${tashTime(Date.now() + days * 86400e3)}\n${p[4] ? "🤖 G'oliblarga bot o'zi yuboradi (bot hisobida Stars bo'lsin)" : "✋ G'oliblar ro'yxati sizga keladi — qo'lda yuborasiz"}`);
     return new Response("ok");
   }
@@ -2373,6 +2422,7 @@ async function setupWebhook(env, origin) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/lotimg" && env.DB && env.BOT_TOKEN) return lotImg(env, Number(url.searchParams.get("id")) || 0).catch(() => new Response("", { status: 404 }));
     if (url.pathname.startsWith("/api/") && ctx && ctx.waitUntil && env.DB && env.BOT_TOKEN) ctx.waitUntil(bcTick(env, url.origin, url.pathname === "/api/tg" ? 15 : 25).catch(() => {}));
     if (url.pathname.startsWith("/api/") && ctx && ctx.waitUntil && env.DB && env.BOT_TOKEN && !(globalThis.__aucNext > Date.now())) { globalThis.__aucNext = Date.now() + 60e3; ctx.waitUntil(aucTables(env.DB).then(() => aucFinish(env, url.origin)).catch(() => {})); }
     if (url.pathname === "/api/tg" && request.method === "POST" && env.BOT_TOKEN) {
