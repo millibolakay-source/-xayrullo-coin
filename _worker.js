@@ -1247,7 +1247,7 @@ const BANK_BY = Object.fromEntries(BANK_ST.map((x) => [x.id, x]));
 const BANK_CAP_MS = 3 * 3600e3; // kassa 3 soatlik daromadni sig'diradi
 const BANK_MAX_LV = 100;
 const bankUpCost = (st, lv) => Math.round((st.c0 * Math.pow(1.13, lv - 1)) / 10) * 10; // lv → lv+1
-const bankStInc = (st, lv) => (lv > 0 ? Math.round(0.5 * st.inc * lv * Math.pow(2, Math.floor(lv / 25))) : 0); // 25, 50, 75-darajada x2; daromad 2 barobar kamaytirilgan
+const bankStInc = (st, lv) => (lv > 0 ? Math.round(st.inc * lv * Math.pow(2, Math.floor(lv / 25))) : 0); // 25, 50, 75-darajada x2
 const BANK_TASKS = [
   { id: "t1",  t: "Kassani 5-darajaga ko'tar",            k: "lv",   a: "kassa", n: 5,  r: 3000 },
   { id: "t2",  t: "Bankomatni och",                        k: "lv",   a: "atm", n: 1,    r: 5000 },
