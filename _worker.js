@@ -181,6 +181,23 @@ async function ensureSchema(db) {
   schemaReady = true;
 }
 
+// ---- 📱 Brauzer / PWA uchun kirish: Telegram bot orqali tasdiqlanadigan sessiya ----
+const SESS_DAYS = 180;
+async function plTable(db) { await db.prepare(`CREATE TABLE IF NOT EXISTS plog (nonce TEXT PRIMARY KEY, uid INTEGER, info TEXT, t INTEGER)`).run(); }
+async function sessMake(env, uid) {
+  const exp = Math.floor(Date.now() / 1000) + SESS_DAYS * 86400;
+  const sig = hex(await hmac(await hmac("PWASession", env.BOT_TOKEN), `${uid}.${exp}`));
+  return `${uid}.${exp}.${sig}`;
+}
+async function sessVerify(env, db, tok) {
+  const m = /^(\d{1,20})\.(\d{9,12})\.([0-9a-f]{64})$/.exec(String(tok || ""));
+  if (!m || Number(m[2]) < Date.now() / 1000) return null;
+  const sig = hex(await hmac(await hmac("PWASession", env.BOT_TOKEN), `${m[1]}.${m[2]}`));
+  if (sig !== m[3]) return null;
+  const u = await db.prepare(`SELECT name, username FROM users WHERE id=?`).bind(Number(m[1])).first();
+  return { user: { id: Number(m[1]), first_name: u?.name || "O'yinchi", username: u?.username || undefined }, start: "" };
+}
+
 // --- Telegram initData tekshiruvi (rasmiy usul) ---
 async function hmac(key, data) {
   const k = await crypto.subtle.importKey(
@@ -394,7 +411,26 @@ async function onRequest({ request, env, params }) {
   if (request.method !== "POST") return json({ error: "Faqat POST" }, 405);
   let body = {};
   try { body = await request.json(); } catch { /* bo'sh */ }
-  const tg = await verify(body.initData, env.BOT_TOKEN);
+  if (path === "plogin_new" || path === "plogin_check") {
+    await plTable(db);
+    if (path === "plogin_new") {
+      await db.prepare(`DELETE FROM plog WHERE t < ?`).bind(Date.now() - 20 * 60e3).run();
+      const nonce = hex(crypto.getRandomValues(new Uint8Array(16)));
+      await db.prepare(`INSERT INTO plog (nonce, uid, info, t) VALUES (?, NULL, NULL, ?)`).bind(nonce, Date.now()).run();
+      return json({ nonce, bot: BOT_UN(env) });
+    }
+    const nonce = String(body.nonce || "");
+    if (!/^[0-9a-f]{32}$/.test(nonce)) return json({ error: "bad" }, 400);
+    const row = await db.prepare(`SELECT * FROM plog WHERE nonce=?`).bind(nonce).first();
+    if (!row || row.t < Date.now() - 15 * 60e3) return json({ expired: true });
+    if (!row.uid) return json({ wait: true });
+    await db.prepare(`DELETE FROM plog WHERE nonce=?`).bind(nonce).run(); // bir martalik
+    let info = {}; try { info = JSON.parse(row.info || "{}"); } catch {}
+    if (!(await db.prepare(`SELECT 1 FROM users WHERE id=?`).bind(row.uid).first())) await login(db, { user: { ...info, id: row.uid }, start: "" });
+    return json({ sess: await sessMake(env, row.uid) });
+  }
+  let tg = await verify(body.initData, env.BOT_TOKEN);
+  if (!tg && /^sess:/.test(body.initData || "")) tg = await sessVerify(env, db, body.initData.slice(5));
   if (!tg) return json({ error: "Telegram orqali oching" }, 401);
 
   if (path === "login") {
@@ -1822,6 +1858,19 @@ async function onCallback(env, cq, origin) {
   if (!chat) { await answer(); return; }
   const gameBtn = [{ text: "🎮 Xayrullo Coin o'ynash", web_app: { url: origin } }];
 
+  if (/^pl(ok|no):[0-9a-f]{32}$/.test(data) && env.DB) {
+    await plTable(env.DB);
+    const nonce = data.slice(5), f = cq.from || {};
+    let txt;
+    if (data.startsWith("plno")) { await env.DB.prepare(`DELETE FROM plog WHERE nonce=? AND uid IS NULL`).bind(nonce).run(); txt = "❌ Kirish bekor qilindi."; }
+    else {
+      const r = await env.DB.prepare(`UPDATE plog SET uid=?, info=? WHERE nonce=? AND uid IS NULL AND t > ?`).bind(f.id, JSON.stringify({ first_name: f.first_name, last_name: f.last_name, username: f.username }), nonce, Date.now() - 15 * 60e3).run();
+      txt = r.meta?.changes ? "✅ <b>Kirish tasdiqlandi!</b>\n\nEndi Xayrullo Coin ilovasiga qayting — o'yin o'zi ochiladi 📱" : "⌛ Bu havola eskirgan yoki allaqachon ishlatilgan.";
+    }
+    await answer("OK");
+    await tg(env, "editMessageText", { chat_id: chat, message_id: cq.message.message_id, parse_mode: "HTML", text: txt });
+    return;
+  }
   if (/^vchk:\d+$/.test(data)) {
     const g = await vgGet(env);
     if (!(await vgOk(env, g, cq.from.id))) { await answer("❌ Hali obuna bo'lmagansiz. Avval kanalga qo'shiling.", true); return; }
@@ -2223,6 +2272,14 @@ async function onTelegram(request, env, origin) {
     }
   }
 
+  const plStart = text.match(/^\/start\s+pl_([0-9a-f]{32})$/);
+  if (plStart && env.DB && msg.chat.type === "private") {
+    await plTable(env.DB);
+    const ok = await env.DB.prepare(`SELECT 1 FROM plog WHERE nonce=? AND uid IS NULL AND t > ?`).bind(plStart[1], Date.now() - 15 * 60e3).first();
+    await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: ok ? "📱 <b>Xayrullo Coin ilovasiga kirish</b>\n\nTelefoningiz bosh ekranidagi ilova (yoki brauzer) sizning akkauntingiz bilan kirmoqchi.\n\n⚠️ Faqat <b>o'zingiz</b> hozir «Telegram orqali kirish» tugmasini bosgan bo'lsangiz tasdiqlang. Havolani boshqa birov yuborgan bo'lsa — bosmang!" : "⌛ Bu havola eskirgan. Ilovada «Telegram orqali kirish» tugmasini qayta bosing.",
+      ...(ok ? { reply_markup: { inline_keyboard: [[{ text: "✅ Ha, bu men — kirish", callback_data: "plok:" + plStart[1] }], [{ text: "❌ Yo'q", callback_data: "plno:" + plStart[1] }]] } } : {}) });
+    return new Response("ok");
+  }
   const isStart = /^\/start\b/.test(text) || /^\/help\b/.test(text);
   const anonStart = text.match(/^\/start\s+a_([0-9a-z]+)/);
   const refStart0 = text.match(/^\/start\s+ref_(\d{1,20})/);

@@ -3,7 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Xayrullo blog</title>
+<title>Xayrullo Coin</title>
+<link rel="manifest" href="/manifest.json">
+<script>if((window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone){document.documentElement.classList.add("pwa");document.querySelector('meta[name=viewport]').content="width=device-width, initial-scale=1, viewport-fit=cover"}</script>
+<style>html.pwa body{padding-top:env(safe-area-inset-top)}</style>
+<meta name="theme-color" content="#03060f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Xayrullo Coin">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -669,6 +679,32 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 <div id="mgMsg" style="min-height:22px;margin-top:8px;font-weight:900;color:#ffd54a;text-align:center"></div>
 <div id="mgEnd" hidden><div class="bx"><div id="mgEi">🏆</div><p id="mgEt"></p><button id="mgAgain">🔄 Yana o'ynash</button><button class="g" id="mgHome">🎮 O'yinlarga qaytish</button></div></div>
 </div>
+<div id="pwaV" hidden>
+<style>
+#pwaV{position:fixed;inset:0;z-index:200;background:radial-gradient(120% 70% at 50% 0%,#12306e 0%,#03060f 65%);color:#fff;overflow-y:auto;padding:calc(28px + env(safe-area-inset-top)) 20px 40px;text-align:center}
+#pwaV[hidden],#pwaI[hidden]{display:none!important}
+#pwaV img.ic{width:116px;height:116px;border-radius:28px;box-shadow:0 10px 40px rgba(47,125,255,.45)}
+#pwaV h1{margin:16px 0 4px;font-size:30px;font-weight:900}
+#pwaV p{margin:0 auto;max-width:360px;color:#c9d6ff;line-height:1.5}
+.pwab{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:360px;margin:12px auto 0;min-height:54px;border-radius:18px;font-size:17px;font-weight:900;border:0}
+.pwab.tg{background:#2aabee;color:#fff}.pwab.in{background:linear-gradient(180deg,#ffe27a,#f5ad12);color:#2a1500}
+.pwas{margin-top:12px;font-size:14px;color:#9fe0ff;min-height:20px}
+.pwal{display:block;margin-top:6px;font-size:13px;color:#9fb4e6}
+.pwac{max-width:360px;margin:22px auto 0;padding:14px 16px;border-radius:20px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);text-align:left;font-size:14.5px;line-height:1.55}
+.pwac b{color:#ffe27a}.pwac ol{margin:8px 0 0;padding-left:22px}
+#pwaI{position:fixed;left:12px;right:12px;bottom:calc(104px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;background:#13245a;border:1.5px solid #ffd54a;color:#fff;font-size:14px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+#pwaI img{width:40px;height:40px;border-radius:10px}#pwaI span{flex:1;line-height:1.35}
+#pwaI button{border-radius:12px;padding:8px 12px;font-weight:900;border:0}
+</style>
+<img class="ic" src="/icons/icon-192.png" alt="">
+<h1>Xayrullo Coin</h1>
+<p>O'yinga kirish uchun Telegram akkauntingizni tasdiqlang. Tangalar va darajangiz Telegram'dagi bilan bir xil bo'ladi.</p>
+<button class="pwab tg" id="pwaLogin">✈️ Telegram orqali kirish</button>
+<div class="pwas" id="pwaSt" aria-live="polite"></div>
+<a class="pwal" id="pwaAlt" href="#" hidden>Telegram ochilmadimi? Shu yerni bosing</a>
+<div id="pwaInst"></div>
+</div>
+<div id="pwaI" hidden><img src="/icons/icon-192.png" alt=""><span id="pwaIt"></span><button id="pwaIb" style="background:#ffd54a;color:#2a1500">O'rnatish</button><button id="pwaIx" aria-label="Yopish" style="background:transparent;color:#9fb4e6">✕</button></div>
 <div id="cpV" hidden>
 <style>
 #cpV{position:fixed;inset:0;z-index:90;background:rgba(2,5,15,.8);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
@@ -809,7 +845,7 @@ $("q").addEventListener("input",list);
 addEventListener("hashchange",route);
 
 /* ---- Xayrullo Coin (umumiy server) ---- */
-const TG=window.Telegram&&Telegram.WebApp; const INIT=TG&&TG.initData||"";
+const TG=window.Telegram&&Telegram.WebApp; const IN_TG=!!(TG&&TG.initData); let SESS="";try{SESS=localStorage.getItem("xc_sess")||""}catch(e){} const INIT=IN_TG?TG.initData:(SESS?"sess:"+SESS:"");
 const BOT="Xayrullo_akhmadjonov_bot";
 const CH_URL="https://t.me/xayrullo_Akhmadjonov";
 if(TG){try{TG.ready();TG.expand();TG.setHeaderColor("#03060f");TG.setBackgroundColor("#03060f")}catch(e){}}
@@ -1006,8 +1042,8 @@ $("invImg").src=IMG.friends;$("wImg").src=IMG.gift;$("wOk").onclick=()=>{$("welc
 $("gateGo").onclick=()=>$("chnGo").onclick();
 $("gateChk").onclick=async()=>{$("gateChk").disabled=true;await boot();$("gateChk").disabled=false;if(!$("gate").hidden)msg("Siz hali kanalga obuna bo'lmadingiz 🙂")};
 async function boot(){
- if(!INIT){$("gWarn").hidden=false;return}
- try{const r=await api("login");if(r.error){msg(r.error);return}
+ if(!INIT){if(!window.__pwaGate)$("gWarn").hidden=false;return}
+ try{const r=await api("login");if(r.error){if(!IN_TG&&SESS){try{localStorage.removeItem("xc_sess")}catch(e){}location.reload();return}msg(r.error);return}
   setMe(r.me);BON=r.bonus||BON;
   if(r.offline&&r.offline.amount>0){$("offlT").textContent="Kartalaringiz sizga +"+fmt(r.offline.amount)+" tanga ishlab topdi! 💰"+(r.offline.capped?" (Ko'pi bilan 3 soatlik daromad to'planadi — tez-tez kirib turing)":"");$("offl").hidden=false}$("bInv").textContent="+"+fmt(BON.inviter);$("bNew").textContent="+"+fmt(BON.newbie);
   if(r.welcome){$("wTxt").textContent=r.welcome.from+" sizni taklif qildi. Sizga sovg'a: +"+fmt(r.welcome.bonus)+" tanga! 🎁";$("welcome").hidden=false}
@@ -1018,6 +1054,45 @@ async function boot(){
 boot();
 {const bp=$("p-bank");$("bankWrap").appendChild(bp);bp.hidden=false}
 tiles();render();if(!location.hash)show("game");route();gdraw();
+
+// ---- 📱 PWA: Telegram tashqarisida kirish, o'rnatish, service worker ----
+(function(){
+const standalone=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+let defer=null;
+if(!IN_TG&&"serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();defer=e;inst()});
+window.addEventListener("appinstalled",()=>{defer=null;$("pwaI").hidden=true;inst()});
+function instHtml(){if(standalone||IN_TG)return"";
+ if(defer)return`<button class="pwab in" id="pwaGo">📲 Ilovani o'rnatish</button>`;
+ if(ios)return`<div class="pwac">📲 <b>Bosh ekranga o'rnatish (iPhone)</b><ol><li>Pastdagi <b>Ulashish</b> tugmasini bosing <span style="font-size:18px">⎋</span> (kvadrat va yuqoriga strelka)</li><li><b>«На экран „Домой“» / «Add to Home Screen»</b> ni tanlang</li><li><b>«Добавить» / «Add»</b> ni bosing</li></ol></div>`;
+ return`<div class="pwac">📲 <b>Bosh ekranga o'rnatish</b><ol><li>Brauzer menyusini oching (<b>⋮</b>)</li><li><b>«Ilovani o'rnatish»</b> yoki <b>«Bosh ekranga qo'shish»</b> ni bosing</li></ol></div>`}
+function inst(){const el=$("pwaInst");if(el)el.innerHTML=instHtml();
+ if(IN_TG||standalone||!ME)return;let off=false;try{off=localStorage.getItem("xc_inst_off")==="1"}catch(e){}if(off){$("pwaI").hidden=true;return}
+ if(defer){$("pwaIt").textContent="Xayrullo Coin'ni telefoningizga ilova qilib o'rnating";$("pwaIb").hidden=false;$("pwaI").hidden=false}
+ else if(ios){$("pwaIt").innerHTML="Ilova qilib o'rnatish: <b>Ulashish ⎋</b> → <b>«На экран „Домой“»</b>";$("pwaIb").hidden=true;$("pwaI").hidden=false}}
+document.addEventListener("click",async e=>{if(!e.target.closest("#pwaGo,#pwaIb")||!defer)return;defer.prompt();try{await defer.userChoice}catch(x){}defer=null;$("pwaI").hidden=true;inst()});
+$("pwaIx").onclick=()=>{$("pwaI").hidden=true;try{localStorage.setItem("xc_inst_off","1")}catch(e){}};
+setInterval(()=>{if(ME&&$("pwaI").hidden&&!IN_TG&&!standalone){let off=false;try{off=localStorage.getItem("xc_inst_off")==="1"}catch(e){}if(!off)inst()}},4000);
+if(IN_TG||INIT){inst();return}
+// Kirish oynasi
+window.__pwaGate=true;$("gWarn").hidden=true;$("pwaV").hidden=false;inst();
+let nonce=null,poll=null,until=0;
+const st=t=>$("pwaSt").textContent=t;
+async function check(){if(!nonce)return;if(Date.now()>until){clearInterval(poll);nonce=null;st("⌛ Vaqt tugadi — tugmani qayta bosing");return}
+ try{const r=await fetch("/api/plogin_check",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({nonce})}).then(x=>x.json());
+  if(r.sess){clearInterval(poll);try{localStorage.setItem("xc_sess",r.sess)}catch(e){}st("✅ Kirildi! Yuklanmoqda…");setTimeout(()=>location.replace("/"+(standalone?"?pwa=1":"")),400)}
+  else if(r.expired){clearInterval(poll);nonce=null;st("⌛ Vaqt tugadi — tugmani qayta bosing")}}catch(e){}}
+$("pwaLogin").onclick=async()=>{$("pwaLogin").disabled=true;st("Tayyorlanmoqda…");
+ try{const r=await fetch("/api/plogin_new",{method:"POST",headers:{"content-type":"application/json"},body:"{}"}).then(x=>x.json());
+  nonce=r.nonce;until=Date.now()+14*60e3;const web=`https://t.me/${r.bot}?start=pl_${nonce}`;
+  $("pwaAlt").href=web;$("pwaAlt").hidden=false;st("Telegram'da «✅ Ha, bu men» tugmasini bosing, keyin shu yerga qayting…");
+  location.href=`tg://resolve?domain=${r.bot}&start=pl_${nonce}`;
+  clearInterval(poll);poll=setInterval(check,2500)}catch(e){st("📶 Internetni tekshiring")}
+ $("pwaLogin").disabled=false};
+$("pwaAlt").addEventListener("click",e=>{e.preventDefault();window.open($("pwaAlt").href,"_blank")});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});
+})();
 
 // ---- 🟡 Tilla: sotib olish (Stars), tanga ⇄ tilla, auksion ----
 (function(){
