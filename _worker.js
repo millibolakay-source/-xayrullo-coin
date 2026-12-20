@@ -17,7 +17,7 @@ const DAILY_REWARDS = [500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 25000, 5
 const COMBO_REWARD = 20000;
 const CARD_MAX_LV = 50;
 const REF10_GOAL = 10, REF10_PRIZE = 100000; // 10 ta do'st — 100 000 tanga
-const REF_TIERS = [{ k: "ref3", g: 3, p: 25000 }, { k: "ref5", g: 5, p: 50000 }, { k: "ref10", g: 10, p: 100000 }, { k: "ref15", g: 15, p: 300000 }, { k: "ref20", g: 20, p: 600000 }, { k: "ref21", g: 21, p: 800000 }, { k: "ref22", g: 22, p: 1000000 }, { k: "ref23", g: 23, p: 1500000 }, { k: "ref24", g: 24, p: 2000000 }, { k: "ref25", g: 25, p: 2500000 }];
+const REF_TIERS = [{ k: "ref3", g: 3, p: 25000 }, { k: "ref5", g: 5, p: 50000 }, { k: "ref10", g: 10, p: 100000 }, { k: "ref15", g: 15, p: 300000 }, { k: "ref20", g: 20, p: 600000 }, { k: "ref21", g: 21, p: 800000 }, { k: "ref22", g: 22, p: 1000000 }, { k: "ref23", g: 23, p: 1500000 }, { k: "ref24", g: 24, p: 2000000 }, { k: "ref25", g: 25, p: 2500000 }, { k: "ref26", g: 26, p: 3000000 }, { k: "ref27", g: 27, p: 4000000 }, { k: "ref28", g: 28, p: 5000000 }, { k: "ref29", g: 29, p: 6000000 }, { k: "ref30", g: 30, p: 7000000 }];
 const LATE_REF_MS = 14 * 24 * 3600e3; // yangi o'yinchi 48 soat ichida taklif havolasi bilan kirsa ham hisoblanadi
 
 // Kartalar (Hamster "Mine" g'oyasi): bc — boshlang'ich narx, bp — 1-darajadagi soatlik daromad
@@ -165,6 +165,11 @@ async function ensureSchema(db) {
     ["ref23", "INTEGER NOT NULL DEFAULT 0"],
     ["ref24", "INTEGER NOT NULL DEFAULT 0"],
     ["ref25", "INTEGER NOT NULL DEFAULT 0"],
+    ["ref26", "INTEGER NOT NULL DEFAULT 0"],
+    ["ref27", "INTEGER NOT NULL DEFAULT 0"],
+    ["ref28", "INTEGER NOT NULL DEFAULT 0"],
+    ["ref29", "INTEGER NOT NULL DEFAULT 0"],
+    ["ref30", "INTEGER NOT NULL DEFAULT 0"],
     ["skins", "TEXT NOT NULL DEFAULT ''"], // sotib olingan tanga dizaynlari
     ["skin", "TEXT NOT NULL DEFAULT ''"], // tanlangan dizayn
     ["vip", "INTEGER NOT NULL DEFAULT 0"], // VIP tugash vaqti (ms)
