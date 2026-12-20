@@ -781,6 +781,86 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 <div class="bks" id="tySt"></div>
 </div>
 </div>
+<style id="theme3d">
+/* ===== 3D premium qatlam: faqat ko'rinish. Mantiqqa tegmaydi ===== */
+:root{--gold1:#fff3c4;--gold2:#f5c542;--gold3:#b9780e;--lip:#8a5300;--ink:#f4f6ff}
+body{background:#04050d;font-variant-numeric:tabular-nums}
+body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
+ background:radial-gradient(40% 30% at 20% 12%,rgba(255,190,70,.20),transparent 70%),
+ radial-gradient(45% 35% at 85% 30%,rgba(70,110,255,.22),transparent 70%),
+ radial-gradient(50% 40% at 50% 100%,rgba(150,60,255,.18),transparent 70%),
+ linear-gradient(180deg,#0a0f2a 0%,#060818 45%,#03040b 100%);
+ animation:bgDrift 26s ease-in-out infinite alternate;will-change:transform}
+@keyframes bgDrift{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(-3%,2%,0) scale(1.06)}}
+
+/* Shisha + chuqurlik: kartalar */
+.glass,.stats3 .st,.dlc,.gmc,.lot,.auc,.tlc,.tlx,.mile,.ust div,.aubn,.cpb,.wbox,.aut,.aunote,.pwac{
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -3px 0 rgba(0,0,0,.35),0 2px 0 rgba(255,205,110,.10),0 14px 28px -10px rgba(0,0,0,.75),0 0 22px -6px rgba(255,190,70,.22)!important}
+.stats3 .st,.dlc,.gmc,.auc,.aubn,.tlp button,.lot{transform:translateZ(0);transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s,filter .18s}
+.gmc,.auc,.stats3 .st{background-image:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,0) 38%)!important;background-color:rgba(18,24,60,.88)}
+.stats3 .st:active,.dlc:active,.gmc:active,.auc:active,.aubn:active,.lot:active{transform:perspective(600px) rotateX(6deg) translateY(3px) scale(.975);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),inset 0 -1px 0 rgba(0,0,0,.3),0 4px 10px -4px rgba(0,0,0,.8)!important}
+.gmc .gi,.dlc .dli,.stats3 .sti,.auc .em2,.aui{display:inline-block;filter:drop-shadow(0 6px 6px rgba(0,0,0,.55)) drop-shadow(0 0 10px rgba(255,200,90,.25));transform:translateZ(0)}
+.gmc:hover .gi,.gmc:active .gi{animation:icoBob .5s ease}
+@keyframes icoBob{40%{transform:translateY(-5px) rotate(-6deg) scale(1.08)}}
+
+/* 3D tugmalar: oltin, pastki "lab" bilan bosiladi */
+.gmc button,.go,.stb,.mgbtn,.lot .bid button,.aut button,.pwab.in,#uEnd button:not(.g),.tlx .go:not(.alt),.cpb .go,.bkopen{
+ background:linear-gradient(180deg,var(--gold1) 0%,var(--gold2) 45%,#e09a12 100%)!important;color:#2a1500!important;border:0!important;
+ box-shadow:inset 0 2px 0 rgba(255,255,255,.7),inset 0 -2px 0 rgba(160,90,0,.45),0 5px 0 var(--lip),0 10px 18px -4px rgba(0,0,0,.6)!important;
+ transform:translateY(0);transition:transform .08s,box-shadow .08s;text-shadow:0 1px 0 rgba(255,255,255,.45)}
+.gmc button:active,.go:active,.stb:active,.mgbtn:active,.lot .bid button:active,.aut button:active,.pwab.in:active,#uEnd button:not(.g):active,.tlx .go:not(.alt):active,.cpb .go:active,.bkopen:active{
+ transform:translateY(4px);box-shadow:inset 0 2px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(160,90,0,.4),0 1px 0 var(--lip),0 3px 8px -2px rgba(0,0,0,.6)!important}
+.tlo,.tlx .go.alt,#uEnd button.g,.ca,.uh button,.pwab.tg{box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 0 rgba(0,0,0,.45),0 8px 14px -4px rgba(0,0,0,.55)!important;transition:transform .08s,box-shadow .08s}
+.tlo:active,.tlx .go.alt:active,#uEnd button.g:active,.ca:active,.uh button:active,.pwab.tg:active{transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 1px 0 rgba(0,0,0,.45)!important}
+.tlp button{box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 4px 0 rgba(0,0,0,.5),0 10px 16px -6px rgba(0,0,0,.6)!important}
+.tlp button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.5)!important}
+
+/* Pastki menyu: suzuvchi shisha */
+.nav{backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);
+ background:linear-gradient(180deg,rgba(40,48,100,.72),rgba(8,10,30,.9))!important;border:1px solid rgba(255,210,120,.28)!important;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 18px 40px -10px rgba(0,0,0,.9),0 0 30px -10px rgba(255,190,70,.35)!important}
+.nv{transition:transform .2s cubic-bezier(.2,.9,.3,1.4),color .2s}
+.nv:active{transform:scale(.9)}
+.nv.on{transform:translateY(-3px)}
+.nv.on svg{filter:drop-shadow(0 4px 6px rgba(0,0,0,.6)) drop-shadow(0 0 10px rgba(255,200,60,.9))!important}
+
+/* Asosiy tanga: 3D egilish va suzish */
+.stage{perspective:900px}
+.tap{transform-style:preserve-3d}
+.tap .coin{transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .22s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 22px 22px rgba(0,0,0,.6)) drop-shadow(0 0 26px rgba(255,190,70,.28))!important}
+.tap.hit .coin{transition-duration:.06s}
+.cdeco{animation:decoFloat 5s ease-in-out infinite}
+@keyframes decoFloat{50%{transform:translateY(-4px)}}
+#gBal{display:inline-block;text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 18px rgba(255,210,110,.35);transition:transform .15s}
+#gBal.bump{transform:scale(1.07)}
+
+/* Bo'limlar almashishi */
+.view:not([hidden]){animation:viewIn .38s cubic-bezier(.2,.8,.2,1)}
+@keyframes viewIn{from{opacity:0;transform:perspective(900px) translateY(14px) rotateX(4deg)}to{opacity:1;transform:none}}
+#uchV:not([hidden]),#mgV:not([hidden]),#tyOv:not([hidden]),#bashV:not([hidden]),#arenaV:not([hidden]){animation:ovIn .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes ovIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+#aucD:not([hidden]) .sh,#cpV:not([hidden]) .cpb,#resPop:not([hidden])>*,#uEnd:not([hidden]) .bx{animation:popIn .4s cubic-bezier(.2,1.2,.3,1)}
+@keyframes popIn{from{opacity:0;transform:translateY(24px) scale(.9)}to{opacity:1;transform:none}}
+
+/* Mini-o'yinlar: hajmli kataklar (taxtaning o'zi egilmaydi — bosish aniq qoladi) */
+#ub{box-shadow:inset 0 2px 0 rgba(255,255,255,.12),inset 0 -6px 18px rgba(0,0,0,.55),0 18px 36px -12px rgba(0,0,0,.85),0 0 30px rgba(255,190,60,.22)!important}
+.ut span{background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.04) 55%,rgba(0,0,0,.18))!important;
+ box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.35),0 4px 6px -2px rgba(0,0,0,.55)!important;
+ text-shadow:0 3px 4px rgba(0,0,0,.45);transition:transform .15s}
+.ut.sel span{transform:translateY(-3px) scale(1.06);box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 0 0 2px #ffd54a,0 8px 14px -2px rgba(255,190,60,.55)!important}
+.ut.pop span{animation:tilePop .22s ease-out forwards}
+@keyframes tilePop{0%{transform:scale(1)}50%{transform:scale(1.3) rotate(12deg);filter:brightness(1.8)}100%{transform:scale(.2) rotate(30deg);opacity:0}}
+.ptl{box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -4px 0 rgba(0,0,0,.35),0 6px 10px -4px rgba(0,0,0,.6)!important;transition:transform .1s}
+.ptl:not(.blk):active{transform:translateY(3px)!important}
+.mgb,.ust div{background-image:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,0) 40%)}
+.ust b{background:linear-gradient(180deg,#fff6d0,#ffd54a 55%,#e8a313);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 2px 0 rgba(0,0,0,.4))}
+
+/* Zarrachalar qatlami */
+#fx3d{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:300}
+.lbinfo{color:#aab6e0}
+@media (prefers-reduced-motion:reduce){body::before,.cdeco{animation:none}.view:not([hidden]){animation:none}}
+</style>
+<canvas id="fx3d" aria-hidden="true"></canvas>
 <script>
 {
 const IMG=Object.fromEntries(["school", "cap", "teacher", "friends", "cal", "book", "camera", "star", "apple", "bell", "gift", "heart", "house", "people", "photos", "grid"].map(n=>[n,n+".webp"]));
@@ -1054,6 +1134,42 @@ async function boot(){
 boot();
 {const bp=$("p-bank");$("bankWrap").appendChild(bp);bp.hidden=false}
 tiles();render();if(!location.hash)show("game");route();gdraw();
+
+// ---- ✨ 3D effektlar: tanga egilishi, uchqunlar, balans animatsiyasi, konfetti (faqat ko'rinish) ----
+(function(){
+const RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+const cv=$("fx3d");if(!cv||!cv.getContext)return;const cx=cv.getContext("2d");
+let W=0,H=0,DPR=1,P=[],run=false;
+function size(){DPR=Math.min(2,window.devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0)}
+size();addEventListener("resize",size);
+const GOLD=["#fff3c4","#ffd54a","#f5ad12","#ffe9a0","#ffffff"],CONF=["#ffd54a","#ff4d6d","#4fc3ff","#7dffb3","#b77dff","#ffffff"];
+function burst(x,y,n,opt){if(RM)return;opt=opt||{};for(let i=0;i<n;i++){const a=opt.up?(-Math.PI/2+(Math.random()-.5)*Math.PI*.9):Math.random()*Math.PI*2,sp=(opt.sp||5)*(.4+Math.random());
+ P.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-(opt.up?2:1),g:opt.g||.22,l:1,d:opt.d||(.018+Math.random()*.02),r:opt.r||(1.5+Math.random()*2.5),c:(opt.c||GOLD)[i%(opt.c||GOLD).length],sq:!!opt.sq,rot:Math.random()*6,vr:(Math.random()-.5)*.4})}
+ if(P.length>420)P.splice(0,P.length-420);if(!run){run=true;requestAnimationFrame(step)}}
+function step(){cx.clearRect(0,0,W,H);cx.globalCompositeOperation="lighter";for(let i=P.length-1;i>=0;i--){const p=P[i];p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;p.vx*=.985;p.l-=p.d;p.rot+=p.vr;if(p.l<=0||p.y>H+20){P.splice(i,1);continue}
+ cx.globalAlpha=Math.max(0,p.l);cx.fillStyle=p.c;if(p.sq){cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);cx.fillRect(-p.r,-p.r*.5,p.r*2,p.r);cx.restore()}else{cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.283);cx.fill();if(!p.sq&&p.r>2.2){cx.globalAlpha*=.22;cx.beginPath();cx.arc(p.x,p.y,p.r*1.9,0,6.283);cx.fill()}}}
+ cx.globalAlpha=1;cx.globalCompositeOperation="source-over";if(P.length)requestAnimationFrame(step);else{run=false;cx.clearRect(0,0,W,H)}}
+window.fxBurst=burst;
+// Tanga: barmoq tomonga 3D egilish + uchqun
+const tap=$("tap");let rt=null;
+if(tap){tap.addEventListener("pointerdown",e=>{const r=tap.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+ tap.style.setProperty("--ry",(x*26).toFixed(1)+"deg");tap.style.setProperty("--rx",(-y*26).toFixed(1)+"deg");clearTimeout(rt);
+ rt=setTimeout(()=>{tap.style.setProperty("--rx","0deg");tap.style.setProperty("--ry","0deg")},140);
+ if(!tap.classList.contains("tired"))burst(e.clientX,e.clientY,8,{up:true,sp:4.2,g:.3,d:.035,c:["#ffd54a","#f5ad12","#ffe9a0","#ffb300"]})},{passive:true})}
+// Balans: raqamlar silliq o'zgaradi
+const bal=$("gBal");if(bal&&!RM){let shown=null,busy=false,anim=null;
+ const num=t=>{const s=String(t).replace(/[\s\u00a0]/g,"");return /^\d+$/.test(s)?Number(s):null};
+ new MutationObserver(()=>{if(busy)return;const tgt=num(bal.textContent);if(tgt==null){shown=null;return}
+  if(shown==null||Math.abs(tgt-shown)<1){shown=tgt;return}
+  const from=shown,t0=performance.now(),dur=Math.min(700,220+Math.log10(Math.abs(tgt-from)+1)*90);cancelAnimationFrame(anim);
+  if(tgt>from){bal.classList.add("bump");setTimeout(()=>bal.classList.remove("bump"),160)}
+  const fr=now=>{const k=Math.min(1,(now-t0)/dur),e=1-Math.pow(1-k,3),v=Math.round(from+(tgt-from)*e);busy=true;bal.textContent=fmt(v);busy=false;shown=v;if(k<1)anim=requestAnimationFrame(fr)};
+  busy=true;bal.textContent=fmt(from);busy=false;anim=requestAnimationFrame(fr)}).observe(bal,{childList:true,characterData:true,subtree:true})}
+// G'alaba oynalari ochilganda konfetti
+["uEnd","resPop","welcome"].forEach(id=>{const el=$(id);if(!el)return;new MutationObserver(()=>{if(!el.hidden){const w=innerWidth;burst(w*.25,innerHeight*.35,40,{c:CONF,sq:true,sp:9,g:.18,d:.008,r:4});burst(w*.75,innerHeight*.35,40,{c:CONF,sq:true,sp:9,g:.18,d:.008,r:4})}}).observe(el,{attributes:true,attributeFilter:["hidden"]})});
+// Har qanday "+tanga" yoki "🎉" xabarida yengil uchqun
+const gm=$("gMsg");if(gm)new MutationObserver(()=>{if(/🎉|\+\d|✅/.test(gm.textContent||"")){const r=gm.getBoundingClientRect();if(r.width)burst(r.left+r.width/2,r.top+r.height/2,16,{sp:5,g:.15})}}).observe(gm,{childList:true,characterData:true,subtree:true});
+})();
 
 // ---- 📱 PWA: Telegram tashqarisida kirish, o'rnatish, service worker ----
 (function(){
