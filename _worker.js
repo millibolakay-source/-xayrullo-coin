@@ -2278,6 +2278,14 @@ async function onTelegram(request, env, origin) {
 
   // ---- 🎬 Kod bilan video: admin video yuboradi → kod beriladi; odamlar kodni yozib videoni oladi ----
   const vStart = text.match(/^\/start\s+v_(\d{1,7})/);
+  if (!isAdmin && /^\/(del|kodlar|upload|obuna|obunaoff|lot|lotlar|lotnamuna|lotbekor|sovgalar|karta|kartaoff|tolovlar|match|natija|bekor|matchlar|ailimit|aitest|bctest)\b/.test(text)) {
+    await tg(env, "sendMessage", { chat_id: chat, text: "🔒 Bu buyruq faqat admin uchun." });
+    return new Response("ok");
+  }
+  if (!isAdmin && (msg.video || msg.document || msg.animation)) {
+    await tg(env, "sendMessage", { chat_id: chat, text: "🔒 Videolarni faqat admin yuklaydi.\n\n🎬 Video olish uchun uning kodini yozing, masalan: 12" });
+    return new Response("ok");
+  }
   const fwdChan = msg.forward_origin?.type === "channel" ? msg.forward_origin.chat : msg.forward_from_chat?.type === "channel" ? msg.forward_from_chat : null;
   if (isAdmin && fwdChan && env.DB) {
     const me = await tg(env, "getMe", {});
