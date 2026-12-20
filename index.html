@@ -861,6 +861,87 @@ body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none
 @media (prefers-reduced-motion:reduce){body::before,.cdeco{animation:none}.view:not([hidden]){animation:none}}
 </style>
 <canvas id="fx3d" aria-hidden="true"></canvas>
+<style id="theme3d2">
+/* ===== Modern Luxury 3D — 2-bosqich ===== */
+body::before{background:radial-gradient(55% 35% at 50% 8%,rgba(255,196,90,.16),transparent 70%),radial-gradient(45% 35% at 90% 35%,rgba(60,100,255,.18),transparent 70%),radial-gradient(50% 40% at 10% 80%,rgba(120,60,255,.14),transparent 70%),linear-gradient(180deg,#0b1230 0%,#070b1f 45%,#03050d 100%)!important}
+#snow{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:-1}
+/* SVG ikonkalar */
+.x3{width:1em;height:1em;display:block;overflow:visible;filter:drop-shadow(0 3px 3px rgba(0,0,0,.5))}
+.gmc .gi.hasx3{font-size:52px;line-height:1;margin:2px 0 2px}
+.gmc .gi.hasx3 .x3{filter:drop-shadow(0 8px 8px rgba(0,0,0,.55)) drop-shadow(0 0 14px rgba(255,200,90,.28))}
+.gmc{border:1px solid rgba(255,215,140,.32)!important;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02) 40%),linear-gradient(180deg,rgba(26,34,78,.9),rgba(10,14,36,.92))!important}
+.gmc .tag{box-shadow:0 3px 8px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.4)}
+.nv .nvx{width:28px;height:28px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.55)) saturate(.75) brightness(.85);transition:filter .2s,transform .25s cubic-bezier(.2,.9,.3,1.4)}
+.nv.on .nvx{filter:drop-shadow(0 4px 4px rgba(0,0,0,.6)) drop-shadow(0 0 10px rgba(255,200,90,.85))!important;transform:translateY(-2px) scale(1.12)}
+.nv{position:relative}
+.nv.on::before{content:"";position:absolute;inset:4px 6px;border-radius:22px;background:radial-gradient(70% 60% at 50% 40%,rgba(255,200,90,.28),rgba(255,200,90,0) 70%);box-shadow:inset 0 0 0 1px rgba(255,215,140,.25);z-index:-1}
+.nav{left:12px!important;right:12px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;border-radius:30px!important}
+
+/* Bosh ekran: hamma narsa ixcham, medalyon katta */
+.gtop{padding-top:0!important}
+.gtop .lg{min-height:26px!important;font-size:12px!important}
+.gtop .bal{margin:6px 0 0!important}
+.gtop .bal b{font-size:44px!important;font-weight:900;background:linear-gradient(180deg,#ffffff 0%,#fff1c2 55%,#ffd36a 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45)) drop-shadow(0 0 14px rgba(255,200,90,.35));text-shadow:none!important}
+.gtop .bal .mc{width:38px!important;height:38px!important;animation:coinSpin 6s ease-in-out infinite}
+@keyframes coinSpin{0%,80%,100%{transform:rotateY(0)}90%{transform:rotateY(180deg)}}
+.gtop .lgbar{height:5px!important;margin:5px auto 2px!important}
+.gtop .lgt{font-size:11px!important}
+.gtop .stats3{margin-top:6px!important;gap:5px!important}
+.gtop .stats3 .st{display:grid!important;grid-template-columns:auto minmax(0,1fr);column-gap:6px;align-items:center;padding:4px 7px!important;border-radius:12px!important;text-align:left;min-height:0}.gtop .stats3 .st .sti{grid-row:span 2}.gtop .stats3 .st small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gtop .stats3 .st .sti{font-size:18px!important;flex:none}
+.gtop .stats3 .st small{font-size:9px!important;line-height:1.1;display:block;opacity:.85}
+.gtop .stats3 .st b{font-size:12.5px!important;margin:0!important;display:block}
+.gtop .r10{margin-top:6px!important;padding:4px 10px!important;border-radius:12px!important;gap:8px!important}
+.gtop .r10i{font-size:20px!important}
+.gtop .r10t b{font-size:11px!important}
+.gtop .r10t small{font-size:9.5px!important}
+.gtop .r10bar{height:3px!important;margin:2px 0 1px!important}
+.gtop .r10go{font-size:16px!important}
+.gtop .dlrow{margin-top:6px!important;gap:5px!important}
+.gtop .dlrow .dlc{padding:4px 4px!important;border-radius:12px!important;flex-direction:row!important;gap:5px!important;justify-content:center}
+.gtop .dlc .dli{font-size:20px!important}
+.gtop .dlc b{font-size:11.5px!important}
+.gtop .dlc small{display:none!important}
+.aubn{margin-top:6px!important;padding:4px 10px!important;border-radius:12px!important;gap:8px!important}
+.aubn .aui{font-size:20px!important}.aubn b{font-size:13px!important}.aubn small{font-size:9.5px!important}.aubn .aut3{padding:3px 8px!important;font-size:12px!important}
+.stage{width:min(82vw,345px)!important;margin-top:26px!important}
+.tap::after{content:"";position:absolute;inset:4%;border-radius:50%;pointer-events:none;background:conic-gradient(from 0deg,transparent 0 70%,rgba(255,255,255,.35) 78%,transparent 86%);mix-blend-mode:screen;animation:shine 5s linear infinite;-webkit-mask:radial-gradient(circle,transparent 61%,#000 62%,#000 70%,transparent 71%);mask:radial-gradient(circle,transparent 61%,#000 62%,#000 70%,transparent 71%)}
+@keyframes shine{to{transform:rotate(360deg)}}
+.tap .coin{filter:drop-shadow(0 26px 24px rgba(0,0,0,.65)) drop-shadow(0 0 34px rgba(255,190,70,.35))!important}
+.fl{font-size:34px!important;background:linear-gradient(180deg,#fff 0%,#ffe9a0 45%,#f5ad12 100%);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 2px 0 rgba(120,70,0,.9)) drop-shadow(0 0 10px rgba(255,200,90,.8));text-shadow:none!important;animation:fl3 .9s cubic-bezier(.2,.7,.3,1) forwards!important}
+@keyframes fl3{0%{transform:translateY(0) scale(.6);opacity:0}15%{transform:translateY(-14px) scale(1.15);opacity:1}100%{transform:translateY(-120px) scale(.9);opacity:0}}
+
+/* Do'kon: VIP tilla kartalari */
+.tlc{background:linear-gradient(160deg,#2b2006,#6b4a08 48%,#241904)!important;border:1.5px solid #ffd76a!important}
+.tlp button{background:linear-gradient(160deg,rgba(255,236,170,.16),rgba(0,0,0,.35))!important;border:1px solid rgba(255,215,120,.7)!important;overflow:hidden;position:relative}
+.tlp button b{font-size:28px!important;background:linear-gradient(180deg,#fff,#ffe27a 50%,#e0a01a);-webkit-background-clip:text;background-clip:text;color:transparent!important;filter:drop-shadow(0 2px 0 rgba(0,0,0,.4))}
+.tlp button span{background:linear-gradient(180deg,#fff,#f0e6c8)!important;box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.tlp button:last-child{border:1.5px solid #ffe27a!important;box-shadow:0 0 22px rgba(255,200,60,.55),inset 0 1px 0 rgba(255,255,255,.4),0 4px 0 rgba(0,0,0,.5)!important}
+.tlp button:last-child::before{content:"TOP";position:absolute;top:6px;left:6px;font-size:10px;font-weight:900;padding:2px 7px;border-radius:7px;background:linear-gradient(180deg,#ff6b81,#d1003a);color:#fff;letter-spacing:.5px;box-shadow:0 2px 6px rgba(209,0,58,.6)}
+.tlp button:last-child::after,.vipc::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.35) 45%,transparent 60%);transform:translateX(-120%);animation:sweep 3.2s ease-in-out infinite;pointer-events:none}
+@keyframes sweep{60%,100%{transform:translateX(120%)}}
+
+/* Auksion: podium, nur, raqamli taymer */
+.auc .pic{background:radial-gradient(60% 55% at 50% 40%,rgba(255,215,130,.32),rgba(255,215,130,0) 70%),linear-gradient(180deg,rgba(255,255,255,.04),rgba(0,0,0,.25))!important;overflow:visible!important}
+.auc .pic::before{content:"";position:absolute;left:18%;right:18%;top:-6%;bottom:22%;background:linear-gradient(180deg,rgba(255,240,200,.28),rgba(255,240,200,0));clip-path:polygon(35% 0,65% 0,100% 100%,0 100%);pointer-events:none}
+.auc .pic::after{content:"";position:absolute;left:16%;right:16%;bottom:7%;height:14%;border-radius:50%;background:radial-gradient(ellipse at 50% 35%,#fff6d0 0%,#f2c14e 35%,#8a5500 75%);box-shadow:0 6px 10px rgba(0,0,0,.6),0 0 18px rgba(255,200,90,.45);z-index:0}
+.auc .pic img,.auc .pic .em2{position:relative;z-index:1;width:78%!important;height:78%!important;margin-bottom:12%;animation:giftFloat 3s ease-in-out infinite;filter:drop-shadow(0 10px 8px rgba(0,0,0,.5))}
+.auc .pic .em2{width:auto!important;height:auto!important}
+@keyframes giftFloat{50%{transform:translateY(-5px)}}
+.auc .tmb{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace!important;font-weight:800!important;letter-spacing:.5px;color:#ffe9a0;background:linear-gradient(180deg,rgba(20,24,50,.95),rgba(6,8,20,.95))!important;border:1px solid rgba(255,215,120,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 4px 10px rgba(0,0,0,.5);z-index:2}
+.auc .wb,.auc .mineb{z-index:2}
+.auc .pr{font-size:20px!important;text-shadow:0 0 12px rgba(255,200,90,.45)}
+
+/* Uchtalik: kristallar */
+.ut span{font-size:0!important}
+.ut span .gem3{width:82%;height:82%;filter:drop-shadow(0 3px 2px rgba(0,0,0,.55));transition:transform .18s}
+.ut.sel span .gem3{transform:scale(1.12) rotate(-6deg);filter:drop-shadow(0 3px 2px rgba(0,0,0,.55)) drop-shadow(0 0 8px rgba(255,230,150,.95))}
+.ut span::after{content:"";position:absolute;width:30%;height:16%;left:24%;top:20%;border-radius:50%;background:rgba(255,255,255,.55);filter:blur(1px);opacity:.0;animation:twinkle 4s ease-in-out infinite;animation-delay:calc(var(--d,0) * 1s)}
+.ut span{position:relative}
+@keyframes twinkle{0%,85%,100%{opacity:0}92%{opacity:.9}}
+@media (prefers-reduced-motion:reduce){.tap::after,.tlp button:last-child::after,.auc .pic img,.auc .pic .em2,.gtop .bal .mc{animation:none!important}}
+</style>
+<canvas id="snow" aria-hidden="true"></canvas>
 <script>
 {
 const IMG=Object.fromEntries(["school", "cap", "teacher", "friends", "cal", "book", "camera", "star", "apple", "bell", "gift", "heart", "house", "people", "photos", "grid"].map(n=>[n,n+".webp"]));
@@ -1135,6 +1216,75 @@ boot();
 {const bp=$("p-bank");$("bankWrap").appendChild(bp);bp.hidden=false}
 tiles();render();if(!location.hash)show("game");route();gdraw();
 
+// ---- 🎨 3D SVG ikonkalar va qimmatbaho toshlar (faqat ko'rinish) ----
+(function(){
+const DEFS=`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="xGo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff6cf"/><stop offset=".45" stop-color="#f7c948"/><stop offset="1" stop-color="#a8680a"/></linearGradient>
+<linearGradient id="xGoD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2c14e"/><stop offset="1" stop-color="#7a4800"/></linearGradient>
+<linearGradient id="xSi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#c9d3e6"/><stop offset="1" stop-color="#5d6b8a"/></linearGradient>
+<linearGradient id="xBl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8e4ff"/><stop offset=".5" stop-color="#2f7dff"/><stop offset="1" stop-color="#112f8c"/></linearGradient>
+<linearGradient id="xRe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb3c0"/><stop offset=".5" stop-color="#ff3d5e"/><stop offset="1" stop-color="#7e0b24"/></linearGradient>
+<linearGradient id="xGr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c2ffd9"/><stop offset=".5" stop-color="#22c46e"/><stop offset="1" stop-color="#0a5530"/></linearGradient>
+<linearGradient id="xPu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ecd4ff"/><stop offset=".5" stop-color="#9b4dff"/><stop offset="1" stop-color="#3a0d86"/></linearGradient>
+<linearGradient id="xBr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9a86a"/><stop offset=".5" stop-color="#a95a1c"/><stop offset="1" stop-color="#4e2508"/></linearGradient>
+<linearGradient id="xYe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a3"/><stop offset=".5" stop-color="#ffcc1a"/><stop offset="1" stop-color="#b37800"/></linearGradient>
+<linearGradient id="xDk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b7590"/><stop offset=".5" stop-color="#2a3045"/><stop offset="1" stop-color="#0c0f18"/></linearGradient>
+<linearGradient id="xIv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf4"/><stop offset="1" stop-color="#e6d9b8"/></linearGradient>
+<radialGradient id="xBall" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e3e8f2"/><stop offset="1" stop-color="#8d97ad"/></radialGradient>
+<radialGradient id="gB" cx=".35" cy=".25" r=".9"><stop offset="0" stop-color="#eaffff"/><stop offset=".35" stop-color="#5fd0ff"/><stop offset="1" stop-color="#0b3fb0"/></radialGradient>
+<radialGradient id="gY" cx=".35" cy=".25" r=".9"><stop offset="0" stop-color="#fffbe0"/><stop offset=".4" stop-color="#ffc928"/><stop offset="1" stop-color="#b35f00"/></radialGradient>
+<radialGradient id="gP" cx=".35" cy=".25" r=".9"><stop offset="0" stop-color="#f6e6ff"/><stop offset=".4" stop-color="#b061ff"/><stop offset="1" stop-color="#4a0b99"/></radialGradient>
+<radialGradient id="gR" cx=".35" cy=".25" r=".9"><stop offset="0" stop-color="#ffe3e8"/><stop offset=".4" stop-color="#ff2d55"/><stop offset="1" stop-color="#7a0020"/></radialGradient>
+<radialGradient id="gG" cx=".35" cy=".25" r=".9"><stop offset="0" stop-color="#e6fff2"/><stop offset=".4" stop-color="#1fd17a"/><stop offset="1" stop-color="#035a2f"/></radialGradient>
+</defs></svg>`;
+document.body.insertAdjacentHTML("afterbegin",DEFS);
+const S=b=>`<svg class="x3" viewBox="0 0 64 64" aria-hidden="true">${b}</svg>`;
+const SH=`<ellipse cx="32" cy="60" rx="18" ry="3" fill="#000" opacity=".35"/>`;
+const I={
+auc:S(SH+`<ellipse cx="42" cy="55" rx="15" ry="4.5" fill="url(#xBr)"/><ellipse cx="42" cy="53.5" rx="13" ry="3" fill="#e9a86a" opacity=".6"/><g transform="rotate(-38 30 30)"><rect x="27" y="22" width="7" height="34" rx="3" fill="url(#xBr)"/><rect x="13" y="9" width="35" height="16" rx="5" fill="url(#xGo)"/><rect x="10" y="10" width="7" height="14" rx="2.5" fill="url(#xGoD)"/><rect x="44" y="10" width="7" height="14" rx="2.5" fill="url(#xGoD)"/><rect x="16" y="11" width="29" height="4" rx="2" fill="#fff" opacity=".55"/></g>`),
+duel:S(SH+[45,-45].map(a=>`<g transform="rotate(${a} 32 32)"><path d="M29.5 3h5l1 37h-7z" fill="url(#xSi)"/><path d="M32 4v35" stroke="#fff" stroke-opacity=".85" stroke-width="1"/><rect x="21" y="39" width="22" height="5.5" rx="2.7" fill="url(#xGo)"/><rect x="29.5" y="44" width="5" height="11" rx="2" fill="url(#xBr)"/><circle cx="32" cy="57.5" r="3.6" fill="url(#xGo)"/></g>`).join("")),
+arena:S(SH+`<path d="M17 9h30v11c0 10-7 17-15 17S17 30 17 20z" fill="url(#xGo)"/><path d="M17 13H8c0 9 5 15 12 15M47 13h9c0 9-5 15-12 15" fill="none" stroke="url(#xGoD)" stroke-width="4" stroke-linecap="round"/><rect x="28.5" y="36" width="7" height="9" fill="url(#xGoD)"/><path d="M19 45h26l3 10H16z" fill="url(#xBr)"/><rect x="22" y="47.5" width="20" height="4" rx="1" fill="url(#xGo)"/><path d="M22 13c1 8 3.5 12 7.5 15" stroke="#fff" stroke-opacity=".65" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M33 15l2 4.2 4.6.6-3.4 3.1.9 4.5-4.1-2.3-4.1 2.3.9-4.5-3.4-3.1 4.6-.6z" fill="#fff8d6"/>`),
+bash:S(SH+`<circle cx="32" cy="31" r="25" fill="url(#xBall)"/><path d="M32 21l9 6.5-3.4 10.5H26.4L23 27.5z" fill="#1d2233"/><path d="M32 21V8M41 27.5l11-4M37.6 38l7 10M26.4 38l-7 10M23 27.5l-11-4" stroke="#1d2233" stroke-width="2.4"/><path d="M28 7.5l4-1.5 4 1.5-1 3h-6zM53 19l2 5-2 4-3-2 0-5zM11 19l-2 5 2 4 3-2 0-5zM17 49l5 3 4-1-1-3-5-1zM47 49l-5 3-4-1 1-3 5-1z" fill="#1d2233"/><ellipse cx="23" cy="17" rx="9" ry="5" fill="#fff" opacity=".7" transform="rotate(-30 23 17)"/>`),
+lazer:S(SH+`<path d="M6 22h36l9 4v9H29l-4 4H6z" fill="url(#xSi)"/><path d="M13 35h13l-4 19h-10z" fill="url(#xBl)"/><rect x="30" y="17" width="12" height="5" rx="2.5" fill="url(#xBl)"/><rect x="49" y="25.5" width="9" height="7" rx="3.5" fill="url(#xRe)"/><circle cx="59" cy="29" r="4.5" fill="#ff5d7a" opacity=".55"/><circle cx="59" cy="29" r="2" fill="#fff"/><rect x="10" y="24" width="28" height="3" rx="1.5" fill="#fff" opacity=".7"/><circle cx="18" cy="29" r="2.4" fill="#2f7dff"/>`),
+uch:S(SH+`<path d="M12 22L21 9h22l9 13-20 35z" fill="url(#gB)"/><path d="M12 22h40M21 9l6 13 5 35M43 9l-6 13-5 35M27 22l5-13 5 13" stroke="#fff" stroke-opacity=".6" stroke-width="1.2" fill="none"/><path d="M21 9l6 13H12z" fill="#fff" opacity=".45"/><circle cx="46" cy="12" r="2" fill="#fff"/>`),
+merge:S(SH+`<path d="M18 38h28l-4 18H22z" fill="url(#xBr)"/><rect x="15" y="33" width="34" height="8" rx="3.5" fill="url(#xGo)"/><path d="M32 34V21" stroke="#13803f" stroke-width="3"/><path d="M32 24C21 24 14 16 14 7c11 0 18 7 18 17z" fill="url(#xGr)"/><path d="M32 22c9 0 18-6 18-13-9 0-18 5-18 13z" fill="url(#xGr)"/><path d="M18 10c4 3 8 7 11 12" stroke="#fff" stroke-opacity=".5" stroke-width="2" fill="none"/>`),
+tile:S(SH+`<rect x="13" y="13" width="36" height="44" rx="7" fill="#b39d6e"/><rect x="13" y="8" width="36" height="44" rx="7" fill="url(#xIv)"/><circle cx="31" cy="31" r="10" fill="url(#gR)"/><path d="M31 21c2-5 7-6 10-5" stroke="#16924c" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="27" cy="27" rx="3" ry="2" fill="#fff" opacity=".7"/>`),
+omad:S(SH+`<path d="M32 7l22 12-22 12-22-12z" fill="#ffffff"/><path d="M10 19l22 12v25L10 44z" fill="#dfe4f0"/><path d="M54 19L32 31v25l22-12z" fill="#aab4cc"/><ellipse cx="32" cy="19" rx="4" ry="2.3" fill="#ff2d55"/><circle cx="17" cy="31" r="2.3" fill="#1d2233"/><circle cx="25" cy="44" r="2.3" fill="#1d2233"/><circle cx="39" cy="35" r="2.3" fill="#1d2233"/><circle cx="43.5" cy="41" r="2.3" fill="#1d2233"/><circle cx="48" cy="47" r="2.3" fill="#1d2233"/>`),
+hosil:S(SH+`<path d="M32 58V12" stroke="url(#xGoD)" stroke-width="3"/>`+[14,21,28,35,42].map((y,i)=>`<ellipse cx="26" cy="${y}" rx="4.5" ry="7" fill="url(#xGo)" transform="rotate(-35 26 ${y})"/><ellipse cx="38" cy="${y}" rx="4.5" ry="7" fill="url(#xGo)" transform="rotate(35 38 ${y})"/>`).join("")+`<ellipse cx="32" cy="9" rx="4" ry="6.5" fill="url(#xGo)"/><path d="M20 50c6-2 10 0 12 4M44 50c-6-2-10 0-12 4" stroke="#13803f" stroke-width="3" fill="none"/>`),
+bank:S(SH+`<path d="M6 22L32 7l26 15z" fill="url(#xGo)"/><path d="M14 20L32 10l18 10z" fill="#fff" opacity=".35"/><rect x="8" y="22" width="48" height="5" rx="1" fill="url(#xGoD)"/>`+[12,22,36,46].map(x=>`<rect x="${x}" y="27" width="6" height="21" rx="1.5" fill="url(#xSi)"/>`).join("")+`<rect x="6" y="48" width="52" height="5" rx="1.5" fill="url(#xGoD)"/><rect x="3" y="53" width="58" height="5" rx="2" fill="url(#xGo)"/><circle cx="32" cy="17" r="3" fill="#fff8d6"/>`),
+osh:S(SH+`<path d="M24 14c-3-4 3-6 0-10M32 15c-3-4 3-6 0-10M40 14c-3-4 3-6 0-10" stroke="#fff" stroke-opacity=".55" stroke-width="2.2" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="27" rx="25" ry="7.5" fill="#f3ead4"/><circle cx="24" cy="26" r="2" fill="#ff8a1f"/><circle cx="38" cy="28" r="2" fill="#ff8a1f"/><circle cx="31" cy="24" r="1.8" fill="#ff8a1f"/><path d="M7 27q2 28 25 28t25-28z" fill="url(#xDk)"/><path d="M3 30h6M55 30h6" stroke="url(#xGoD)" stroke-width="4" stroke-linecap="round"/><path d="M12 33q4 14 16 17" stroke="#fff" stroke-opacity=".3" stroke-width="3" fill="none"/>`),
+kon:S(SH+`<path d="M8 21Q32 2 56 21Q32 12 8 21z" fill="url(#xSi)"/><rect x="29.5" y="12" width="6" height="42" rx="2.5" fill="url(#xBr)" transform="rotate(18 32 32)"/><path d="M36 46l11-5 9 6-3 9-13 1-6-6z" fill="url(#xGo)"/><path d="M40 45l6-2 3 2" stroke="#fff" stroke-opacity=".8" stroke-width="1.6" fill="none"/>`),
+bozor:S(SH+`<rect x="11" y="27" width="42" height="28" rx="3" fill="url(#xBr)"/><rect x="15" y="40" width="34" height="5" rx="2" fill="url(#xGo)"/><circle cx="21" cy="37" r="4" fill="url(#gR)"/><circle cx="30" cy="37" r="4" fill="url(#gY)"/><circle cx="39" cy="37" r="4" fill="url(#gG)"/><circle cx="46" cy="38" r="3" fill="url(#gR)"/>`+[0,1,2,3,4].map(i=>`<path d="M${7+i*10} 14h10v10a5 5 0 0 1-10 0z" fill="${i%2?"#fff":"url(#xRe)"}"/>`).join("")+`<rect x="6" y="10" width="52" height="5" rx="2" fill="url(#xRe)"/>`),
+taksi:S(SH+`<rect x="24" y="9" width="16" height="6" rx="2" fill="url(#xYe)"/><path d="M26 11h4v2h-4zM34 11h4v2h-4z" fill="#1d2233"/><path d="M17 27l5-10h20l5 10z" fill="url(#xYe)"/><path d="M22 26l3-7h6v7zM33 26v-7h6l3 7z" fill="url(#xBl)"/><path d="M6 40l4-11q2-3 6-3h32q4 0 6 3l4 11v9H6z" fill="url(#xYe)"/><rect x="6" y="38" width="52" height="4" fill="#1d2233" opacity=".8"/>`+[12,22,32,42,52].map((x,i)=>i%2?"":`<rect x="${x-5}" y="38" width="5" height="4" fill="#fff"/>`).join("")+`<circle cx="17" cy="50" r="6" fill="#1d2233"/><circle cx="17" cy="50" r="2.5" fill="url(#xSi)"/><circle cx="47" cy="50" r="6" fill="#1d2233"/><circle cx="47" cy="50" r="2.5" fill="url(#xSi)"/><rect x="51" y="31" width="5" height="4" rx="1.5" fill="#fff8d6"/>`),
+games:S(`<path d="M15 20h34q11 0 12 15t-10 15q-6 0-10-8H23q-4 8-10 8-11 0-10-15t12-15z" fill="url(#xBl)"/><path d="M11 33h12M17 27v12" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/><circle cx="44" cy="30" r="3.4" fill="url(#gY)"/><circle cx="51" cy="35" r="3.4" fill="url(#gR)"/><circle cx="44" cy="40" r="3.4" fill="url(#gG)"/><path d="M18 23h28" stroke="#fff" stroke-opacity=".45" stroke-width="3" stroke-linecap="round"/>`),
+shop:S(`<rect x="9" y="27" width="46" height="30" rx="4" fill="url(#xRe)"/><rect x="6" y="19" width="52" height="11" rx="3.5" fill="url(#xRe)"/><rect x="28" y="19" width="8" height="38" fill="url(#xGo)"/><path d="M32 19c-8-12-20-8-14-1 3 3 9 2 14 1zM32 19c8-12 20-8 14-1-3 3-9 2-14 1z" fill="url(#xGo)"/><rect x="9" y="21" width="46" height="3" rx="1.5" fill="#fff" opacity=".4"/>`),
+friends:S(`<circle cx="42" cy="21" r="9" fill="url(#xPu)"/><path d="M27 52c0-11 7-18 15-18s15 7 15 18z" fill="url(#xPu)"/><circle cx="23" cy="22" r="10" fill="url(#xBl)"/><path d="M6 55c0-12 8-20 17-20s17 8 17 20z" fill="url(#xBl)"/><ellipse cx="20" cy="18" rx="4" ry="2.5" fill="#fff" opacity=".55"/>`),
+star:S(`<path d="M32 5l8 17 18.5 2.3-13.6 12.7 3.6 18.4L32 46.3l-16.5 9.1 3.6-18.4L5.5 24.3 24 22z" fill="url(#xGo)"/><path d="M32 12l5.5 12 12.5 1.6" stroke="#fff" stroke-opacity=".7" stroke-width="2" fill="none" stroke-linecap="round"/>`),
+gift:S(`<rect x="9" y="27" width="46" height="30" rx="4" fill="url(#xPu)"/><rect x="6" y="19" width="52" height="11" rx="3.5" fill="url(#xPu)"/><rect x="28" y="19" width="8" height="38" fill="url(#xGo)"/><path d="M32 19c-8-12-20-8-14-1 3 3 9 2 14 1zM32 19c8-12 20-8 14-1-3 3-9 2-14 1z" fill="url(#xGo)"/>`)
+};
+I.gem=I.uch;I.people=I.friends;
+window.ICO3=I;
+const put=(el,k)=>{if(el&&I[k]&&!el.querySelector(".x3")){el.innerHTML=I[k];el.classList.add("hasx3")}};
+// O'yinlar kartalari
+document.querySelectorAll(".gmc").forEach(c=>{const b=c.querySelector("[data-gm],[data-ty],.bkopen");if(!b)return;const k=b.dataset.gm||b.dataset.ty||(b.classList.contains("bkopen")?"bank":"");put(c.querySelector(".gi"),k)});
+// Bosh ekran
+put(document.querySelector("#dOpen .dli"),"duel");put(document.querySelector("#aOpen .dli"),"arena");put(document.querySelector("#bOpen .dli"),"bash");
+put(document.querySelector(".aubn .aui"),"auc");put(document.querySelector(".r10i"),"gift");
+const sti=document.querySelectorAll(".stats3 .sti");put(sti[0],"gem");put(sti[1],"people");put(sti[2],"star");
+// Pastki menyu
+document.querySelectorAll(".nav .nv").forEach(n=>{const k=n.dataset.nav;if(!I[k])return;const sv=n.querySelector("svg:not(.mc)");if(sv){sv.outerHTML=I[k].replace('class="x3"','class="x3 nvx"')}});
+// Uchtalik toshlari (o'yin turini raqam bilan hisoblaydi — faqat rasm almashadi)
+const G=t=>`<svg class="gem3" viewBox="0 0 64 64" aria-hidden="true">${t}</svg>`;
+window.GEM3=[
+ G(`<path d="M8 24L18 9h28l10 15-24 33z" fill="url(#gB)"/><path d="M8 24h48M18 9l7 15 7 33M46 9l-7 15-7 33M25 24l7-15 7 15" stroke="#fff" stroke-opacity=".65" stroke-width="1.3" fill="none"/><path d="M18 9l7 15H8z" fill="#fff" opacity=".5"/>`),
+ G(`<rect x="10" y="10" width="44" height="44" rx="14" fill="url(#gY)"/><rect x="19" y="19" width="26" height="26" rx="7" fill="#fff3b0" opacity=".45"/><path d="M10 24l9-5M54 24l-9-5M10 40l9 5M54 40l-9 5M24 10l-5 9M40 10l5 9M24 54l-5-9M40 54l5-9" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/>`),
+ G(`<path d="M32 5l23 13v28L32 59 9 46V18z" fill="url(#gP)"/><path d="M32 17l12 7v14l-12 7-12-7V24z" fill="#f2dcff" opacity=".35"/><path d="M32 5v12M55 18l-11 6M55 46l-11-8M32 59V45M9 46l11-8M9 18l11 6" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/>`),
+ G(`<circle cx="32" cy="32" r="25" fill="url(#gR)"/><path d="M32 7l9 16 16 9-16 9-9 16-9-16-16-9 16-9z" fill="#fff" opacity=".18"/><path d="M32 7v50M7 32h50M14 14l36 36M50 14L14 50" stroke="#fff" stroke-opacity=".28" stroke-width="1.1"/>`),
+ G(`<path d="M20 7h24l13 13v24L44 57H20L7 44V20z" fill="url(#gG)"/><path d="M24 17h16l7 7v16l-7 7H24l-7-7V24z" fill="#d9ffe9" opacity=".3"/><path d="M20 7l4 10M44 7l-4 10M57 20l-10 4M57 44l-10-4M44 57l-4-10M20 57l4-10M7 44l10-4M7 20l10 4" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/>`),
+ G(`<path d="M32 4l8.5 18 19.5 2.4-14.3 13.4 3.8 19.4L32 47.7l-17.5 9.5 3.8-19.4L4 24.4 23.5 22z" fill="url(#xGo)"/><path d="M32 4l0 43.7M23.5 22L32 30l8.5-8M18.3 37.8L32 30l13.7 7.8" stroke="#fff" stroke-opacity=".45" stroke-width="1.2" fill="none"/>`)
+];
+})();
+
 // ---- ✨ 3D effektlar: tanga egilishi, uchqunlar, balans animatsiyasi, konfetti (faqat ko'rinish) ----
 (function(){
 const RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1169,6 +1319,24 @@ const bal=$("gBal");if(bal&&!RM){let shown=null,busy=false,anim=null;
 ["uEnd","resPop","welcome"].forEach(id=>{const el=$(id);if(!el)return;new MutationObserver(()=>{if(!el.hidden){const w=innerWidth;burst(w*.25,innerHeight*.35,40,{c:CONF,sq:true,sp:9,g:.18,d:.008,r:4});burst(w*.75,innerHeight*.35,40,{c:CONF,sq:true,sp:9,g:.18,d:.008,r:4})}}).observe(el,{attributes:true,attributeFilter:["hidden"]})});
 // Har qanday "+tanga" yoki "🎉" xabarida yengil uchqun
 const gm=$("gMsg");if(gm)new MutationObserver(()=>{if(/🎉|\+\d|✅/.test(gm.textContent||"")){const r=gm.getBoundingClientRect();if(r.width)burst(r.left+r.width/2,r.top+r.height/2,16,{sp:5,g:.15})}}).observe(gm,{childList:true,characterData:true,subtree:true});
+})();
+
+// ---- ❄️ Qor yog'ishi (fon) va Uchtalik uchqunlari ----
+(function(){
+const RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+const cv=$("snow");if(cv&&cv.getContext&&!RM){const cx=cv.getContext("2d");let W,H,F=[],last=0;
+ function sz(){const d=Math.min(1.5,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)}
+ sz();addEventListener("resize",sz);
+ const N=Math.round(Math.min(90,Math.max(40,innerWidth*innerHeight/9000)));
+ for(let i=0;i<N;i++)F.push({x:Math.random()*W,y:Math.random()*H,r:.6+Math.random()*2.4,s:.25+Math.random()*.8,w:Math.random()*6.28,a:.35+Math.random()*.55});
+ function fr(t){requestAnimationFrame(fr);if(document.hidden||t-last<33)return;last=t;cx.clearRect(0,0,W,H);
+  for(const f of F){f.y+=f.s*(1+f.r*.35);f.w+=.015;f.x+=Math.sin(f.w)*.35*f.s;if(f.y>H+4){f.y=-4;f.x=Math.random()*W}if(f.x<-4)f.x=W+4;if(f.x>W+4)f.x=-4;
+   cx.globalAlpha=f.a;cx.fillStyle="#fff";cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.283);cx.fill();if(f.r>2){cx.globalAlpha=f.a*.18;cx.beginPath();cx.arc(f.x,f.y,f.r*2.6,0,6.283);cx.fill()}}
+  cx.globalAlpha=1}
+ requestAnimationFrame(fr)}
+const ub=$("ub");if(ub&&window.fxBurst){const COL=["#5fd0ff","#ffc928","#b061ff","#ff2d55","#1fd17a","#ffe9a0","#ffffff"];let lastB=0;
+ new MutationObserver(ms=>{const now=performance.now();if(now-lastB<60)return;for(const m of ms){const el=m.target;if(el.classList&&el.classList.contains("ut")&&el.classList.contains("pop")){const r=el.getBoundingClientRect();fxBurst(r.left+r.width/2,r.top+r.height/2,7,{c:COL,sp:4,g:.12,d:.03});lastB=now}}}).observe(ub,{subtree:true,attributes:true,attributeFilter:["class"]});
+ new MutationObserver(()=>{ub.querySelectorAll(".ut span:not([style*='--d'])").forEach(s=>s.style.setProperty("--d",(Math.random()*4).toFixed(2)))}).observe(ub,{childList:true})}
 })();
 
 // ---- 📱 PWA: Telegram tashqarisida kirish, o'rnatish, service worker ----
@@ -1418,7 +1586,7 @@ $("mgHome").onclick=()=>{$("mgV").hidden=true;show("games")};
 
 // ---- 💎 Uchtalik (3 ta bir xil tosh) ----
 (function(){
-const COLS=7,ROWS=8,MOVES=25,GEMS=["💎","🍋","🍇","🍎","🍀","⭐"];
+const COLS=7,ROWS=8,MOVES=25,GEMS=window.GEM3||["💎","🍋","🍇","🍎","🍀","⭐"];
 let grid=[],els=new Map(),idc=0,cell=44,score=0,moves=MOVES,busy=false,sel=null,playing=false,best=0;
 const B=$("ub");
 const rnd=()=>Math.floor(Math.random()*GEMS.length);
