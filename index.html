@@ -1358,6 +1358,9 @@ function inst(){const el=$("pwaInst");if(el)el.innerHTML=instHtml();
 document.addEventListener("click",async e=>{if(!e.target.closest("#pwaGo,#pwaIb")||!defer)return;defer.prompt();try{await defer.userChoice}catch(x){}defer=null;$("pwaI").hidden=true;inst()});
 $("pwaIx").onclick=()=>{$("pwaI").hidden=true;try{localStorage.setItem("xc_inst_off","1")}catch(e){}};
 setInterval(()=>{if(ME&&$("pwaI").hidden&&!IN_TG&&!standalone){let off=false;try{off=localStorage.getItem("xc_inst_off")==="1"}catch(e){}if(!off)inst()}},4000);
+if(!IN_TG&&INIT){const w=document.querySelector("#v-friends .wrap");if(w){const d=document.createElement("div");d.className="glass";d.style.cssText="margin:18px 0 8px;padding:14px 16px;border-radius:20px;text-align:center";
+ d.innerHTML='<div style="font-weight:900;font-size:16px;margin-bottom:4px">👤 Akkaunt</div><div style="font-size:13px;color:#c9d6ff;margin-bottom:10px">Boshqa Telegram akkaunt bilan kirmoqchimisiz?</div><button id="pwaOut" class="tlo" style="width:100%;min-height:44px">🔄 Akkauntni almashtirish</button>';w.appendChild(d);
+ $("pwaOut").onclick=()=>{if(!confirm("Hozirgi akkauntdan chiqib, boshqasi bilan kirasizmi?\n\nTangalaringiz o'chmaydi — ular Telegram akkauntingizda saqlanadi."))return;try{localStorage.removeItem("xc_sess")}catch(e){}location.replace("/"+(standalone?"?pwa=1":""))}}}
 if(IN_TG||INIT){inst();return}
 // Kirish oynasi
 window.__pwaGate=true;$("gWarn").hidden=true;$("pwaV").hidden=false;inst();
