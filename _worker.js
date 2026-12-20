@@ -2286,7 +2286,13 @@ async function onTelegram(request, env, origin) {
     await tg(env, "sendMessage", { chat_id: chat, text: rows.length ? "🎬 Videolar (oxirgi 40):\n\n" + rows.map((x) => `${x.code} — ${x.title || "nomsiz"} · 👁 ${x.views || 0}`).join("\n") : "Hali video yo'q. Menga video yuboring — kod beraman." });
     return new Response("ok");
   }
-  const codeAsk = vStart ? vStart[1] : (/^\d{1,7}$/.test(text.trim()) ? text.trim() : null);
+  if (isAdmin && /^\/upload\b/.test(text)) {
+    await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: "📤 <b>Material yuklash</b>\n\nVideoni (yoki faylni) shu botga yuboring, <b>izohiga nomini</b> yozing — bot o'zi kod biriktiradi va saqlaydi.\n\nRo'yxat: /kodlar · O'chirish: /del KOD" });
+    return new Response("ok");
+  }
+  if (/^\/movie\b/.test(text) && !/\d/.test(text)) { await tg(env, "sendMessage", { chat_id: chat, text: "🔢 Kodni yozing, masalan: /movie 12 yoki shunchaki 12" }); return new Response("ok"); }
+  const mvArg = (text.match(/^\/movie\s+(\d{1,7})/) || [])[1];
+  const codeAsk = vStart ? vStart[1] : mvArg || (/^\d{1,7}$/.test(text.trim()) ? text.trim() : null);
   if (codeAsk && env.DB) {
     await vidTable(env);
     const v = await env.DB.prepare(`SELECT * FROM vids WHERE code=?`).bind(Number(codeAsk)).first();
