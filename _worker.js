@@ -2278,6 +2278,19 @@ async function onTelegram(request, env, origin) {
 
   // ---- 🎬 Kod bilan video: admin video yuboradi → kod beriladi; odamlar kodni yozib videoni oladi ----
   const vStart = text.match(/^\/start\s+v_(\d{1,7})/);
+  const fwdChan = msg.forward_origin?.type === "channel" ? msg.forward_origin.chat : msg.forward_from_chat?.type === "channel" ? msg.forward_from_chat : null;
+  if (isAdmin && fwdChan && env.DB) {
+    const me = await tg(env, "getMe", {});
+    const cm = await tg(env, "getChatMember", { chat_id: fwdChan.id, user_id: me?.result?.id });
+    if (!cm?.ok || !["administrator", "creator"].includes(cm.result?.status)) {
+      await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `⚠️ <b>${escHtml(fwdChan.title || "Kanal")}</b>: bot bu kanalda admin emas.\n\nKanal → Boshqaruv → Adminlar → Admin qo'shish → @${BOT_UN(env)} ni qo'shing, keyin postni qayta uzating.` });
+      return new Response("ok");
+    }
+    const old = (await vgGet(env)) || {};
+    await vgSet(env, { ...old, id: fwdChan.id, title: fwdChan.title || "", on: true, link: old.link || (fwdChan.username ? "https://t.me/" + fwdChan.username : "https://t.imem.me/kiynochalar?inv=fIrjwg7oIIqvj9eZ") });
+    await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `✅ <b>${escHtml(fwdChan.title || "Kanal")}</b> ulandi!\n\nEndi kod bilan video olishdan oldin shu kanalga obuna tekshiriladi.\n\nTelegram havolasini qo'ying: <code>/obuna https://t.me/+...</code>\nHolat: /obuna · O'chirish: /obunaoff` });
+    return new Response("ok");
+  }
   if (isAdmin && (msg.video || msg.document || msg.animation) && env.DB) {
     await vidTable(env);
     const f = msg.video || msg.animation || msg.document;
