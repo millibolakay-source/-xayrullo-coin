@@ -1817,6 +1817,14 @@ async function onCallback(env, cq, origin) {
   if (!chat) { await answer(); return; }
   const gameBtn = [{ text: "🎮 Xayrullo Coin o'ynash", web_app: { url: origin } }];
 
+  if (/^vchk:\d+$/.test(data)) {
+    const g = await vgGet(env);
+    if (!(await vgOk(env, g, cq.from.id))) { await answer("❌ Hali obuna bo'lmagansiz. Avval kanalga qo'shiling.", true); return; }
+    await answer("✅ Rahmat!");
+    try { await tg(env, "deleteMessage", { chat_id: chat, message_id: cq.message.message_id }); } catch {}
+    await sendVid(env, chat, data.split(":")[1], gameBtn);
+    return;
+  }
   if (/^cp_(ok|no):\d+$/.test(data)) {
     const admin = await getAdmin(env);
     if (String(cq.from.id) !== String(admin)) { await answer("Faqat admin uchun", true); return; }
@@ -2002,6 +2010,15 @@ async function onTelegram(request, env, origin) {
     let ok = false;
     if (m && env.DB) { await vtTables(env); const o = await env.DB.prepare(`SELECT * FROM orders WHERE id=?`).bind(Number(m[1])).first(); ok = !!o && o.status === "draft" && o.price === q.total_amount; }
     await tg(env, "answerPreCheckoutQuery", ok ? { pre_checkout_query_id: q.id, ok: true } : { pre_checkout_query_id: q.id, ok: false, error_message: "Buyurtma topilmadi yoki eskirgan. Qaytadan /tabrik bosing." });
+    return new Response("ok");
+  }
+  if (up.my_chat_member && env.DB) {
+    const m = up.my_chat_member, c = m.chat, admin = await getAdmin(env);
+    if (c.type === "channel" && m.new_chat_member?.status === "administrator" && admin && String(m.from?.id) === String(admin)) {
+      const old = (await vgGet(env)) || {};
+      await vgSet(env, { ...old, id: c.id, title: c.title || "", on: true, link: old.link || (c.username ? "https://t.me/" + c.username : "https://t.imem.me/kiynochalar?inv=fIrjwg7oIIqvj9eZ") });
+      await tg(env, "sendMessage", { chat_id: admin, parse_mode: "HTML", text: `✅ <b>${escHtml(c.title || "Kanal")}</b> ulandi!\n\nEndi kod bilan video olishdan oldin shu kanalga obuna tekshiriladi.\n\nObuna havolasini o'rnating:\n<code>/obuna https://t.me/+...</code>\nO'chirish: /obunaoff` });
+    }
     return new Response("ok");
   }
   if (up.callback_query) { await onCallback(env, up.callback_query, origin); return new Response("ok"); }
@@ -2295,17 +2312,21 @@ async function onTelegram(request, env, origin) {
   const codeAsk = vStart ? vStart[1] : mvArg || (/^\d{1,7}$/.test(text.trim()) ? text.trim() : null);
   if (codeAsk && env.DB) {
     await vidTable(env);
-    const v = await env.DB.prepare(`SELECT * FROM vids WHERE code=?`).bind(Number(codeAsk)).first();
-    if (!v) {
-      await tg(env, "sendMessage", { chat_id: chat, text: `❌ ${codeAsk}-kod topilmadi. Kodni tekshirib qayta yuboring.` });
-    } else {
-      const cap = `${v.title ? "🎬 " + v.title + "\n" : ""}🔢 Kod: ${v.code}\n\n📥 @${BOT_UN(env)}`;
-      const method = v.kind === "animation" ? "sendAnimation" : v.kind === "document" ? "sendDocument" : "sendVideo";
-      const r = await tg(env, method, { chat_id: chat, [v.kind === "animation" ? "animation" : v.kind === "document" ? "document" : "video"]: v.file_id, caption: cap.slice(0, 1024), protect_content: true,
-        reply_markup: { inline_keyboard: [gameBtn] } });
-      if (r?.ok) await env.DB.prepare(`UPDATE vids SET views = views + 1 WHERE code=?`).bind(v.code).run();
-      else await tg(env, "sendMessage", { chat_id: chat, text: "Videoni yuborib bo'lmadi, birozdan keyin urinib ko'ring." });
-    }
+    const g = isAdmin ? null : await vgGet(env);
+    if (g?.on && (await env.DB.prepare(`SELECT 1 FROM vids WHERE code=?`).bind(Number(codeAsk)).first()) && !(await vgOk(env, g, msg.from?.id || chat))) { await vgAsk(env, chat, g, codeAsk); return new Response("ok"); }
+    await sendVid(env, chat, codeAsk, gameBtn);
+    return new Response("ok");
+  }
+  if (isAdmin && /^\/obuna(off)?\b/.test(text) && env.DB) {
+    const g = (await vgGet(env)) || {};
+    if (/^\/obunaoff/.test(text)) { await vgSet(env, { ...g, on: false }); await tg(env, "sendMessage", { chat_id: chat, text: "🔓 Videolar uchun obuna talabi o'chirildi. Yoqish: /obuna" }); return new Response("ok"); }
+    const arg = text.replace(/^\/obuna\s*/, "").trim();
+    if (/^@\w{4,}$/.test(arg)) { g.id = arg; g.link = "https://t.me/" + arg.slice(1); g.title = arg; }
+    else if (/^https?:\/\/\S+$/.test(arg)) g.link = arg;
+    if (arg || g.id) g.on = true;
+    await vgSet(env, g);
+    const test = g.id ? await tg(env, "getChatMember", { chat_id: g.id, user_id: chat }) : null;
+    await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", disable_web_page_preview: true, text: `🔒 <b>Videolar uchun majburiy obuna</b>\n\nKanal: ${g.id ? escHtml(g.title || String(g.id)) : "❌ ulanmagan"}\nHavola: ${g.link ? escHtml(g.link) : "❌ yo'q"}\nHolat: ${g.on && g.id ? "✅ yoqilgan" : "⛔ ishlamayapti"}${g.id && !test?.ok ? "\n\n⚠️ Bot kanalda admin emas — tekshira olmaydi." : ""}\n\n<b>Ulash:</b> botni kanalga <b>admin</b> qilib qo'shing — kanal o'zi ulanadi.\nHavola: <code>/obuna https://t.me/+...</code>\nO'chirish: /obunaoff` });
     return new Response("ok");
   }
 
@@ -2414,18 +2435,43 @@ async function onTelegram(request, env, origin) {
 const ADMIN_ID = "";
 const escHtml = (t) => String(t).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
 
+// ---- 🔒 Videolar uchun majburiy obuna (kanal) ----
+async function vgGet(env) { try { return JSON.parse((await env.DB.prepare(`SELECT v FROM kv WHERE k='vid_gate'`).first())?.v || "null"); } catch { return null; } }
+async function vgSet(env, o) { await env.DB.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run(); await env.DB.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES ('vid_gate', ?)`).bind(JSON.stringify(o)).run(); }
+async function vgOk(env, g, uid) {
+  if (!g?.id || !g.on) return true;
+  const r = await tg(env, "getChatMember", { chat_id: g.id, user_id: uid });
+  if (!r?.ok) return true; // bot kanalda admin bo'lmasa — to'sib qo'ymaymiz
+  const st = r.result?.status;
+  return st === "creator" || st === "administrator" || st === "member" || (st === "restricted" && r.result.is_member);
+}
+async function sendVid(env, chat, code, gameBtn) {
+  await vidTable(env);
+  const v = await env.DB.prepare(`SELECT * FROM vids WHERE code=?`).bind(Number(code)).first();
+  if (!v) { await tg(env, "sendMessage", { chat_id: chat, text: `❌ ${code}-kod topilmadi. Kodni tekshirib qayta yuboring.` }); return; }
+  const cap = `${v.title ? "🎬 " + v.title + "\n" : ""}🔢 Kod: ${v.code}\n\n📥 @${BOT_UN(env)}`;
+  const method = v.kind === "animation" ? "sendAnimation" : v.kind === "document" ? "sendDocument" : "sendVideo";
+  const r = await tg(env, method, { chat_id: chat, [v.kind === "animation" ? "animation" : v.kind === "document" ? "document" : "video"]: v.file_id, caption: cap.slice(0, 1024), protect_content: true, reply_markup: { inline_keyboard: [gameBtn] } });
+  if (r?.ok) await env.DB.prepare(`UPDATE vids SET views = views + 1 WHERE code=?`).bind(v.code).run();
+  else await tg(env, "sendMessage", { chat_id: chat, text: "Videoni yuborib bo'lmadi, birozdan keyin urinib ko'ring." });
+}
+async function vgAsk(env, chat, g, code) {
+  await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `🔒 Videoni olish uchun avval kanalimizga obuna bo'ling${g.title ? `: <b>${escHtml(g.title)}</b>` : ""}.\n\nObuna bo'lgach «✅ Obuna bo'ldim» tugmasini bosing.`,
+    reply_markup: { inline_keyboard: [...(g.link ? [[{ text: "📢 Kanalga obuna bo'lish", url: g.link }]] : []), [{ text: "✅ Obuna bo'ldim", callback_data: "vchk:" + code }]] } });
+}
+
 async function ensureHook(env, origin) {
   const info = await tg(env, "getWebhookInfo", {});
   const au = info?.result?.allowed_updates || [];
   await tg(env, "setMyCommands", { commands: [{ command: "start", description: "Boshlash" }, { command: "ai", description: "🤖 ChatGPT bilan suhbat" }, { command: "bashorat", description: "⚽ Futbol bashorati" }, { command: "obhavo", description: "🌤 Ob-havo" }, { command: "kurs", description: "💵 Valyuta kursi" }, { command: "hudud", description: "📍 Viloyat va tumanim" }, { command: "tabrik", description: "🎥 Video-tabrik buyurtma" }, { command: "anon", description: "💌 Anonim xabar havolam" }, { command: "help", description: "Yordam" }] });
-  if (au.includes("callback_query") && au.includes("pre_checkout_query")) return;
-  await tg(env, "setWebhook", { url: origin + "/api/tg", secret_token: await webhookSecret(env), allowed_updates: ["message", "callback_query", "pre_checkout_query"] });
+  if (au.includes("callback_query") && au.includes("pre_checkout_query") && au.includes("my_chat_member")) return;
+  await tg(env, "setWebhook", { url: origin + "/api/tg", secret_token: await webhookSecret(env), allowed_updates: ["message", "callback_query", "pre_checkout_query", "my_chat_member"] });
 }
 // Bir martalik sozlash: brauzerda /api/tg-setup ni ochish kifoya
 async function setupWebhook(env, origin) {
   const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/setWebhook`, {
     method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ url: origin + "/api/tg", secret_token: await webhookSecret(env), allowed_updates: ["message", "callback_query", "pre_checkout_query"], drop_pending_updates: true }),
+    body: JSON.stringify({ url: origin + "/api/tg", secret_token: await webhookSecret(env), allowed_updates: ["message", "callback_query", "pre_checkout_query", "my_chat_member"], drop_pending_updates: true }),
   });
   const d = await r.json().catch(() => ({}));
   await tg(env, "setMyCommands", { commands: [{ command: "start", description: "Boshlash" }, { command: "anon", description: "💌 Anonim xabar havolam" }, { command: "help", description: "Yordam" }, { command: "id", description: "ID raqamim" }] });
