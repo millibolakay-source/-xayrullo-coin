@@ -2086,6 +2086,22 @@ async function onTelegram(request, env, origin) {
     await tg(env, "sendMessage", { chat_id: chat, reply_to_message_id: msg.message_id, text: r?.ok ? `✅ #${oid} buyurtmachiga yuborildi` : "❌ Yuborilmadi (buyurtmachi botni to'xtatgan bo'lishi mumkin)" });
     return new Response("ok");
   }
+  if (isAdmin && env.DB && /^\/(tanga|tilla)\b/.test(text)) {
+    const isT = /^\/tilla/.test(text);
+    const tk = text.replace(/^\/\S+/, "").trim().split(/\s+/).filter((x) => /^-?\d+$/.test(x));
+    const hasId = tk.length >= 2 && tk[0].replace("-", "").length >= 5; // ID (5+ raqam) + miqdor; aks holda "5 000 000" bitta son
+    const who = hasId ? Number(tk[0]) : Number(chat), n = Number((hasId ? tk.slice(1) : tk).join(""));
+    if (!n || Math.abs(n) > (isT ? 1e6 : 1e12)) {
+      await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `Format:\n<code>/${isT ? "tilla 50" : "tanga 1000000"}</code> — o'zingizga\n<code>/${isT ? "tilla" : "tanga"} ID ${isT ? "50" : "1000000"}</code> — boshqa o'yinchiga\n\nℹ️ Bu tanga reytingni oshirmaydi (adolat uchun).` });
+      return new Response("ok");
+    }
+    const r = isT
+      ? await env.DB.prepare(`UPDATE users SET tilla = MAX(0, COALESCE(tilla, 0) + ?) WHERE id=?`).bind(n, who).run()
+      : await env.DB.prepare(`UPDATE users SET bal = MAX(0, bal + ?), spent = COALESCE(spent, 0) - ? WHERE id=?`).bind(n, n, who).run();
+    const u2 = await env.DB.prepare(`SELECT name, bal, tilla FROM users WHERE id=?`).bind(who).first();
+    await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: r.meta?.changes ? `✅ ${escHtml(u2?.name || String(who))}: ${n > 0 ? "+" : ""}${n.toLocaleString("ru-RU")} ${isT ? "🟡 tilla" : "tanga"}\n\nHozir: ${Number(u2?.bal || 0).toLocaleString("ru-RU")} tanga · ${u2?.tilla || 0} tilla\n\nO'yinni yopib qayta oching.` : "❌ O'yinchi topilmadi. Avval o'yinni bir marta ochgan bo'lsin." });
+    return new Response("ok");
+  }
   if (isAdmin && env.DB && /^\/(karta|kartaoff|tolovlar)\b/.test(text)) {
     await cpTables(env.DB);
     const say = (t) => tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: t });
@@ -2283,7 +2299,7 @@ async function onTelegram(request, env, origin) {
 
   // ---- 🎬 Kod bilan video: admin video yuboradi → kod beriladi; odamlar kodni yozib videoni oladi ----
   const vStart = text.match(/^\/start\s+v_(\d{1,7})/);
-  if (!isAdmin && /^\/(del|kodlar|upload|obuna|obunaoff|lot|lotlar|lotnamuna|lotbekor|sovgalar|karta|kartaoff|tolovlar|match|natija|bekor|matchlar|ailimit|aitest|bctest)\b/.test(text)) {
+  if (!isAdmin && /^\/(tanga|tilla|del|kodlar|upload|obuna|obunaoff|lot|lotlar|lotnamuna|lotbekor|sovgalar|karta|kartaoff|tolovlar|match|natija|bekor|matchlar|ailimit|aitest|bctest)\b/.test(text)) {
     await tg(env, "sendMessage", { chat_id: chat, text: "🔒 Bu buyruq faqat admin uchun." });
     return new Response("ok");
   }
