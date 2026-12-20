@@ -2089,10 +2089,10 @@ async function onTelegram(request, env, origin) {
   if (isAdmin && env.DB && /^\/(tanga|tilla)\b/.test(text)) {
     const isT = /^\/tilla/.test(text);
     const tk = text.replace(/^\/\S+/, "").trim().split(/\s+/).filter((x) => /^-?\d+$/.test(x));
-    const hasId = tk.length >= 2 && tk[0].replace("-", "").length >= 5; // ID (5+ raqam) + miqdor; aks holda "5 000 000" bitta son
-    const who = hasId ? Number(tk[0]) : Number(chat), n = Number((hasId ? tk.slice(1) : tk).join(""));
+    const who = Number(chat), n = Number(tk.join("")); // faqat adminning o'ziga
+
     if (!n || Math.abs(n) > (isT ? 1e6 : 1e12)) {
-      await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `Format:\n<code>/${isT ? "tilla 50" : "tanga 1000000"}</code> — o'zingizga\n<code>/${isT ? "tilla" : "tanga"} ID ${isT ? "50" : "1000000"}</code> — boshqa o'yinchiga\n\nℹ️ Bu tanga reytingni oshirmaydi (adolat uchun).` });
+      await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `Format:\n<code>/${isT ? "tilla 50" : "tanga 1000000"}</code> — faqat o'zingizga\n\nℹ️ Bu tanga reytingni oshirmaydi (adolat uchun).` });
       return new Response("ok");
     }
     const r = isT
