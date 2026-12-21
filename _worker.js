@@ -1337,6 +1337,24 @@ async function bcText(env, loc) {
   return `☀️ <b>Xayrli tong!</b> Bugun ${d.getUTCDate()}-${M[d.getUTCMonth()]}\n\n` + (w ? w + "\n\n" : "") + (k || "");
 }
 const bcKb = (origin, hasLoc) => ({ inline_keyboard: [[{ text: hasLoc ? "📍 Hududni o'zgartirish" : "📍 Hududni tanlash", callback_data: "loc" }, { text: "💵 Barcha kurslar", callback_data: "kurs" }], [{ text: "🎮 O'yinga kirish", web_app: { url: origin } }], [{ text: "🔕 Kunlik xabarni o'chirish", callback_data: "bcoff" }]] });
+// ---- 🎁 Hamma o'yinchiga tanga sovg'asi: xabarlar bo'laklab yuboriladi ----
+async function giftTick(env, origin) {
+  const db = env.DB, now = Date.now();
+  if (globalThis.__gNext && now < globalThis.__gNext) return;
+  globalThis.__gNext = now + 4000;
+  const row = await db.prepare(`SELECT v FROM kv WHERE k='gift_bc'`).first().catch(() => null);
+  if (!row?.v) { globalThis.__gNext = now + 60e3; return; }
+  const st = JSON.parse(row.v);
+  if (st.done) { globalThis.__gNext = now + 60e3; return; }
+  const us = (await db.prepare(`SELECT id FROM users WHERE id > ? ORDER BY id LIMIT 15`).bind(st.c).all()).results || [];
+  const nst = JSON.stringify({ ...st, c: us.length ? us[us.length - 1].id : st.c, done: us.length < 15, sent: (st.sent || 0) + us.length });
+  const claim = await db.prepare(`UPDATE kv SET v=? WHERE k='gift_bc' AND v=?`).bind(nst, row.v).run();
+  if (!claim.meta?.changes) return;
+  for (const u of us) {
+    try { await tg(env, "sendMessage", { chat_id: u.id, parse_mode: "HTML", text: `🎁 <b>Sovg'a!</b>\n\nSizga <b>+${Number(st.n).toLocaleString("ru-RU")}</b> tanga berildi 🪙\n\nO'yinni ochib ishlating!`, reply_markup: { inline_keyboard: [[{ text: "🎮 O'yinni ochish", web_app: { url: origin } }]] } }); } catch {}
+  }
+}
+
 async function bcTick(env, origin, batch) {
   if (!env.DB || !env.BOT_TOKEN) return;
   const now = Date.now();
@@ -1858,6 +1876,22 @@ async function onCallback(env, cq, origin) {
   if (!chat) { await answer(); return; }
   const gameBtn = [{ text: "🎮 Xayrullo Coin o'ynash", web_app: { url: origin } }];
 
+  if ((/^gall:\d+$/.test(data) || data === "gno") && env.DB) {
+    const admin = await getAdmin(env);
+    if (String(cq.from.id) !== String(admin)) { await answer("Faqat admin uchun", true); return; }
+    if (data === "gno") { await answer("Bekor qilindi"); await tg(env, "editMessageText", { chat_id: chat, message_id: cq.message.message_id, text: "❌ Bekor qilindi." }); return; }
+    const n = Number(data.split(":")[1]);
+    // Bir tugma ikki marta bosilsa ham bir marta beriladi
+    const key = `gall_${cq.message.message_id}`;
+    const lock = await env.DB.prepare(`INSERT OR IGNORE INTO kv (k, v) VALUES (?, '1')`).bind(key).run();
+    if (!lock.meta?.changes) { await answer("Allaqachon berilgan", true); return; }
+    const r = await env.DB.prepare(`UPDATE users SET bal = bal + ?, spent = COALESCE(spent, 0) - ?`).bind(n, n).run();
+    await env.DB.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES ('gift_bc', ?)`).bind(JSON.stringify({ n, c: 0, done: false, sent: 0, t: Date.now() })).run();
+    globalThis.__gNext = 0;
+    await answer("✅ Berildi");
+    await tg(env, "editMessageText", { chat_id: chat, message_id: cq.message.message_id, parse_mode: "HTML", text: `✅ <b>${(r.meta?.changes || 0)} ta o'yinchiga +${n.toLocaleString("ru-RU")} tanga berildi!</b>\n\n📨 Hammaga xabar bo'laklab yuborilmoqda (bir necha daqiqa).` });
+    return;
+  }
   if (/^pl(ok|no):[0-9a-f]{32}$/.test(data) && env.DB) {
     await plTable(env.DB);
     const nonce = data.slice(5), f = cq.from || {};
@@ -2135,6 +2169,13 @@ async function onTelegram(request, env, origin) {
     await tg(env, "sendMessage", { chat_id: chat, reply_to_message_id: msg.message_id, text: r?.ok ? `✅ #${oid} buyurtmachiga yuborildi` : "❌ Yuborilmadi (buyurtmachi botni to'xtatgan bo'lishi mumkin)" });
     return new Response("ok");
   }
+  if (isAdmin && env.DB && /^\/tangahammaga\b/.test(text)) {
+    const n = Number((text.replace(/^\/\S+/, "").match(/\d/g) || []).join(""));
+    if (!(n >= 1 && n <= 1e10)) { await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: "Format: <code>/tangahammaga 1000000</code>\n\nHar bir o'yinchiga shu miqdorda tanga beriladi (reytingni oshirmaydi) va hammaga xabar boradi." }); return new Response("ok"); }
+    const cnt = (await env.DB.prepare(`SELECT COUNT(*) AS c FROM users`).first())?.c || 0;
+    await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `🎁 <b>Hamma o'yinchiga +${n.toLocaleString("ru-RU")} tanga</b>\n\n👥 O'yinchilar: ${cnt} ta\n\nTasdiqlaysizmi? Bu ortga qaytarilmaydi.`, reply_markup: { inline_keyboard: [[{ text: "✅ Ha, hammaga berish", callback_data: "gall:" + n }], [{ text: "❌ Bekor", callback_data: "gno" }]] } });
+    return new Response("ok");
+  }
   if (isAdmin && env.DB && /^\/(tanga|tilla)\b/.test(text)) {
     const isT = /^\/tilla/.test(text);
     const tk = text.replace(/^\/\S+/, "").trim().split(/\s+/).filter((x) => /^-?\d+$/.test(x));
@@ -2356,7 +2397,7 @@ async function onTelegram(request, env, origin) {
 
   // ---- 🎬 Kod bilan video: admin video yuboradi → kod beriladi; odamlar kodni yozib videoni oladi ----
   const vStart = text.match(/^\/start\s+v_(\d{1,7})/);
-  if (!isAdmin && /^\/(tanga|tilla|del|kodlar|upload|obuna|obunaoff|lot|lotlar|lotnamuna|lotbekor|sovgalar|karta|kartaoff|tolovlar|match|natija|bekor|matchlar|ailimit|aitest|bctest)\b/.test(text)) {
+  if (!isAdmin && /^\/(tangahammaga|tanga|tilla|del|kodlar|upload|obuna|obunaoff|lot|lotlar|lotnamuna|lotbekor|sovgalar|karta|kartaoff|tolovlar|match|natija|bekor|matchlar|ailimit|aitest|bctest)\b/.test(text)) {
     await tg(env, "sendMessage", { chat_id: chat, text: "🔒 Bu buyruq faqat admin uchun." });
     return new Response("ok");
   }
@@ -2582,6 +2623,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/api/lotimg" && env.DB && env.BOT_TOKEN) return lotImg(env, Number(url.searchParams.get("id")) || 0).catch(() => new Response("", { status: 404 }));
+    if (url.pathname.startsWith("/api/") && ctx && ctx.waitUntil && env.DB && env.BOT_TOKEN) ctx.waitUntil(giftTick(env, url.origin).catch(() => {}));
     if (url.pathname.startsWith("/api/") && ctx && ctx.waitUntil && env.DB && env.BOT_TOKEN) ctx.waitUntil(bcTick(env, url.origin, url.pathname === "/api/tg" ? 15 : 25).catch(() => {}));
     if (url.pathname.startsWith("/api/") && ctx && ctx.waitUntil && env.DB && env.BOT_TOKEN && !(globalThis.__aucNext > Date.now())) { globalThis.__aucNext = Date.now() + 60e3; ctx.waitUntil(aucTables(env.DB).then(() => aucFinish(env, url.origin)).catch(() => {})); }
     if (url.pathname === "/api/tg" && request.method === "POST" && env.BOT_TOKEN) {
