@@ -996,7 +996,7 @@ function open(id){
  $("cp").onclick=async e=>{try{await navigator.clipboard.writeText(p.t+"\n\n"+p.b.join("\n\n"));e.target.textContent="Nusxalandi ✓"}catch(err){e.target.textContent="Nusxalab bo'lmadi"}};
 }
 function close(){$("det").classList.remove("on");document.body.style.overflow=""}
-function route(){const h=location.hash.slice(1);if(["games","bank","shop","friends","auc"].includes(h)){show(h);return}h&&posts.some(p=>p.id===h)?open(h):close()}
+function route(){const h=location.hash.slice(1);if(["games","bank","shop","friends","auc"].includes(h)){show(h);return}if(h&&posts.some(p=>p.id===h)){open(h);return}close();if(!document.querySelector(".view:not([hidden])"))show("game")}
 document.addEventListener("click",e=>{
  const t=e.target.closest("[data-id],[data-cat],[data-nav]");if(!t)return;
  if(t.dataset.id)location.hash=t.dataset.id;
