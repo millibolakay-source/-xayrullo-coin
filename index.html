@@ -939,6 +939,9 @@ body::before{background:radial-gradient(55% 35% at 50% 8%,rgba(255,196,90,.16),t
 .ut span::after{content:"";position:absolute;width:30%;height:16%;left:24%;top:20%;border-radius:50%;background:rgba(255,255,255,.55);filter:blur(1px);opacity:.0;animation:twinkle 4s ease-in-out infinite;animation-delay:calc(var(--d,0) * 1s)}
 .ut span{position:relative}
 @keyframes twinkle{0%,85%,100%{opacity:0}92%{opacity:.9}}
+/* Bosh ekranda faqat tanga: Duel/Omon qolish/Bashorat — O'yinlar bo'limida, Auksion — pastki menyuda */
+.gtop .dlrow,#auOpen{display:none!important}
+.stage{width:min(86vw,360px)!important;margin-top:34px!important}
 @media (prefers-reduced-motion:reduce){.tap::after,.tlp button:last-child::after,.auc .pic img,.auc .pic .em2,.gtop .bal .mc{animation:none!important}}
 </style>
 <canvas id="snow" aria-hidden="true"></canvas>
