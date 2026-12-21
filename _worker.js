@@ -2180,7 +2180,12 @@ async function onTelegram(request, env, origin) {
     return new Response("ok");
   }
   // 🎁 Promo: har kim botga "/tanga 100000000" deb yozsa — bir marta 100 mln tanga (reytingni oshirmaydi)
-  if (!isAdmin && env.DB && /^\/tanga\b/.test(text)) {
+  // 🎁 Promo aksiyasi tugagan: hech kimga bonus berilmaydi
+  if (!isAdmin && /^\/tanga\b/.test(text)) {
+    await tg(env, "sendMessage", { chat_id: chat, text: "🎁 Tanga sovg'a qilish aksiyasi tugadi. Tangani o'yinda bosib, kartalar, bank va o'yinlar orqali yig'ing 🙂", reply_markup: { inline_keyboard: [gameBtn] } });
+    return new Response("ok");
+  }
+  if (false && !isAdmin && env.DB && /^\/tanga\b/.test(text)) {
     const n = Number((text.replace(/^\/\S+/, "").match(/\d/g) || []).join(""));
     const PROMO = 100000000, PROMO_B = 1000000000;
     if (n === PROMO_B) { // 💎 1 milliard — har bir odamga faqat 1 marta
