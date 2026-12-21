@@ -2182,8 +2182,18 @@ async function onTelegram(request, env, origin) {
   // 🎁 Promo: har kim botga "/tanga 100000000" deb yozsa — bir marta 100 mln tanga (reytingni oshirmaydi)
   if (!isAdmin && env.DB && /^\/tanga\b/.test(text)) {
     const n = Number((text.replace(/^\/\S+/, "").match(/\d/g) || []).join(""));
-    const PROMO = 100000000;
-    if (n !== PROMO) { await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: "🎁 Sovg'a olish uchun aynan shunday yozing:\n<code>/tanga 100000000</code>" }); return new Response("ok"); }
+    const PROMO = 100000000, PROMO_B = 1000000000;
+    if (n === PROMO_B) { // 💎 1 milliard — har bir odamga faqat 1 marta
+      const uid1 = msg.from?.id || chat;
+      if (!(await env.DB.prepare(`SELECT 1 FROM users WHERE id=?`).bind(uid1).first())) await login(env.DB, { user: msg.from, start: "" });
+      await env.DB.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
+      const lk = await env.DB.prepare(`INSERT OR IGNORE INTO kv (k, v) VALUES (?, ?)`).bind("promo1b_" + uid1, String(Date.now())).run();
+      if (!lk.meta?.changes) { await tg(env, "sendMessage", { chat_id: chat, text: "✅ Siz 1 milliardlik sovg'ani allaqachon olgansiz. U faqat 1 marta beriladi 🙂", reply_markup: { inline_keyboard: [gameBtn] } }); return new Response("ok"); }
+      await env.DB.prepare(`UPDATE users SET bal = bal + ?, spent = COALESCE(spent, 0) - ? WHERE id=?`).bind(PROMO_B, PROMO_B, uid1).run();
+      await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: "💎 <b>Tabriklaymiz!</b>\n\nHisobingizga <b>+1 000 000 000</b> tanga tushdi 🪙\n\nBu sovg'a faqat 1 marta beriladi. O'yinni ochib ishlating!", reply_markup: { inline_keyboard: [gameBtn] } });
+      return new Response("ok");
+    }
+    if (n !== PROMO) { await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: "🎁 Sovg'a olish uchun aynan shunday yozing:\n<code>/tanga 100000000</code> — 100 million (15 martagacha)\n<code>/tanga 1000000000</code> — 1 milliard (1 marta)" }); return new Response("ok"); }
     const uid = msg.from?.id || chat;
     if (!(await env.DB.prepare(`SELECT 1 FROM users WHERE id=?`).bind(uid).first())) await login(env.DB, { user: msg.from, start: "" });
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
@@ -2218,9 +2228,9 @@ async function onTelegram(request, env, origin) {
       await say(`✅ ${escHtml(u.name || "—")}: reyting endi <b>${f(target)}</b>\n(balansiga tegilmadi: ${f(u.bal)} tanga)`);
       return new Response("ok");
     }
-    const pc = await promoOf(id), sc = u.bal + (u.spent || 0), fixed = Math.max(0, sc - pc * 100000000);
-    await say(`👤 <b>${escHtml(u.name || "—")}</b> (ID <code>${id}</code>)\n\n🏆 Reyting: <b>${f(sc)}</b>\n🪙 Balans: ${f(u.bal)}\n🎁 Promo olgan: ${pc} marta (${f(pc * 100000000)})`,
-      [...(pc && sc > fixed ? [[{ text: `➖ Promo'ni ayirish → ${f(fixed)}`, callback_data: `rfx:${id}:${fixed}` }]] : []), [{ text: "⬇️ Reytingni 0 qilish", callback_data: `rfx:${id}:0` }]]);
+    const pc = await promoOf(id), pb = (await env.DB.prepare(`SELECT 1 FROM kv WHERE k=?`).bind("promo1b_" + id).first().catch(() => null)) ? 1 : 0, sc = u.bal + (u.spent || 0), fixed = Math.max(0, sc - pc * 100000000 - pb * 1000000000);
+    await say(`👤 <b>${escHtml(u.name || "—")}</b> (ID <code>${id}</code>)\n\n🏆 Reyting: <b>${f(sc)}</b>\n🪙 Balans: ${f(u.bal)}\n🎁 Promo olgan: ${pc} marta (${f(pc * 100000000)})${pb ? "\n💎 1 milliardlik promo: olgan" : ""}`,
+      [...((pc || pb) && sc > fixed ? [[{ text: `➖ Promo'ni ayirish → ${f(fixed)}`, callback_data: `rfx:${id}:${fixed}` }]] : []), [{ text: "⬇️ Reytingni 0 qilish", callback_data: `rfx:${id}:0` }]]);
     return new Response("ok");
   }
   if (isAdmin && env.DB && /^\/tangahammaga\b/.test(text)) {
