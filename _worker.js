@@ -2177,14 +2177,14 @@ async function onTelegram(request, env, origin) {
     const uid = msg.from?.id || chat;
     if (!(await env.DB.prepare(`SELECT 1 FROM users WHERE id=?`).bind(uid).first())) await login(env.DB, { user: msg.from, start: "" });
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
-    // Har bir odam 2 marta oladi: 1-marta yozuv yaratiladi, 2-marta "n:2" ga o'zgaradi (eski yozuvlar 1 marta deb hisoblanadi)
-    const pk = "promo100_" + uid;
+    // Har bir odam 5 marta oladi: hisoblagich kv'da "n:K" (eski yozuvlar 1 marta deb hisoblanadi)
+    const pk = "promo100_" + uid, MAXP = 5, cntSql = `CASE WHEN v LIKE 'n:%' THEN CAST(substr(v, 3) AS INTEGER) ELSE 1 END`;
     let lock = await env.DB.prepare(`INSERT OR IGNORE INTO kv (k, v) VALUES (?, 'n:1')`).bind(pk).run();
-    let nth = 1;
-    if (!lock.meta?.changes) { lock = await env.DB.prepare(`UPDATE kv SET v='n:2' WHERE k=? AND v <> 'n:2'`).bind(pk).run(); nth = 2; }
-    if (!lock.meta?.changes) { await tg(env, "sendMessage", { chat_id: chat, text: "✅ Siz bu sovg'ani 2 marta olib bo'lgansiz. Har bir odam faqat 2 marta oladi 🙂", reply_markup: { inline_keyboard: [gameBtn] } }); return new Response("ok"); }
+    if (!lock.meta?.changes) lock = await env.DB.prepare(`UPDATE kv SET v = 'n:' || (${cntSql} + 1) WHERE k=? AND ${cntSql} < ?`).bind(pk, MAXP).run();
+    if (!lock.meta?.changes) { await tg(env, "sendMessage", { chat_id: chat, text: `✅ Siz bu sovg'ani ${MAXP} marta olib bo'lgansiz. Har bir odam faqat ${MAXP} marta oladi 🙂`, reply_markup: { inline_keyboard: [gameBtn] } }); return new Response("ok"); }
+    const nth = Number(String((await env.DB.prepare(`SELECT v FROM kv WHERE k=?`).bind(pk).first())?.v || "n:1").slice(2)) || 1;
     await env.DB.prepare(`UPDATE users SET bal = bal + ?, spent = COALESCE(spent, 0) - ? WHERE id=?`).bind(PROMO, PROMO, uid).run();
-    await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `🎉 <b>Tabriklaymiz!</b>\n\nHisobingizga <b>+100 000 000</b> tanga tushdi 🪙\n\n${nth === 1 ? "🔁 Yana bir marta olishingiz mumkin — shu buyruqni qayta yozing!" : "Bu sizning 2-sovg'angiz edi."}\n\nO'yinni ochib ishlating!`, reply_markup: { inline_keyboard: [gameBtn] } });
+    await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `🎉 <b>Tabriklaymiz!</b>\n\nHisobingizga <b>+100 000 000</b> tanga tushdi 🪙\n\n${nth < 5 ? `🔁 Bu ${nth}-sovg'angiz. Yana ${5 - nth} marta olishingiz mumkin — shu buyruqni qayta yozing!` : "Bu sizning 5-, oxirgi sovg'angiz edi."}\n\nO'yinni ochib ishlating!`, reply_markup: { inline_keyboard: [gameBtn] } });
     return new Response("ok");
   }
   if (isAdmin && env.DB && /^\/tangahammaga\b/.test(text)) {
