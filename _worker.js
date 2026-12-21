@@ -2201,7 +2201,7 @@ async function onTelegram(request, env, origin) {
     const say = (t, kb) => tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: t, ...(kb ? { reply_markup: { inline_keyboard: kb } } : {}) });
     const f = (x) => Number(x || 0).toLocaleString("ru-RU");
     const promoOf = async (id) => { const v = (await env.DB.prepare(`SELECT v FROM kv WHERE k=?`).bind("promo100_" + id).first().catch(() => null))?.v; return v ? (/^n:\d+$/.test(v) ? Number(v.slice(2)) : 1) : 0; };
-    const tk = text.replace(/^\/\S+/, "").trim().split(/\s+/).filter(Boolean);
+    const tk = text.replace(/^\/\S+/, "").replace(/id\s*:?/gi, " ").trim().split(/\s+/).filter(Boolean);
     if (!tk.length) {
       const top = (await env.DB.prepare(`SELECT id, name, bal + COALESCE(spent, 0) AS sc FROM users ORDER BY sc DESC LIMIT 10`).all()).results || [];
       const L = [];
