@@ -1051,7 +1051,7 @@ async function getMedia(env, id) {
 }
 
 // ---- ⚔️ Duel: ikki o'yinchi tanga tikib, 10 soniya bosadi ----
-const DUEL_STAKES = [1000, 5000, 10000, 50000], DUEL_SEC = 10, DUEL_MAX_RATE = 20, DUEL_TTL = 3600e3, DUEL_DAY_LIMIT = 30;
+const DUEL_STAKES = [1000, 5000, 10000, 50000, 1000000], DUEL_SEC = 10, DUEL_MAX_RATE = 20, DUEL_TTL = 3600e3, DUEL_DAY_LIMIT = 30;
 let duelReady = false;
 async function duelTable(db) {
   if (duelReady) return;

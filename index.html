@@ -481,7 +481,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 #duelV .hd button{width:40px;height:40px;border-radius:20px;background:rgba(255,255,255,.1);font-size:18px;color:#fff}
 .dbox{padding:14px;border-radius:22px;margin-bottom:12px;background:rgba(255,255,255,.06);border:1px solid rgba(190,150,255,.3)}
 .dbox h4{margin:0 0 10px;font-size:15px}
-.dst{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.dst{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:12px}
 .dst button{min-height:46px;border-radius:16px;font-weight:900;font-size:14px;background:rgba(255,255,255,.08);color:#fff;border:1.5px solid rgba(255,255,255,.15)}
 .dst button[aria-pressed=true]{background:linear-gradient(180deg,#ffe27a,#ffb300);color:#2a1500;border-color:#ffd54a}
 .dbig{width:100%;min-height:52px;border-radius:26px;font-weight:900;font-size:17px;background:linear-gradient(180deg,#ff5c8a,#c2185b);color:#fff;box-shadow:0 0 24px rgba(255,60,120,.4)}
@@ -1820,7 +1820,7 @@ const dmsg=t=>{$("dMsg").textContent=t||"";if(t)setTimeout(()=>{if($("dMsg").tex
 const avd=p=>p&&p.photo?`<img class="dav" src="${esc2(p.photo)}" alt="">`:`<span class="dav">👤</span>`;
 async function dApi(p,b){try{await flush()}catch(e){}let r;try{r=await api(p,b||{})}catch(e){r={msg:"📶 Internet sekin — qayta urinib ko'ring"}}if(r.me)setMe(r.me);if(r.msg)dmsg(r.msg);try{gdraw()}catch(e){}return r}
 function createUI(){const tg=TGT?`<div class="dbox" style="border-color:#ff5c8a"><h4>🎯 Raqib: ${esc2(TGT.name)}</h4><p style="font-size:12.5px;color:#c3cde6;margin:0">Unga bot orqali chaqiruv xabari boradi. <a href="#" id="dTgtX" style="color:#ffd54a">Bekor qilish</a></p></div>`:"";
- $("dMain").innerHTML=tg+`<div class="dbox"><h4>💰 Tikish miqdori</h4><div class="dst">${[1000,5000,10000,50000].map(v=>`<button data-st="${v}" aria-pressed="${v===DST}">${v>=1000?v/1000+"K":v}</button>`).join("")}</div>
+ $("dMain").innerHTML=tg+`<div class="dbox"><h4>💰 Tikish miqdori</h4><div class="dst">${[1000,5000,10000,50000,1000000].map(v=>`<button data-st="${v}" aria-pressed="${v===DST}">${v>=1e6?v/1e6+"M":v>=1000?v/1000+"K":v}</button>`).join("")}</div>
  <button class="dbig" id="dNew">${TGT?"⚔️ "+esc2(TGT.name)+"ni chaqirish":"📤 Duel ochish va do'stga havola yuborish"}</button><p style="font-size:12.5px;color:#c3cde6;margin:10px 2px 0">Tikish hisobingizdan olinadi. 1 soat ichida qabul qilinmasa — qaytadi. G'olib ikkala tikishni oladi.</p></div>
  ${TGT?"":`<div class="dbox"><h4>👥 O'yinchini chaqirish</h4><input id="dQ" placeholder="🔎 Ism bo'yicha qidirish" value="${esc2(PQ)}" style="width:100%;min-height:42px;border-radius:14px;padding:0 12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);color:#fff;font-size:15px;margin-bottom:6px"><div id="dPl"><p class="lbinfo">…</p></div></div>`}`;
  if(!TGT)loadPlayers()}
