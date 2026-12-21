@@ -2169,6 +2169,20 @@ async function onTelegram(request, env, origin) {
     await tg(env, "sendMessage", { chat_id: chat, reply_to_message_id: msg.message_id, text: r?.ok ? `✅ #${oid} buyurtmachiga yuborildi` : "❌ Yuborilmadi (buyurtmachi botni to'xtatgan bo'lishi mumkin)" });
     return new Response("ok");
   }
+  // 🎁 Promo: har kim botga "/tanga 100000000" deb yozsa — bir marta 100 mln tanga (reytingni oshirmaydi)
+  if (!isAdmin && env.DB && /^\/tanga\b/.test(text)) {
+    const n = Number((text.replace(/^\/\S+/, "").match(/\d/g) || []).join(""));
+    const PROMO = 100000000;
+    if (n !== PROMO) { await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: "🎁 Sovg'a olish uchun aynan shunday yozing:\n<code>/tanga 100000000</code>" }); return new Response("ok"); }
+    const uid = msg.from?.id || chat;
+    if (!(await env.DB.prepare(`SELECT 1 FROM users WHERE id=?`).bind(uid).first())) await login(env.DB, { user: msg.from, start: "" });
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
+    const lock = await env.DB.prepare(`INSERT OR IGNORE INTO kv (k, v) VALUES (?, ?)`).bind("promo100_" + uid, String(Date.now())).run();
+    if (!lock.meta?.changes) { await tg(env, "sendMessage", { chat_id: chat, text: "✅ Siz bu sovg'ani allaqachon olgansiz. Har bir odam faqat bir marta oladi 🙂", reply_markup: { inline_keyboard: [gameBtn] } }); return new Response("ok"); }
+    await env.DB.prepare(`UPDATE users SET bal = bal + ?, spent = COALESCE(spent, 0) - ? WHERE id=?`).bind(PROMO, PROMO, uid).run();
+    await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `🎉 <b>Tabriklaymiz!</b>\n\nHisobingizga <b>+100 000 000</b> tanga tushdi 🪙\n\nO'yinni ochib ishlating!`, reply_markup: { inline_keyboard: [gameBtn] } });
+    return new Response("ok");
+  }
   if (isAdmin && env.DB && /^\/tangahammaga\b/.test(text)) {
     const n = Number((text.replace(/^\/\S+/, "").match(/\d/g) || []).join(""));
     if (!(n >= 1 && n <= 1e10)) { await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: "Format: <code>/tangahammaga 1000000</code>\n\nHar bir o'yinchiga shu miqdorda tanga beriladi (reytingni oshirmaydi) va hammaga xabar boradi." }); return new Response("ok"); }
@@ -2397,7 +2411,7 @@ async function onTelegram(request, env, origin) {
 
   // ---- 🎬 Kod bilan video: admin video yuboradi → kod beriladi; odamlar kodni yozib videoni oladi ----
   const vStart = text.match(/^\/start\s+v_(\d{1,7})/);
-  if (!isAdmin && /^\/(tangahammaga|tanga|tilla|del|kodlar|upload|obuna|obunaoff|lot|lotlar|lotnamuna|lotbekor|sovgalar|karta|kartaoff|tolovlar|match|natija|bekor|matchlar|ailimit|aitest|bctest)\b/.test(text)) {
+  if (!isAdmin && /^\/(tangahammaga|tilla|del|kodlar|upload|obuna|obunaoff|lot|lotlar|lotnamuna|lotbekor|sovgalar|karta|kartaoff|tolovlar|match|natija|bekor|matchlar|ailimit|aitest|bctest)\b/.test(text)) {
     await tg(env, "sendMessage", { chat_id: chat, text: "🔒 Bu buyruq faqat admin uchun." });
     return new Response("ok");
   }
