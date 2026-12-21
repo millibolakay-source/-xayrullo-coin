@@ -942,6 +942,19 @@ body::before{background:radial-gradient(55% 35% at 50% 8%,rgba(255,196,90,.16),t
 /* Bosh ekranda faqat tanga: Duel/Omon qolish/Bashorat — O'yinlar bo'limida, Auksion — pastki menyuda */
 .gtop .dlrow,#auOpen{display:none!important}
 .stage{width:min(86vw,360px)!important;margin-top:34px!important}
+/* ===== Tezlik: qotish va "kattalashib-kichrayish"ni yo'qotish ===== */
+body::before{animation:none!important;transform:none!important;inset:0!important}
+.glass,.nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.glass{background:linear-gradient(160deg,rgba(32,46,110,.92),rgba(10,16,44,.96))!important}
+.nav{background:linear-gradient(180deg,rgba(34,42,92,.97),rgba(8,10,30,.98))!important}
+.view:not([hidden]){animation:viewFade .18s ease-out!important}
+@keyframes viewFade{from{opacity:0}to{opacity:1}}
+.cdeco{animation:none!important}
+.tap::after{mix-blend-mode:normal!important;opacity:.55}
+.auc .pic img,.auc .pic .em2{animation:none!important}
+.tlp button:last-child::after{animation-duration:5s!important}
+#gBal.bump{transform:none!important}
+#snow,#fx3d{transform:translateZ(0)}
 @media (prefers-reduced-motion:reduce){.tap::after,.tlp button:last-child::after,.auc .pic img,.auc .pic .em2,.gtop .bal .mc{animation:none!important}}
 </style>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -1330,9 +1343,10 @@ const RM=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").match
 const cv=$("snow");if(cv&&cv.getContext&&!RM){const cx=cv.getContext("2d");let W,H,F=[],last=0;
  function sz(){const d=Math.min(1.5,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0)}
  sz();addEventListener("resize",sz);
- const N=Math.round(Math.min(90,Math.max(40,innerWidth*innerHeight/9000)));
+ const N=Math.round(Math.min(45,Math.max(25,innerWidth*innerHeight/14000)));
  for(let i=0;i<N;i++)F.push({x:Math.random()*W,y:Math.random()*H,r:.6+Math.random()*2.4,s:.25+Math.random()*.8,w:Math.random()*6.28,a:.35+Math.random()*.55});
- function fr(t){requestAnimationFrame(fr);if(document.hidden||t-last<33)return;last=t;cx.clearRect(0,0,W,H);
+ const busy=()=>{const g=$("v-game");return !g||g.hidden||["uchV","mgV","tyOv","arenaV","bashV","arGame"].some(id=>{const e=$(id);return e&&!e.hidden})};let cleared=false;
+ function fr(t){requestAnimationFrame(fr);if(document.hidden||t-last<42)return;if(busy()){if(!cleared){cx.clearRect(0,0,W,H);cleared=true}last=t;return}cleared=false;last=t;cx.clearRect(0,0,W,H);
   for(const f of F){f.y+=f.s*(1+f.r*.35);f.w+=.015;f.x+=Math.sin(f.w)*.35*f.s;if(f.y>H+4){f.y=-4;f.x=Math.random()*W}if(f.x<-4)f.x=W+4;if(f.x>W+4)f.x=-4;
    cx.globalAlpha=f.a;cx.fillStyle="#fff";cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.283);cx.fill();if(f.r>2){cx.globalAlpha=f.a*.18;cx.beginPath();cx.arc(f.x,f.y,f.r*2.6,0,6.283);cx.fill()}}
   cx.globalAlpha=1}
