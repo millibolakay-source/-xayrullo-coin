@@ -1061,7 +1061,8 @@ async function duelTable(db) {
 }
 // tikish yo'qotilsa daraja tushmasin: tikilgan tanga "spent"ga yoziladi, qaytsa — ayiriladi
 async function duelPay(db, uid, amount, unspend) {
-  await db.prepare(`UPDATE users SET bal = bal + ?, spent = MAX(0, COALESCE(spent, 0) - ?) WHERE id=?`).bind(amount, unspend, uid).run();
+  // MAX(0, …) yo'q: promo/admin tangalari spent'ni manfiy qiladi, uni nolga tushirsak reyting soxta ko'tariladi
+  await db.prepare(`UPDATE users SET bal = bal + ?, spent = COALESCE(spent, 0) - ? WHERE id=?`).bind(amount, unspend, uid).run();
 }
 // 1 soat ichida tugamagan duellar: qabul qilinmagan — qaytariladi; bittasi o'ynagan — o'sha yutadi; hech kim — qaytariladi
 async function duelExpire(db, env, origin) {
@@ -1876,6 +1877,15 @@ async function onCallback(env, cq, origin) {
   if (!chat) { await answer(); return; }
   const gameBtn = [{ text: "🎮 Xayrullo Coin o'ynash", web_app: { url: origin } }];
 
+  if (/^rfx:\d+:\d+$/.test(data) && env.DB) {
+    const admin = await getAdmin(env);
+    if (String(cq.from.id) !== String(admin)) { await answer("Faqat admin uchun", true); return; }
+    const [, id, target] = data.split(":").map(Number);
+    await env.DB.prepare(`UPDATE users SET spent = ? - bal WHERE id=?`).bind(target, id).run();
+    await answer("✅ Tuzatildi");
+    await tg(env, "editMessageText", { chat_id: chat, message_id: cq.message.message_id, parse_mode: "HTML", text: (cq.message.text || "").slice(0, 3000) + `\n\n✅ Reyting endi: ${Number(target).toLocaleString("ru-RU")}` });
+    return;
+  }
   if ((/^gall:\d+$/.test(data) || data === "gno") && env.DB) {
     const admin = await getAdmin(env);
     if (String(cq.from.id) !== String(admin)) { await answer("Faqat admin uchun", true); return; }
@@ -2187,6 +2197,32 @@ async function onTelegram(request, env, origin) {
     await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `🎉 <b>Tabriklaymiz!</b>\n\nHisobingizga <b>+100 000 000</b> tanga tushdi 🪙\n\n${nth < MAXP ? `🔁 Bu ${nth}-sovg'angiz. Yana ${MAXP - nth} marta olishingiz mumkin — shu buyruqni qayta yozing!` : `Bu sizning ${MAXP}-, oxirgi sovg'angiz edi.`}\n\nO'yinni ochib ishlating!`, reply_markup: { inline_keyboard: [gameBtn] } });
     return new Response("ok");
   }
+  if (isAdmin && env.DB && /^\/reyting\b/.test(text)) {
+    const say = (t, kb) => tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: t, ...(kb ? { reply_markup: { inline_keyboard: kb } } : {}) });
+    const f = (x) => Number(x || 0).toLocaleString("ru-RU");
+    const promoOf = async (id) => { const v = (await env.DB.prepare(`SELECT v FROM kv WHERE k=?`).bind("promo100_" + id).first().catch(() => null))?.v; return v ? (/^n:\d+$/.test(v) ? Number(v.slice(2)) : 1) : 0; };
+    const tk = text.replace(/^\/\S+/, "").trim().split(/\s+/).filter(Boolean);
+    if (!tk.length) {
+      const top = (await env.DB.prepare(`SELECT id, name, bal + COALESCE(spent, 0) AS sc FROM users ORDER BY sc DESC LIMIT 10`).all()).results || [];
+      const L = [];
+      for (const [i, u] of top.entries()) { const pc = await promoOf(u.id); L.push(`${i + 1}. ${escHtml(u.name || "—")} — <b>${f(u.sc)}</b>\n    ID: <code>${u.id}</code>${pc ? ` · 🎁 promo ${pc} marta` : ""}`); }
+      await say("🏆 <b>Reyting (TOP-10)</b>\n\n" + L.join("\n") + "\n\nTekshirish: <code>/reyting ID</code>\nQo'lda qo'yish: <code>/reyting ID 1000000</code>");
+      return new Response("ok");
+    }
+    const id = Number(tk[0]);
+    const u = await env.DB.prepare(`SELECT id, name, bal, spent FROM users WHERE id=?`).bind(id).first();
+    if (!u) { await say("❌ Bunday ID topilmadi. Ro'yxat: /reyting"); return new Response("ok"); }
+    if (tk.length >= 2) {
+      const target = Number(tk.slice(1).join("").replace(/\D/g, ""));
+      await env.DB.prepare(`UPDATE users SET spent = ? - bal WHERE id=?`).bind(target, id).run();
+      await say(`✅ ${escHtml(u.name || "—")}: reyting endi <b>${f(target)}</b>\n(balansiga tegilmadi: ${f(u.bal)} tanga)`);
+      return new Response("ok");
+    }
+    const pc = await promoOf(id), sc = u.bal + (u.spent || 0), fixed = Math.max(0, sc - pc * 100000000);
+    await say(`👤 <b>${escHtml(u.name || "—")}</b> (ID <code>${id}</code>)\n\n🏆 Reyting: <b>${f(sc)}</b>\n🪙 Balans: ${f(u.bal)}\n🎁 Promo olgan: ${pc} marta (${f(pc * 100000000)})`,
+      [...(pc && sc > fixed ? [[{ text: `➖ Promo'ni ayirish → ${f(fixed)}`, callback_data: `rfx:${id}:${fixed}` }]] : []), [{ text: "⬇️ Reytingni 0 qilish", callback_data: `rfx:${id}:0` }]]);
+    return new Response("ok");
+  }
   if (isAdmin && env.DB && /^\/tangahammaga\b/.test(text)) {
     const n = Number((text.replace(/^\/\S+/, "").match(/\d/g) || []).join(""));
     if (!(n >= 1 && n <= 1e10)) { await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: "Format: <code>/tangahammaga 1000000</code>\n\nHar bir o'yinchiga shu miqdorda tanga beriladi (reytingni oshirmaydi) va hammaga xabar boradi." }); return new Response("ok"); }
@@ -2415,7 +2451,7 @@ async function onTelegram(request, env, origin) {
 
   // ---- 🎬 Kod bilan video: admin video yuboradi → kod beriladi; odamlar kodni yozib videoni oladi ----
   const vStart = text.match(/^\/start\s+v_(\d{1,7})/);
-  if (!isAdmin && /^\/(tangahammaga|tilla|del|kodlar|upload|obuna|obunaoff|lot|lotlar|lotnamuna|lotbekor|sovgalar|karta|kartaoff|tolovlar|match|natija|bekor|matchlar|ailimit|aitest|bctest)\b/.test(text)) {
+  if (!isAdmin && /^\/(reyting|tangahammaga|tilla|del|kodlar|upload|obuna|obunaoff|lot|lotlar|lotnamuna|lotbekor|sovgalar|karta|kartaoff|tolovlar|match|natija|bekor|matchlar|ailimit|aitest|bctest)\b/.test(text)) {
     await tg(env, "sendMessage", { chat_id: chat, text: "🔒 Bu buyruq faqat admin uchun." });
     return new Response("ok");
   }
