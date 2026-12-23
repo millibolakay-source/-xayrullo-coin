@@ -357,6 +357,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   <p style="margin:0 2px 14px;color:var(--soft);font-size:13.5px">O'ynang, do'stlaringiz bilan bellashing va tanga yutib oling!</p>
   <div class="gmg" id="gmGrid">
     <div class="gmc" style="border-color:#ffd54a;box-shadow:0 0 18px rgba(255,200,60,.4)"><span class="tag" style="background:#2ecc71">YANGI</span><span class="gi">🔨</span><b>Auksion</b><small>Tilla tiking · haqiqiy Telegram sovg'asini yuting</small><button data-gm="auc">Ochish</button></div>
+    <div class="gmc jetc"><span class="jlive"><i></i><b id="jetLive">…</b> o'ynamoqda</span><div class="jhero"><svg class="jsvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="jg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#f5c542"/><stop offset="1" stop-color="#9c5e06"/></linearGradient><linearGradient id="js" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef2fa"/><stop offset=".55" stop-color="#a9b4c8"/><stop offset="1" stop-color="#4b566d"/></linearGradient><linearGradient id="jb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4258"/><stop offset="1" stop-color="#141824"/></linearGradient><linearGradient id="jf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7c2"/><stop offset=".35" stop-color="#ffb020"/><stop offset=".75" stop-color="#ff4d1f"/><stop offset="1" stop-color="#ff4d1f" stop-opacity="0"/></linearGradient><radialGradient id="jsk" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffe0c2"/><stop offset="1" stop-color="#d9a37a"/></radialGradient><linearGradient id="jgl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9ff0ff"/><stop offset="1" stop-color="#1a5fd1"/></linearGradient></defs><g transform="rotate(-14 60 60)"><path class="fl" d="M36 82 q4 22 0 34 q-6-12-8-34z" fill="url(#jf)"/><path class="fl" d="M52 84 q4 22 0 32 q-6-12-8-32z" fill="url(#jf)"/><rect x="26" y="46" width="14" height="38" rx="6" fill="url(#js)"/><rect x="42" y="48" width="14" height="38" rx="6" fill="url(#js)"/><rect x="27" y="52" width="12" height="4" rx="2" fill="url(#jg)"/><rect x="43" y="54" width="12" height="4" rx="2" fill="url(#jg)"/><rect x="28" y="78" width="10" height="6" rx="2" fill="#2a3042"/><rect x="44" y="80" width="10" height="6" rx="2" fill="#2a3042"/><path d="M50 52 q12-6 30 0 l4 32 q-18 8-36 0z" fill="url(#jb)"/><path d="M54 56 q10-4 22 0" stroke="#ffd54a" stroke-width="2" fill="none" opacity=".8"/><path d="M66 60 v22" stroke="#ffd54a" stroke-width="1.5" opacity=".6"/><path d="M78 58 q14 4 16 16 q-6 2-10-2 q-2-6-8-8z" fill="url(#jb)"/><circle cx="93" cy="74" r="4.5" fill="url(#jsk)"/><path d="M54 84 l-4 20 h9 l3-18z" fill="#232838"/><path d="M70 84 l2 20 h9 l-3-20z" fill="#232838"/><path d="M47 102 h14 v5 h-16z" fill="url(#js)"/><path d="M71 102 h14 l2 5 h-16z" fill="url(#js)"/><path d="M54 50 q12 6 26 0 l-2 6 q-11 4-22 0z" fill="#d22b3c"/><path d="M76 52 l8 14 l-5 2 l-6-12z" fill="#d22b3c"/><circle cx="66" cy="36" r="15" fill="url(#jsk)"/><path d="M50 34 q0-18 16-18 q16 0 16 18 q-16-6-32 0z" fill="#1f2a44"/><path d="M50 33 q16-6 32 0 v4 q-16-6-32 0z" fill="#e8ecf6"/><circle cx="66" cy="13" r="5" fill="#ffffff"/><rect x="53" y="32" width="26" height="9" rx="4.5" fill="url(#jgl)" stroke="#ffd54a" stroke-width="1.6"/><path d="M56 34 h8" stroke="#fff" stroke-width="1.6" opacity=".8"/><path d="M60 45 q6 4 12 0" stroke="#7a3d1e" stroke-width="1.8" fill="none" stroke-linecap="round"/></g></svg></div><b>Jet Rush</b><small>Uching va vaqtida yeching · tikishsiz</small><button data-gm="jet">O'ynash</button></div>
     <div class="gmc duel"><span class="gi">⚔️</span><b>Duel</b><small>1 ga 1 · 10 soniya bosish bellashuvi</small><button data-gm="duel">O'ynash</button></div>
     <div class="gmc arena"><span class="gi">🏆</span><b>Omon qolish</b><small>5–10 kishi · bitta g'olib hammasini oladi</small><button data-gm="arena">O'ynash</button></div>
     <div class="gmc bash"><span class="gi">⚽</span><b>Bashorat</b><small>Bepul · futbol hisobini toping</small><button data-gm="bash">O'ynash</button></div>
@@ -720,6 +721,43 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 </style>
 <div class="cpb" id="cpBox"></div>
 </div>
+<div id="jetV" hidden>
+<style>
+#jetV{position:fixed;inset:0;z-index:87;background:radial-gradient(90% 55% at 50% 0%,#1b2140 0%,#0b0e1c 55%,#05060c 100%);color:#fff;overflow-y:auto;padding:calc(10px + env(safe-area-inset-top)) 14px calc(30px + env(safe-area-inset-bottom))}
+#jetV[hidden]{display:none!important}
+.jw{max-width:520px;margin:0 auto}
+.jtop{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.jtop button{width:42px;height:42px;border-radius:50%;background:linear-gradient(180deg,#3a4258,#151a2a);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 4px 10px rgba(0,0,0,.5)}
+.jtop h3{flex:1;margin:0;font-size:22px;font-weight:900}
+.jcnt{padding:7px 12px;border-radius:20px;background:linear-gradient(180deg,#2c3346,#131725);border:1px solid rgba(255,255,255,.16);font-size:13px;font-weight:800;white-space:nowrap}
+.jfeed{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.jfeed::-webkit-scrollbar{display:none}
+.jfeed span{flex:none;padding:5px 10px;border-radius:12px;font-size:13px;font-weight:900;background:#1a1f30;border:1px solid rgba(255,255,255,.1);font-family:ui-monospace,Menlo,monospace}
+.jfeed .lo{color:#7fb2ff}.jfeed .md{color:#c58bff}.jfeed .hi{color:#ffd54a;border-color:rgba(255,213,74,.5)}
+.jstage{position:relative;border-radius:24px;overflow:hidden;border:1px solid rgba(255,255,255,.14);background:linear-gradient(180deg,#0f1428,#070910);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 16px 34px -12px rgba(0,0,0,.9)}
+#jetC{display:block;width:100%;height:300px}
+.jm{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:58px;font-weight:900;letter-spacing:-1px;font-variant-numeric:tabular-nums;text-shadow:0 4px 0 rgba(0,0,0,.4),0 0 24px rgba(255,210,110,.45);pointer-events:none}
+.jm.crash{color:#ff4d6d;text-shadow:0 0 24px rgba(255,60,90,.6)}.jm.win{color:#7dffb3}
+.jst{position:absolute;left:0;right:0;top:calc(34% + 70px);text-align:center;font-size:14px;color:#c9d2ee;font-weight:700;pointer-events:none}
+.jpot{text-align:center;margin:12px 0 4px;font-size:15px;color:#c9d2ee}.jpot b{color:#ffd54a;font-size:18px}
+#jetBtn{display:block;width:100%;min-height:58px;margin-top:8px;border-radius:20px;font-size:19px;font-weight:900;border:0;color:#2a1500;background:linear-gradient(180deg,#fff3c4,#f5c542 45%,#e09a12);box-shadow:inset 0 2px 0 rgba(255,255,255,.7),0 6px 0 #8a5300,0 12px 22px -6px rgba(0,0,0,.7);transition:transform .08s,box-shadow .08s}
+#jetBtn:active{transform:translateY(5px);box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 1px 0 #8a5300}
+#jetBtn.cash{background:linear-gradient(180deg,#c8ffe0,#2fd67f 50%,#14935a);color:#03280f;box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 6px 0 #0b5c36,0 12px 22px -6px rgba(0,0,0,.7)}
+#jetBtn:disabled{opacity:.55}
+.jh{margin-top:16px;padding:12px 14px;border-radius:18px;background:linear-gradient(180deg,#1a2034,#0e1220);border:1px solid rgba(255,255,255,.1)}
+.jh h4{margin:0 0 8px;font-size:15px}.jh div{display:flex;justify-content:space-between;font-size:14px;padding:5px 0;border-top:1px solid rgba(255,255,255,.06)}
+.jh .w{color:#7dffb3;font-weight:800}.jh .l{color:#ff8a9d;font-weight:800}
+.jrule{font-size:12px;color:#9aa6c8;line-height:1.5;margin-top:12px;text-align:center}
+</style>
+<div class="jw">
+<div class="jtop"><button id="jetX" aria-label="Chiqish">‹</button><h3>🚀 Jet Rush</h3><span class="jcnt" id="jetLeft">…</span></div>
+<div class="jfeed" id="jetFeed"></div>
+<div class="jstage"><canvas id="jetC" aria-label="Jet Rush maydoni"></canvas><div class="jm" id="jetM">1.00x</div><div class="jst" id="jetSt">«Uchirish» ni bosing</div></div>
+<div class="jpot" id="jetPot">Hozir yechsangiz: <b>+150</b> tanga</div>
+<button id="jetBtn">🚀 Uchirish</button>
+<div class="jh" id="jetHist"><h4>📜 Oxirgi o'yinlarim</h4><p class="lbinfo" style="margin:0">Hali o'ynamadingiz</p></div>
+<div class="jrule">Hech narsa tikilmaydi va yo'qotilmaydi. Qahramon qancha baland uchsa, yutuq shuncha katta — lekin u istalgan payt quladi. Vaqtida «Yechib olish» ni bosing! Yutuq faqat tangada, kuniga 20 ta urinish.</div>
+</div>
+</div>
 <div id="aucV" hidden>
 <style>
 #aucV{position:fixed;inset:0;z-index:86;background:radial-gradient(120% 70% at 50% 0%,#3a2a00 0%,#141032 55%,#02050f 100%);color:#fff;overflow-y:auto;padding:12px 14px 40px}
@@ -861,6 +899,18 @@ body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none
 @media (prefers-reduced-motion:reduce){body::before,.cdeco{animation:none}.view:not([hidden]){animation:none}}
 </style>
 <canvas id="fx3d" aria-hidden="true"></canvas>
+<style id="jetCard">
+.gmc.jetc{position:relative;overflow:hidden;background:radial-gradient(80% 60% at 50% 30%,rgba(255,190,70,.16),rgba(0,0,0,0) 70%),linear-gradient(180deg,#1d2438,#0b0e18)!important;border:1px solid rgba(220,228,255,.25)!important}
+.gmc.jetc::before{content:"";position:absolute;left:-10%;right:-10%;top:-6px;height:16px;border-radius:0 0 50% 50%;background:linear-gradient(180deg,#fff,#dfe7f5);box-shadow:0 3px 6px rgba(0,0,0,.35);opacity:.92}
+.jlive{position:absolute;top:14px;left:10px;display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:14px;background:rgba(8,10,20,.8);border:1px solid rgba(255,255,255,.14);font-size:11.5px;font-weight:800;z-index:2}
+.jlive i{width:8px;height:8px;border-radius:50%;background:#3ddc6a;box-shadow:0 0 8px #3ddc6a;animation:jpulse 1.6s infinite}
+@keyframes jpulse{50%{opacity:.35}}
+.jhero{height:96px;display:flex;align-items:center;justify-content:center;margin:26px 0 2px}
+.jsvg{width:96px;height:96px;filter:drop-shadow(0 8px 10px rgba(0,0,0,.6));animation:jfly 2.4s ease-in-out infinite}
+.jsvg .fl{animation:jflame .18s infinite alternate;transform-origin:top}
+@keyframes jfly{50%{transform:translateY(-6px) rotate(-3deg)}}
+@keyframes jflame{to{transform:scaleY(.8)}}
+</style>
 <style id="theme3d2">
 /* ===== Modern Luxury 3D — 2-bosqich ===== */
 body::before{background:radial-gradient(55% 35% at 50% 8%,rgba(255,196,90,.16),transparent 70%),radial-gradient(45% 35% at 90% 35%,rgba(60,100,255,.18),transparent 70%),radial-gradient(50% 40% at 10% 80%,rgba(120,60,255,.14),transparent 70%),linear-gradient(180deg,#0b1230 0%,#070b1f 45%,#03050d 100%)!important}
@@ -1231,6 +1281,63 @@ async function boot(){
 boot();
 {const bp=$("p-bank");$("bankWrap").appendChild(bp);bp.hidden=false}
 tiles();render();if(!location.hash)show("game");route();gdraw();
+
+// ---- 🚀 Jet Rush (tikishsiz, yutuq faqat tangada) ----
+(function(){
+const V=$("jetV"),C=$("jetC");if(!V||!C)return;const cx=C.getContext("2d");
+const HERO=new Image();HERO.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(document.querySelector(".jsvg").outerHTML.replace('class="jsvg" ','').replace("<svg ",'<svg width="240" height="240" '));
+let K=.11,BASE=150,CAP=5000,st="idle",rid=null,t0=0,m=1,crashM=null,poll=null,raf=0,W=0,H=0,DPR=1,trail=[],boom=[],flakes=[];
+const mAt=ms=>Math.floor(Math.exp(K*Math.max(0,ms)/1000)*100)/100,rew=x=>Math.min(CAP,Math.round(BASE*x*x));
+function size(){DPR=Math.min(2,devicePixelRatio||1);W=C.clientWidth;H=C.clientHeight;C.width=W*DPR;C.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);if(!flakes.length)for(let i=0;i<28;i++)flakes.push({x:Math.random()*W,y:Math.random()*H,r:.6+Math.random()*1.8,s:.3+Math.random()*.7})}
+const fcls=v=>v<2?"lo":v<10?"md":"hi";
+function feed(f){$("jetFeed").innerHTML=(f||[]).map(v=>`<span class="${fcls(v)}">${Number(v).toFixed(2)}x</span>`).join("")||'<span class="lo">—</span>'}
+function hist(){let h=[];try{h=JSON.parse(localStorage.getItem("xc_jet")||"[]")}catch(e){}$("jetHist").innerHTML='<h4>📜 Oxirgi o\'yinlarim</h4>'+(h.length?h.map(x=>`<div><span>${x.won?"✅ "+x.m.toFixed(2)+"x da yechdim":"💥 "+x.c.toFixed(2)+"x da quladi"}</span><span class="${x.won?"w":"l"}">${x.won?"+"+fmt(x.r):"0"} 🪙</span></div>`).join(""):'<p class="lbinfo" style="margin:0">Hali o\'ynamadingiz</p>')}
+function addHist(x){let h=[];try{h=JSON.parse(localStorage.getItem("xc_jet")||"[]")}catch(e){}h.unshift(x);try{localStorage.setItem("xc_jet",JSON.stringify(h.slice(0,10)))}catch(e){}hist()}
+function setBtn(){const b=$("jetBtn");b.classList.toggle("cash",st==="fly");b.disabled=st==="wait"||st==="busy";
+ b.textContent=st==="fly"?`💰 Yechib olish  +${fmt(rew(m))}`:st==="wait"?"⏳ Tayyorlanmoqda…":st==="busy"?"…":"🚀 Uchirish"}
+async function info(){try{const r=await api("jet_info");if(r.k){K=r.k;BASE=r.base;CAP=r.cap}feed(r.feed);$("jetLeft").textContent=`Bugun: ${r.left}/${r.daily}`;const l=$("jetLive");if(l)l.textContent=Math.max(1,r.live||1)}catch(e){}}
+function draw(now){raf=requestAnimationFrame(draw);if(V.hidden){cancelAnimationFrame(raf);raf=0;return}
+ cx.clearRect(0,0,W,H);
+ cx.strokeStyle="rgba(255,255,255,.05)";cx.lineWidth=1;for(let x=0;x<W;x+=40){cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,H);cx.stroke()}for(let y=0;y<H;y+=40){cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke()}
+ cx.fillStyle="#fff";for(const f of flakes){f.y+=f.s;f.x+=Math.sin(now/900+f.y/40)*.2;if(f.y>H){f.y=-3;f.x=Math.random()*W}cx.globalAlpha=.55;cx.beginPath();cx.arc(f.x,f.y,f.r,0,6.283);cx.fill()}cx.globalAlpha=1;
+ let el=0;if(st==="fly"){el=now-t0;const nm=mAt(el);m=nm;$("jetM").textContent=m.toFixed(2)+"x";$("jetPot").innerHTML=`Hozir yechsangiz: <b>+${fmt(rew(m))}</b> tanga`;setBtn()}
+ if(st==="wait"){const left=Math.max(0,(t0-now)/1000);$("jetSt").textContent=left>0?`Uchishga ${left.toFixed(1)} s`:"";if(now>=t0){st="fly";$("jetSt").textContent="";setBtn()}}
+ const showM=crashM||m,mx=Math.max(2,showM*1.25),T=Math.log(mx)/K*1000,pad=26;
+ const px=ms=>pad+(W-pad*2)*Math.min(1,ms/T),py=v=>H-pad-(H-pad*2)*Math.min(1,(v-1)/(mx-1));
+ if(st==="fly"||st==="end"){const end=st==="end"?Math.log(showM)/K*1000:el;
+  const g=cx.createLinearGradient(0,H,W,0);g.addColorStop(0,"rgba(255,213,74,.15)");g.addColorStop(1,"rgba(255,213,74,.0)");
+  cx.beginPath();cx.moveTo(px(0),py(1));for(let t=0;t<=end;t+=Math.max(30,end/80))cx.lineTo(px(t),py(Math.exp(K*t/1000)));cx.lineTo(px(end),py(showM));cx.lineTo(px(end),H-pad);cx.lineTo(px(0),H-pad);cx.closePath();cx.fillStyle=g;cx.fill();
+  cx.beginPath();cx.moveTo(px(0),py(1));for(let t=0;t<=end;t+=Math.max(30,end/80))cx.lineTo(px(t),py(Math.exp(K*t/1000)));cx.lineTo(px(end),py(showM));
+  cx.strokeStyle=crashM&&st==="end"&&!V.dataset.won?"#ff4d6d":"#ffd54a";cx.lineWidth=4;cx.shadowColor="rgba(255,200,80,.7)";cx.shadowBlur=12;cx.stroke();cx.shadowBlur=0;
+  const hx=px(end),hy=py(showM);
+  if(st==="fly"||V.dataset.won==="1"){cx.save();cx.translate(hx,hy);cx.rotate(-.25+Math.sin(now/180)*.05);if(HERO.complete)cx.drawImage(HERO,-34,-48,68,68);cx.restore();
+   if(st==="fly"&&Math.random()<.8)trail.push({x:hx-18,y:hy+14,vx:-1-Math.random(),vy:1+Math.random(),l:1})}
+ } else {const hx=pad+20,hy=H-pad-30+Math.sin(now/400)*4;if(HERO.complete)cx.drawImage(HERO,hx-34,hy-48,68,68)}
+ for(let i=trail.length-1;i>=0;i--){const p=trail[i];p.x+=p.vx;p.y+=p.vy;p.l-=.05;if(p.l<=0){trail.splice(i,1);continue}cx.globalAlpha=p.l;cx.fillStyle=p.l>.6?"#fff2a8":"#ff7a1f";cx.beginPath();cx.arc(p.x,p.y,3*p.l+1,0,6.283);cx.fill()}
+ for(let i=boom.length-1;i>=0;i--){const p=boom[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.15;p.l-=.02;if(p.l<=0){boom.splice(i,1);continue}cx.globalAlpha=p.l;cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.283);cx.fill()}
+ cx.globalAlpha=1}
+function explode(){const mx=Math.max(2,crashM*1.25),T=Math.log(mx)/K*1000,pad=26,t=Math.log(crashM)/K*1000,x=pad+(W-pad*2)*Math.min(1,t/T),y=H-pad-(H-pad*2)*Math.min(1,(crashM-1)/(mx-1));
+ for(let i=0;i<46;i++){const a=Math.random()*6.283,s=1+Math.random()*5;boom.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1,l:1,r:2+Math.random()*3,c:["#ff4d6d","#ffb020","#fff2a8","#ffffff"][i%4]})}}
+function finish(r){clearInterval(poll);poll=null;crashM=Number(r.crash)||m;st="end";
+ const won=!!r.won;V.dataset.won=won?"1":"";const el=$("jetM");
+ if(won){el.textContent=Number(r.m).toFixed(2)+"x";el.className="jm win";$("jetSt").textContent=`✅ +${fmt(r.reward)} tanga! (qulash: ${crashM.toFixed(2)}x)`;try{haptic()}catch(e){}
+  if(window.fxBurst){const b=C.getBoundingClientRect();fxBurst(b.left+b.width/2,b.top+b.height*.4,30,{sp:6,g:.18})}}
+ else{el.textContent=crashM.toFixed(2)+"x";el.className="jm crash";$("jetSt").textContent="💥 Quladi! Bu safar 0 — keyingisida omad!";explode()}
+ addHist({won,m:Number(r.m)||0,c:crashM,r:r.reward||0});if(r.me)setMe(r.me);info();setBtn()}
+async function pollF(){if(st!=="fly"&&st!=="wait")return;try{const r=await api("jet_poll",{id:rid});if(r.done&&st!=="end"&&st!=="busy"){finish({crash:r.crash,won:false})}}catch(e){}}
+$("jetBtn").onclick=async()=>{
+ if(st==="idle"||st==="end"){st="busy";setBtn();let r;try{await flush()}catch(e){}try{r=await api("jet_start")}catch(e){r={msg:"📶 Internet sekin"}}
+  if(!r.id){st="idle";setBtn();if(r.msg){$("jetSt").textContent=r.msg;msg(r.msg)}info();return}
+  rid=r.id;crashM=null;m=1;V.dataset.won="";trail=[];boom=[];$("jetM").className="jm";$("jetM").textContent="1.00x";t0=performance.now()+(r.wait||1500);st="wait";setBtn();
+  $("jetLeft").textContent=`Bugun: ${r.left}/20`;clearInterval(poll);poll=setInterval(pollF,700);return}
+ if(st==="fly"){const mm=m;st="busy";setBtn();let r;try{r=await api("jet_cash",{id:rid,m:mm})}catch(e){r={done:false}}
+  if(r.done)finish(r);else{st="fly";setBtn();if(r.msg)msg(r.msg)}}};
+window.openJet=function(){V.hidden=false;size();hist();info();if(st!=="fly"&&st!=="wait"){st=st==="end"?"end":"idle"}setBtn();if(!raf)raf=requestAnimationFrame(draw)};
+$("jetX").onclick=()=>{if(st==="fly"&&!confirm("Raund davom etyapti. Chiqsangiz yutuq olinmaydi. Chiqasizmi?"))return;V.hidden=true;clearInterval(poll);poll=null;if(st!=="end")st="idle"};
+addEventListener("resize",()=>{if(!V.hidden)size()});
+setInterval(()=>{const g=$("v-games");if(g&&!g.hidden)api("jet_info").then(r=>{const l=$("jetLive");if(l&&r.live!=null)l.textContent=Math.max(1,r.live)}).catch(()=>{})},30000);
+setTimeout(()=>api("jet_info").then(r=>{const l=$("jetLive");if(l&&r.live!=null)l.textContent=Math.max(1,r.live)}).catch(()=>{}),2500);
+})();
 
 // ---- 🎨 3D SVG ikonkalar va qimmatbaho toshlar (faqat ko'rinish) ----
 (function(){
@@ -1664,7 +1771,7 @@ $("uHome").onclick=()=>{$("uchV").hidden=true;show("games")};
 // ---- 🎮 O'yinlar bo'limi ----
 $("tyGrid").addEventListener("click",e=>{const b=e.target.closest("[data-ty]");if(b){try{haptic()}catch(x){}openTy(b.dataset.ty)}});
 $("gmGrid").addEventListener("click",e=>{const b=e.target.closest("[data-gm]");if(!b)return;const g=b.dataset.gm;try{haptic()}catch(x){}
- if(g==="duel")window.openDuelV&&openDuelV();else if(g==="arena")window.openArenaV&&openArenaV();else if(g==="bash")window.openBashV&&openBashV();else if(g==="lazer")location.href="/lazer.html";else if(g==="uch")openUch();else if(g==="auc")window.openAuc&&openAuc();else openMg(g)});
+ if(g==="duel")window.openDuelV&&openDuelV();else if(g==="arena")window.openArenaV&&openArenaV();else if(g==="bash")window.openBashV&&openBashV();else if(g==="lazer")location.href="/lazer.html";else if(g==="uch")openUch();else if(g==="auc")window.openAuc&&openAuc();else if(g==="jet")window.openJet&&openJet();else openMg(g)});
 
 // ---- 🪙 Do'kon: tanga dizaynlari ----
 const SKINS=[

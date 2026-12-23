@@ -314,6 +314,20 @@ function comboState(u) {
 }
 
 // 🎮 Mini o'yinlar sozlamasi: max ball, soniyasiga max ball, ball→tanga, bir o'yinlik tanga chegarasi, kunlik mukofotli o'yinlar
+// ---- 🚀 Jet Rush: tikishsiz crash-o'yin. Halokat nuqtasi serverda, yutuq faqat tangada (tillaga tegmaydi) ----
+const JET = { daily: 20, k: 0.11, cap: 5000, base: 150, maxCrash: 50, grace: 1200 };
+const jetMult = (ms) => Math.floor(Math.exp(JET.k * Math.max(0, ms) / 1000) * 100) / 100; // ko'paytiruvchi vaqtdan
+const jetTime = (m) => (Math.log(m) / JET.k) * 1000; // ko'paytiruvchiga yetish vaqti (ms)
+const jetReward = (m) => Math.min(JET.cap, Math.round(JET.base * m * m));
+function jetCrash() { // tasodifiy halokat nuqtasi: 1.00x … 50x (ko'pincha past, ba'zan baland)
+  const r = crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
+  return Math.min(JET.maxCrash, Math.max(1, Math.floor((0.97 / (1 - r)) * 100) / 100));
+}
+async function jetFeed(db, crash) {
+  const f = JSON.parse((await db.prepare(`SELECT v FROM kv WHERE k='jr_feed'`).first())?.v || "[]");
+  f.unshift(crash); await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES ('jr_feed', ?)`).bind(JSON.stringify(f.slice(0, 14))).run();
+}
+
 const MINIGAMES = { // tanga topish qiyinlashtirilgan: bir o'yindan ko'pi bilan 3 000
   uch: { max: 20000, perSec: 400, k: 0.25, cap: 3000, daily: 20 },   // 💎 Uchtalik
   merge: { max: 40000, perSec: 600, k: 0.1, cap: 3000, daily: 20 },  // 🔀 Birlashtir
@@ -540,6 +554,56 @@ async function onRequest({ request, env, params }) {
   }
 
   // 🎮 Mini o'yinlar: boshlash va natija (kuniga cheklangan mukofot)
+  if (path.startsWith("jet_")) {
+    await db.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
+    const ck = `jrc_${u.id}_${day()}`, rk = `jr_${u.id}`;
+    const used = Number((await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(ck).first())?.v || 0);
+    const feed = async () => JSON.parse((await db.prepare(`SELECT v FROM kv WHERE k='jr_feed'`).first())?.v || "[]");
+    const getR = async () => { const v = (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(rk).first())?.v; return v ? JSON.parse(v) : null; };
+    if (path === "jet_info") {
+      const live = (await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE t > ?`).bind(now - 5 * 60e3).first())?.n || 0;
+      return json({ live, feed: await feed(), left: Math.max(0, JET.daily - used), daily: JET.daily, k: JET.k, base: JET.base, cap: JET.cap });
+    }
+    if (path === "jet_start") {
+      const old = await getR();
+      if (old && !old.done && now < old.t0 + jetTime(old.crash) + 5000) return json({ msg: "Avvalgi raund hali tugamadi" });
+      if (used >= JET.daily) return json({ msg: `Bugungi ${JET.daily} ta urinish tugadi. Ertaga qaytib keling! 🌙`, left: 0 });
+      const r = { id: crypto.randomUUID(), t0: now + 1500, crash: jetCrash(), done: false };
+      await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind(ck, String(used + 1)).run();
+      await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind(rk, JSON.stringify(r)).run();
+      return json({ id: r.id, wait: 1500, left: JET.daily - used - 1 });
+    }
+    const r = await getR();
+    if (!r || r.id !== body.id) return json({ msg: "Raund topilmadi" });
+    const crashAt = r.t0 + jetTime(r.crash);
+    if (path === "jet_poll") {
+      if (r.done) return json({ done: true, crash: r.crash, cashed: r.cashed || null });
+      if (now >= crashAt) { // halokat bo'ldi — raund yopiladi, keyin yechib bo'lmaydi
+        r.done = true; await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind(rk, JSON.stringify(r)).run(); await jetFeed(db, r.crash);
+        return json({ done: true, crash: r.crash });
+      }
+      return json({ done: false });
+    }
+    if (path === "jet_cash") {
+      if (r.done) return json({ done: true, crash: r.crash, reward: 0, msg: "💥 Raund tugagan" });
+      if (now < r.t0) return json({ msg: "Hali uchmadi 🙂" });
+      const srvM = jetMult(now - r.t0);
+      // Foydalanuvchi bosgan paytdagi ko'paytiruvchi (tarmoq kechikishi uchun) — lekin server vaqtidan katta bo'lmaydi va juda eski bo'lmaydi
+      let m = Math.floor(Number(body.m) * 100) / 100;
+      if (!(m >= 1) || m > srvM || jetTime(m) < (now - r.t0) - JET.grace) m = srvM;
+      const won = m < r.crash && now - JET.grace < crashAt;
+      r.done = true; r.cashed = won ? m : null;
+      // Atomik: raundni faqat bir marta yopish
+      const upd = await db.prepare(`UPDATE kv SET v=? WHERE k=? AND v NOT LIKE '%"done":true%'`).bind(JSON.stringify(r), rk).run();
+      if (!upd.meta?.changes) return json({ done: true, crash: r.crash, reward: 0 });
+      await jetFeed(db, r.crash);
+      const reward = won ? jetReward(m) : 0;
+      if (reward) await db.prepare(`UPDATE users SET bal = bal + ? WHERE id=?`).bind(reward, u.id).run();
+      const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f);
+      return json({ done: true, won, m, crash: r.crash, reward, me: publicState(f) });
+    }
+    return json({ msg: "?" });
+  }
   if (path === "mg_start" || path === "mg_end") {
     const G = MINIGAMES[body.g];
     if (!G) return json({ msg: "O'yin topilmadi" });
