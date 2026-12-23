@@ -368,6 +368,14 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     <div class="gmc" style="border-color:#5ad1ff"><span class="tag" style="background:#2ecc71">YANGI</span><span class="gi">🎲</span><b>Omad yo'li</b><small>Kubik tashlang, uy quring, tanga yig'ing</small><button data-gm="omad">O'ynash</button></div>
     <div class="gmc" style="border-color:#7ee36b"><span class="tag" style="background:#2ecc71">YANGI</span><span class="gi">🌾</span><b>Hosil</b><small>60 soniyada ekin ekib, hosil yig'ing</small><button data-gm="hosil">O'ynash</button></div>
   </div>
+  <h3 style="margin:22px 2px 4px;font-size:22px;font-weight:900">🎰 Kazino <span style="font-size:13px;padding:3px 8px;border-radius:9px;background:#d22b3c;vertical-align:middle">18+</span></h3>
+  <p style="margin:0 2px 12px;color:var(--soft);font-size:13px">Faqat o'yin tangasi bilan · kuniga 300 o'yin</p>
+  <div class="gmg" id="casGrid">
+    <div class="gmc" style="border-color:#ffd977"><span class="gi">🎰</span><b>Slot</b><small>3 ta bir xil belgi · 🪙🪙🪙 ×100</small><button data-cg="slot">O'ynash</button></div>
+    <div class="gmc" style="border-color:#ff6b7a"><span class="gi">🎡</span><b>Rulet</b><small>Qizil/qora ×2 · raqam ×36</small><button data-cg="roul">O'ynash</button></div>
+    <div class="gmc" style="border-color:#6bff9e"><span class="gi">🃏</span><b>Blackjack 21</b><small>Diler bilan · Blackjack ×2.5</small><button data-cg="bj">O'ynash</button></div>
+    <div class="gmc" style="border-color:#b38bff"><span class="gi">🧱</span><b>Minora</b><small>Minasiz katakni toping · ×20 gacha</small><button data-cg="tw">O'ynash</button></div>
+  </div>
   <h3 style="margin:22px 2px 4px;font-size:22px;font-weight:900">💼 Biznes o'yinlari</h3>
   <p style="margin:0 2px 12px;color:var(--soft);font-size:13px">Bank kabi: bo'limlarni oching, kassa o'zi to'ladi, yig'ib oling</p>
   <div class="gmg" id="tyGrid">
@@ -731,6 +739,106 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .cpw{text-align:center;font-weight:900;color:#7dffb3;margin:10px 0}
 </style>
 <div class="cpb" id="cpBox"></div>
+</div>
+<div id="casV" hidden>
+<style>
+#casV{position:fixed;inset:0;z-index:88;background:radial-gradient(90% 50% at 50% 0%,#2a1640 0%,#120b22 50%,#06040c 100%);color:#fff;overflow-y:auto;padding:calc(10px + env(safe-area-inset-top)) 14px calc(30px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+#casV[hidden]{display:none!important}
+.cw{max-width:520px;margin:0 auto}
+.ctop{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.ctop .cx{width:42px;height:42px;border-radius:50%;background:linear-gradient(180deg,#3a2f58,#16112a);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:20px}
+.ctop h3{flex:1;margin:0;font-size:21px;font-weight:900}
+.c18{padding:4px 8px;border-radius:10px;background:#d22b3c;font-size:12px;font-weight:900}
+.cbal{padding:7px 11px;border-radius:18px;background:linear-gradient(180deg,#3b2a12,#1c1408);border:1px solid rgba(255,200,90,.45);font-size:13px;font-weight:900;color:#ffd977;white-space:nowrap}
+.ctabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.ctabs button{padding:10px 2px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(180deg,#261c3e,#140f24);color:#cfc4ee;font-weight:900;font-size:13.5px}
+.ctabs button.on{background:linear-gradient(180deg,#ffd977,#c9891c);color:#2a1700;border-color:#ffe7a3;box-shadow:0 0 14px rgba(255,200,90,.45)}
+.cpan{border-radius:22px;padding:14px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid rgba(255,215,140,.25);margin-bottom:12px}
+.cst{display:flex;gap:6px;align-items:center;margin:10px 0 8px}
+.cst input{flex:1;min-width:0;padding:11px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:#0d0a18;color:#fff;font-size:17px;font-weight:900;text-align:center}
+.cst button{padding:11px 9px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:#221a38;color:#fff;font-weight:800;font-size:13px}
+.cgo{width:100%;padding:15px;border-radius:18px;border:0;font-size:18px;font-weight:900;color:#2a1700;background:linear-gradient(180deg,#ffe28a,#f2a91e 60%,#c47a10);box-shadow:0 6px 18px rgba(255,170,40,.35),inset 0 1px 0 rgba(255,255,255,.6)}
+.cgo:disabled{filter:grayscale(.7) brightness(.7)}
+.cres{min-height:24px;text-align:center;font-weight:900;font-size:16px;margin:8px 0 2px}
+.cres.w{color:#5dff9a}.cres.l{color:#ff8a8a}
+.cnote{color:#a99cc9;font-size:12px;text-align:center;margin-top:8px;line-height:1.45}
+/* slot */
+.reels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px;border-radius:18px;background:linear-gradient(180deg,#0b0716,#1b1230 50%,#0b0716);border:2px solid #c9891c;box-shadow:inset 0 0 20px rgba(0,0,0,.8),0 0 18px rgba(255,190,70,.25);position:relative}
+.reels::after{content:"";position:absolute;left:6px;right:6px;top:50%;height:2px;background:rgba(255,215,120,.55);transform:translateY(-1px);pointer-events:none}
+.reel{height:204px;overflow:hidden;border-radius:12px;background:linear-gradient(180deg,#140d24,#2b1e46 50%,#140d24)}
+.strip{will-change:transform}
+.sym{height:68px;display:flex;align-items:center;justify-content:center;font-size:44px}
+.sym.hit{animation:symhit .6s ease 3}
+@keyframes symhit{50%{transform:scale(1.25);filter:drop-shadow(0 0 12px #ffd977)}}
+.ptab{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:10px;font-size:12px}
+.ptab span{padding:5px;border-radius:9px;background:#170f28;text-align:center;color:#d9cff5}
+/* rulet */
+.wheelbox{position:relative;width:250px;height:250px;margin:4px auto 6px}
+.wheel{width:100%;height:100%;transition:transform 4.2s cubic-bezier(.12,.75,.15,1)}
+.wpin{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:20px solid #ffd977;filter:drop-shadow(0 2px 3px #000);z-index:2}
+.rbets{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.rbets button{padding:10px 2px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:#1d1531;color:#fff;font-weight:800;font-size:13px}
+.rbets button.on{outline:2px solid #ffd977;background:#3a2a12}
+.rbets .rr{background:#8e1b27}.rbets .rk{background:#15151c}
+.rnum{display:flex;gap:6px;align-items:center;margin-top:6px}
+.rnum input{flex:1;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:#0d0a18;color:#fff;font-weight:900;text-align:center;font-size:15px}
+.rnum button{flex:1.3;padding:10px 4px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:#0e5a2e;color:#fff;font-weight:800;font-size:13px}
+.rnum button.on{outline:2px solid #ffd977}
+.rhist{display:flex;gap:5px;overflow-x:auto;padding:4px 0 2px;scrollbar-width:none}
+.rhist b{flex:none;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px}
+/* blackjack */
+.bjt{border-radius:18px;padding:12px;background:radial-gradient(90% 80% at 50% 40%,#17663a,#0a3a20 80%);border:3px solid #6b4416;box-shadow:inset 0 0 24px rgba(0,0,0,.6)}
+.bjl{font-size:13px;font-weight:800;color:#d6f5de;margin:2px 0 6px}
+.bjh{display:flex;gap:6px;min-height:86px;flex-wrap:wrap}
+.pc{width:58px;height:84px;border-radius:9px;background:linear-gradient(180deg,#fff,#eef0f5);color:#1a1a22;display:flex;flex-direction:column;justify-content:space-between;padding:5px 6px;font-weight:900;box-shadow:0 4px 8px rgba(0,0,0,.45);animation:pcin .3s ease}
+.pc.r{color:#c41e2e}.pc i{font-style:normal;font-size:26px;text-align:center}.pc .bt{text-align:right;transform:rotate(180deg)}
+.pc.bk{background:repeating-linear-gradient(45deg,#7a1424 0 6px,#5a0e1a 6px 12px);border:3px solid #fff}
+@keyframes pcin{from{transform:translateY(-30px) rotate(-8deg);opacity:0}}
+.bjb{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.bjb button{padding:13px 4px;border-radius:14px;border:0;font-weight:900;font-size:15px;color:#fff;background:#2c5fd6}
+.bjb button:nth-child(2){background:#c33a2b}.bjb button:nth-child(3){background:#7c3ad6}
+.bjb button:disabled{opacity:.4}
+/* tower */
+.tw{display:flex;flex-direction:column-reverse;gap:6px}
+.twr{display:grid;grid-template-columns:54px repeat(3,1fr);gap:6px;align-items:center;opacity:.55}
+.twr.cur{opacity:1}.twr.done{opacity:.85}
+.twr em{font-style:normal;font-size:12px;font-weight:900;color:#ffd977;text-align:right}
+.twr button{height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(180deg,#2b2146,#18112b);font-size:20px;color:#fff}
+.twr.cur button{border-color:#ffd977;box-shadow:0 0 10px rgba(255,210,110,.35)}
+.twr button.tok{background:linear-gradient(180deg,#1f8f4e,#0e5a2e)}.twr button.tbm{background:linear-gradient(180deg,#c33a2b,#6d140c)}
+.twa{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+.cgo.gr{background:linear-gradient(180deg,#7dffb0,#1fae5c);color:#04230f}
+</style>
+<div class="cw">
+ <div class="ctop"><button class="cx" id="casX" type="button">←</button><h3>🎰 Kazino</h3><span class="c18">18+</span><span class="cbal">🪙 <b id="casBal">0</b></span></div>
+ <div class="ctabs" id="casTabs"><button data-ct="slot">🎰 Slot</button><button data-ct="roul">🎡 Rulet</button><button data-ct="bj">🃏 21</button><button data-ct="tw">🧱 Minora</button></div>
+ <div class="cpan" id="cpSlot" hidden>
+  <div class="reels" id="reels"></div>
+  <div class="cres" id="slRes"></div>
+  <div class="ptab" id="ptab"></div>
+ </div>
+ <div class="cpan" id="cpRoul" hidden>
+  <div class="wheelbox"><div class="wpin"></div><svg class="wheel" id="wheel" viewBox="-110 -110 220 220"></svg></div>
+  <div class="rhist" id="rHist"></div>
+  <div class="cres" id="rRes"></div>
+  <div class="rbets" id="rBets"><button data-rb="red" class="rr">🔴 Qizil ×2</button><button data-rb="black" class="rk">⚫ Qora ×2</button><button data-rb="even">Juft ×2</button><button data-rb="odd">Toq ×2</button><button data-rb="low">1–18 ×2</button><button data-rb="high">19–36 ×2</button><button data-rb="dozen:1">1–12 ×3</button><button data-rb="dozen:2">13–24 ×3</button><button data-rb="dozen:3">25–36 ×3</button></div>
+  <div class="rnum"><input id="rNum" type="number" inputmode="numeric" min="0" max="36" placeholder="0–36"><button data-rb="num" id="rNumB">🎯 Raqam ×36</button></div>
+ </div>
+ <div class="cpan" id="cpBj" hidden>
+  <div class="bjt"><div class="bjl">Diler: <b id="bjDv">–</b></div><div class="bjh" id="bjD"></div><div class="bjl" style="margin-top:10px">Siz: <b id="bjPv">–</b></div><div class="bjh" id="bjP"></div></div>
+  <div class="cres" id="bjRes"></div>
+  <div class="bjb"><button id="bjHit" disabled>➕ Olish</button><button id="bjStand" disabled>✋ To'xtash</button><button id="bjDbl" disabled>2× Ikki barobar</button></div>
+ </div>
+ <div class="cpan" id="cpTw" hidden>
+  <div class="tw" id="tw"></div>
+  <div class="cres" id="twRes"></div>
+ </div>
+ <div class="cpan">
+  <div class="cst"><button data-cs="min">Min</button><button data-cs="half">½</button><input id="casStake" type="number" inputmode="numeric" value="10000"><button data-cs="x2">×2</button><button data-cs="max">Max</button></div>
+  <div id="casAct"><button class="cgo" id="casGo">Aylantirish</button></div>
+  <div class="cnote">Faqat o'yin tangasi · pulga almashtirilmaydi · natija serverda tasodifiy chiqadi<br><b id="casLeft">…</b> · tikish 1 000 – 10 000 000</div>
+ </div>
+</div>
 </div>
 <div id="jetV" hidden>
 <style>
@@ -1814,7 +1922,93 @@ $("uAgain").onclick=start;
 $("uHome").onclick=()=>{$("uchV").hidden=true;show("games")};
 })();
 
+// ---- 🎰 Kazino (18+): Slot, Rulet, Blackjack, Minora ----
+(function(){
+const V=$("casV");if(!V)return;
+const SYM=["💎","👑","🔔","🍒","🍋","🪙"];let INFO=null,tab="slot",busy=false,BJ=null,TW=null,rbet=null;
+const MIN=1000,MAX=10000000;
+const bal=()=>{try{return balNow()}catch(e){return ME?ME.bal:0}};
+const showBal=()=>{$("casBal").textContent=fmt(bal())};
+const stakeV=()=>Math.floor(Number($("casStake").value)||0);
+const setRes=(id,t,c)=>{const e=$(id);e.textContent=t;e.className="cres"+(c?" "+c:"")};
+async function info(){try{const r=await api("cas_info");INFO=r;if(r.me)setMe(r.me);showBal();$("casLeft").textContent=`Bugun yana ${r.left}/${r.daily} o'yin`;
+ if(r.bj&&!r.bj.done)BJ=r.bj;if(r.tw&&!r.tw.done)TW=r.tw;ptab();drawTw();
+ if(r.bj){/* server kv: to'liq ko'rinish emas */} }catch(e){}}
+function after(r){if(r.me)setMe(r.me);showBal();if(INFO){INFO.left=Math.max(0,INFO.left-(r._new?1:0));}}
+async function call(p,b){try{await flush()}catch(e){}try{return await api(p,b)}catch(e){return{msg:"📶 Internet sekin"}}}
+// stake
+V.querySelectorAll("[data-cs]").forEach(b=>b.onclick=()=>{let s=stakeV();const k=b.dataset.cs;s=k==="min"?MIN:k==="max"?Math.min(MAX,Math.max(MIN,bal())):k==="half"?Math.floor(s/2):s*2;$("casStake").value=Math.max(MIN,Math.min(MAX,s));try{haptic()}catch(e){}});
+// tabs
+function setTab(t){tab=t;V.querySelectorAll("[data-ct]").forEach(b=>b.classList.toggle("on",b.dataset.ct===t));
+ $("cpSlot").hidden=t!=="slot";$("cpRoul").hidden=t!=="roul";$("cpBj").hidden=t!=="bj";$("cpTw").hidden=t!=="tw";act()}
+$("casTabs").onclick=e=>{const b=e.target.closest("[data-ct]");if(b&&!busy){try{haptic()}catch(x){}setTab(b.dataset.ct)}};
+function act(){const g=$("casGo");g.className="cgo";g.disabled=busy;
+ if(tab==="slot")g.textContent="🎰 Aylantirish";
+ else if(tab==="roul")g.textContent=rbet?"🎡 G'ildirakni aylantirish":"Avval tikish turini tanlang";
+ else if(tab==="bj")g.textContent=BJ&&!BJ.done?"Qo'l davom etmoqda…":"🃏 Kartalarni tarqatish";
+ else if(tab==="tw"){if(TW&&!TW.done&&TW.floor>0){g.className="cgo gr";g.textContent=`💰 Yechib olish ${fmt(Math.floor(TW.stake*INFO.tower.mults[TW.floor-1]))}`}else g.textContent=TW&&!TW.done?"Pastki qavatdan katak tanlang ⬇️":"🧱 Minorani boshlash"}
+ if(tab==="bj"&&BJ&&!BJ.done)g.disabled=true;if(tab==="tw"&&TW&&!TW.done&&!TW.floor)g.disabled=true;
+ const live=!(BJ&&!BJ.done)&&!(TW&&!TW.done);$("casStake").disabled=!live||busy}
+$("casGo").onclick=()=>{if(busy)return;try{haptic()}catch(e){}if(tab==="slot")spin();else if(tab==="roul")roul();else if(tab==="bj")bjStart();else if(tab==="tw"){if(TW&&!TW.done)twCash();else twStart()}};
+// ---- Slot ----
+const reels=$("reels");const strips=[];
+for(let i=0;i<3;i++){const r=document.createElement("div");r.className="reel";const s=document.createElement("div");s.className="strip";r.appendChild(s);reels.appendChild(r);strips.push(s);fillStrip(s,[rs(),rs(),rs()],0)}
+function rs(){return Math.floor(Math.random()*5)}
+function fillStrip(s,fin,extra){let h="";for(let k=0;k<extra;k++)h+=`<div class="sym">${SYM[rs()]}</div>`;for(const x of fin)h+=`<div class="sym">${SYM[x]}</div>`;s.innerHTML=h;s.style.transition="none";s.style.transform="translateY(0)"}
+function ptab(){if(!INFO)return;const S=INFO.slot;$("ptab").innerHTML=[5,0,1,2,3,4].map(i=>`<span>${SYM[i].repeat(3)} ×${S.p3[i]}</span>`).join("")+[5,0,1,2,3,4].map(i=>`<span>${SYM[i].repeat(2)} ×${S.p2[i]}</span>`).join("")}
+async function spin(){busy=true;act();setRes("slRes","");
+ const r=await call("cas_slot",{stake:stakeV()});if(!r.grid){busy=false;act();setRes("slRes",r.msg||"Xato","l");return}
+ const N=18;strips.forEach((s,i)=>{const fin=r.grid[i];const old=[...s.children].slice(-3).map(e=>SYM.indexOf(e.textContent));let h="";for(const x of old)h+=`<div class="sym">${SYM[x]}</div>`;for(let k=0;k<N+i*6;k++)h+=`<div class="sym">${SYM[rs()]}</div>`;for(const x of fin)h+=`<div class="sym">${SYM[x]}</div>`;s.innerHTML=h;s.style.transition="none";s.style.transform="translateY(0)";s.offsetHeight;const d=(s.children.length-3)*68;s.style.transition=`transform ${1.3+i*.45}s cubic-bezier(.15,.7,.2,1.02)`;s.style.transform=`translateY(-${d}px)`});
+ await new Promise(ok=>setTimeout(ok,1300+2*450+120));
+ strips.forEach((s,i)=>fillStrip(s,r.grid[i],0));
+ if(r.win>0){const a=r.grid[0][1],b=r.grid[1][1],c=r.grid[2][1];const n=a===b&&b===c?3:2;for(let i=0;i<n;i++)strips[i].children[1].classList.add("hit");setRes("slRes",`🎉 ×${r.mult} — +${fmt(r.win)} tanga!`,"w");try{fxBurst&&fxBurst()}catch(e){}try{TG.HapticFeedback.notificationOccurred("success")}catch(e){}}
+ else setRes("slRes",`Bu safar chiqmadi (−${fmt(r.stake)})`,"l");
+ after(r);bump();busy=false;act()}
+// ---- Rulet ----
+const ORD=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+const RED=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);const col=n=>n===0?"#0e8a43":RED.has(n)?"#b3202f":"#15151c";
+(function(){const W=$("wheel");let h="";const a=2*Math.PI/37;for(let i=0;i<37;i++){const s=i*a-a/2-Math.PI/2,e=s+a,R=104,r=62;const p=(t,rr)=>`${(Math.cos(t)*rr).toFixed(2)} ${(Math.sin(t)*rr).toFixed(2)}`;h+=`<path d="M${p(s,R)} A${R} ${R} 0 0 1 ${p(e,R)} L${p(e,r)} A${r} ${r} 0 0 0 ${p(s,r)}z" fill="${col(ORD[i])}" stroke="#d9b45a" stroke-width=".6"/>`;const m=s+a/2;h+=`<text x="${(Math.cos(m)*88).toFixed(1)}" y="${(Math.sin(m)*88).toFixed(1)}" fill="#fff" font-size="9" font-weight="800" text-anchor="middle" dominant-baseline="central" transform="rotate(${(m*180/Math.PI+90).toFixed(1)} ${(Math.cos(m)*88).toFixed(1)} ${(Math.sin(m)*88).toFixed(1)})">${ORD[i]}</text>`}
+ h=`<circle r="108" fill="#5a3a12" stroke="#ffd977" stroke-width="3"/>`+h+`<circle r="60" fill="url(#wg)" stroke="#d9b45a" stroke-width="2"/><defs><radialGradient id="wg"><stop offset="0" stop-color="#ffe7a3"/><stop offset=".5" stop-color="#b07a20"/><stop offset="1" stop-color="#3a2508"/></radialGradient></defs><circle r="14" fill="#ffd977"/>`;W.innerHTML=h})();
+let rot=0;const rh=[];
+$("rBets").onclick=e=>{const b=e.target.closest("[data-rb]");if(!b||busy)return;V.querySelectorAll("[data-rb]").forEach(x=>x.classList.remove("on"));b.classList.add("on");const [t,v]=b.dataset.rb.split(":");rbet={type:t,val:Number(v)||0};try{haptic()}catch(x){}act()};
+$("rNumB").onclick=()=>{if(busy)return;const n=Number($("rNum").value);if(!($("rNum").value!=="")||!(n>=0&&n<=36)){setRes("rRes","0 dan 36 gacha raqam yozing","l");return}V.querySelectorAll("[data-rb]").forEach(x=>x.classList.remove("on"));$("rNumB").classList.add("on");rbet={type:"num",val:Math.floor(n)};$("rNumB").textContent=`🎯 ${Math.floor(n)} ×36`;act()};
+async function roul(){if(!rbet){setRes("rRes","Avval tikish turini tanlang","l");return}busy=true;act();setRes("rRes","");
+ const r=await call("cas_roul",{stake:stakeV(),bet:rbet});if(r.n==null){busy=false;act();setRes("rRes",r.msg||"Xato","l");return}
+ const idx=ORD.indexOf(r.n),target=-(idx*360/37);const cur=((rot%360)+360)%360;rot=rot-cur+360*6+((target%360)+360)%360;if(rot<=0)rot+=360;$("wheel").style.transform=`rotate(${rot}deg)`;
+ await new Promise(ok=>setTimeout(ok,4300));
+ rh.unshift(r.n);if(rh.length>14)rh.pop();$("rHist").innerHTML=rh.map(n=>`<b style="background:${col(n)}">${n}</b>`).join("");
+ if(r.win>0){setRes("rRes",`${r.n} ${r.n===0?"🟢":r.red?"🔴":"⚫"} — +${fmt(r.win)} tanga! 🎉`,"w");try{fxBurst&&fxBurst()}catch(e){}try{TG.HapticFeedback.notificationOccurred("success")}catch(e){}}else setRes("rRes",`${r.n} ${r.n===0?"🟢":r.red?"🔴":"⚫"} — bu safar chiqmadi`,"l");
+ after(r);bump();busy=false;act()}
+// ---- Blackjack ----
+const SU=["♠","♥","♦","♣"],RK=["","A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+const card=c=>{if(c<0)return`<div class="pc bk"></div>`;const r=Math.floor(c/4),s=c%4,red=s===1||s===2;return`<div class="pc${red?" r":""}"><span>${RK[r]}${SU[s]}</span><i>${SU[s]}</i><span class="bt">${RK[r]}${SU[s]}</span></div>`};
+const RES={bj:"🂡 Blackjack! ×2.5",win:"🎉 Siz yutdingiz! ×2",push:"🤝 Durang — tikish qaytdi",lose:"Diler yutdi",bust:"21 dan oshib ketdi 💥"};
+function drawBj(){const g=BJ;if(!g){$("bjD").innerHTML="";$("bjP").innerHTML="";$("bjDv").textContent="–";$("bjPv").textContent="–";["bjHit","bjStand","bjDbl"].forEach(i=>$(i).disabled=true);return}
+ $("bjD").innerHTML=g.d.map(card).join("");$("bjP").innerHTML=g.p.map(card).join("");$("bjPv").textContent=g.pv;$("bjDv").textContent=g.dv==null?"?":g.dv;
+ const live=!g.done;$("bjHit").disabled=!live||busy;$("bjStand").disabled=!live||busy;$("bjDbl").disabled=!live||busy||!g.canDouble;
+ if(g.done)setRes("bjRes",RES[g.res]+(g.win>0&&g.res!=="push"?` +${fmt(g.win)}`:""),g.win>g.stake?"w":g.res==="push"?"":"l");else setRes("bjRes",`Tikish: ${fmt(g.stake)}`)}
+async function bjStart(){busy=true;act();const r=await call("cas_bj_start",{stake:stakeV()});busy=false;if(r.bj)BJ=r.bj;if(!r.bj||r.msg){act();drawBj();if(r.msg)setRes("bjRes",r.msg,"l");return}after(r);bump();drawBj();act();if(BJ.done&&BJ.win>BJ.stake){try{fxBurst&&fxBurst()}catch(e){}}}
+async function bjMove(p){if(!BJ||BJ.done||busy)return;busy=true;drawBj();try{haptic()}catch(e){}const r=await call(p,{id:BJ.id});busy=false;if(r.bj)BJ=r.bj;if(r.msg)setRes("bjRes",r.msg,"l");else{after(r);drawBj();if(BJ.done&&BJ.win>BJ.stake){try{fxBurst&&fxBurst()}catch(e){}try{TG.HapticFeedback.notificationOccurred("success")}catch(e){}}}act();drawBj()}
+$("bjHit").onclick=()=>bjMove("cas_bj_hit");$("bjStand").onclick=()=>bjMove("cas_bj_stand");$("bjDbl").onclick=()=>bjMove("cas_bj_double");
+// ---- Minora ----
+function drawTw(){if(!INFO)return;const F=INFO.tower.floors,M=INFO.tower.mults;let h="";const t=TW;
+ for(let f=0;f<F;f++){const cur=t&&!t.done&&t.floor===f,done=t&&f<(t.lost?t.picks.length-1:t.floor);let cells="";
+  for(let c=0;c<3;c++){let cls="",ic="";if(t&&t.picks&&t.picks[f]===c){const bm=t.lost&&f===t.picks.length-1;cls=bm?"tbm":"tok";ic=bm?"💣":"💎"}else if(t&&t.done&&t.bombs&&t.bombs[f]===c){ic="💣"}cells+=`<button data-tc="${c}" class="${cls}" ${cur&&!busy?"":"disabled"}>${ic}</button>`}
+  h+=`<div class="twr${cur?" cur":""}${done?" done":""}"><em>×${M[f]}</em>${cells}</div>`}
+ $("tw").innerHTML=h}
+$("tw").onclick=async e=>{const b=e.target.closest("[data-tc]");if(!b||b.disabled||!TW||TW.done||busy)return;busy=true;b.textContent="…";try{haptic()}catch(x){}
+ const r=await call("cas_tw_pick",{id:TW.id,col:Number(b.dataset.tc)});busy=false;if(r.tw)TW=r.tw;
+ if(r.msg)setRes("twRes",r.msg,"l");else{after(r);if(r.bomb){setRes("twRes",`💣 Mina! −${fmt(TW.stake)}`,"l");try{TG.HapticFeedback.notificationOccurred("error")}catch(x){}}else if(TW.done){setRes("twRes",`🏆 Cho'qqi! +${fmt(r.win)} tanga`,"w");try{fxBurst&&fxBurst()}catch(x){}}else setRes("twRes",`✅ ${TW.floor}-qavat · hozir ×${INFO.tower.mults[TW.floor-1]}`,"w")}
+ drawTw();act()};
+async function twStart(){busy=true;act();const r=await call("cas_tw_start",{stake:stakeV()});busy=false;if(r.tw)TW=r.tw;if(r.msg)setRes("twRes",r.msg,"l");else{after(r);bump();setRes("twRes","Har qavatda 3 ta katakdan bittasida mina bor 💣")}drawTw();act()}
+async function twCash(){busy=true;act();const r=await call("cas_tw_cash",{id:TW.id});busy=false;if(r.tw)TW=r.tw;if(r.msg)setRes("twRes",r.msg,"l");else{after(r);setRes("twRes",`💰 +${fmt(r.win)} tanga yechib olindi!`,"w");try{fxBurst&&fxBurst()}catch(e){}}drawTw();act()}
+function bump(){if(INFO){INFO.left=Math.max(0,INFO.left-1);$("casLeft").textContent=`Bugun yana ${INFO.left}/${INFO.daily} o'yin`}}
+// ochish/yopish
+window.openCas=function(t){V.hidden=false;setTab(t||tab);info().then(()=>{drawBj();drawTw();act()});showBal()};
+$("casX").onclick=()=>{if(busy)return;V.hidden=true;show("games")};
+})();
 // ---- 🎮 O'yinlar bo'limi ----
+$("casGrid").addEventListener("click",e=>{const b=e.target.closest("[data-cg]");if(!b)return;try{haptic()}catch(x){}window.openCas&&openCas(b.dataset.cg)});
 $("tyGrid").addEventListener("click",e=>{const b=e.target.closest("[data-ty]");if(b){try{haptic()}catch(x){}openTy(b.dataset.ty)}});
 $("gmGrid").addEventListener("click",e=>{const b=e.target.closest("[data-gm]");if(!b)return;const g=b.dataset.gm;try{haptic()}catch(x){}
  if(g==="duel")window.openDuelV&&openDuelV();else if(g==="arena")window.openArenaV&&openArenaV();else if(g==="bash")window.openBashV&&openBashV();else if(g==="lazer")location.href="/lazer.html";else if(g==="uch")openUch();else if(g==="auc")window.openAuc&&openAuc();else if(g==="jet")window.openJet&&openJet();else openMg(g)});

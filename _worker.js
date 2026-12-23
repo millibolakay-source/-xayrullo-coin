@@ -344,6 +344,31 @@ async function jetFeed(db, crash) {
   f.unshift(crash); await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES ('jr_feed', ?)`).bind(JSON.stringify(f.slice(0, 14))).run();
 }
 
+// ---- 🎰 Kazino (18+): Slot, Rulet, Blackjack, Tower. Natija serverda; faqat tanga; reytingga ta'sir qilmaydi ----
+const CAS = { min: 1000, max: 10000000, daily: 300 };
+const rnd = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+const SLOT = { w: [3, 5, 7, 9, 11, 2], p3: [50, 20, 10, 6, 4, 100], p2: [9, 5.5, 4.5, 3.3, 2.2, 13] };
+function slotSym() { const W = SLOT.w.reduce((a, b) => a + b, 0); let r = rnd(W); for (let i = 0; i < SLOT.w.length; i++) { if (r < SLOT.w[i]) return i; r -= SLOT.w[i]; } return 0; }
+const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+function roulPay(bet, n) { // tikish bilan birga qaytadigan ko'paytiruvchi
+  const t = bet?.type, v = Number(bet?.val);
+  if (t === "num") return n === v ? 36 : 0;
+  if (n === 0) return 0;
+  if (t === "red") return RED.has(n) ? 2 : 0;
+  if (t === "black") return !RED.has(n) ? 2 : 0;
+  if (t === "even") return n % 2 === 0 ? 2 : 0;
+  if (t === "odd") return n % 2 === 1 ? 2 : 0;
+  if (t === "low") return n <= 18 ? 2 : 0;
+  if (t === "high") return n >= 19 ? 2 : 0;
+  if (t === "dozen") return Math.ceil(n / 12) === v ? 3 : 0;
+  return -1;
+}
+const TOWER = { floors: 8, cells: 3, step: 1.455 };
+const towerMult = (f) => Math.floor(Math.pow(TOWER.step, f) * 100) / 100;
+function bjDeck() { const d = []; for (let s = 0; s < 4; s++) for (let r = 1; r <= 13; r++) d.push(r * 4 + s); for (let i = d.length - 1; i > 0; i--) { const j = rnd(i + 1); [d[i], d[j]] = [d[j], d[i]]; } return d; }
+function bjVal(h) { let t = 0, a = 0; for (const c of h) { const r = Math.floor(c / 4); if (r === 1) { a++; t += 11; } else t += Math.min(10, r); } while (t > 21 && a) { t -= 10; a--; } return t; }
+const bjBJ = (h) => h.length === 2 && bjVal(h) === 21;
+
 const MINIGAMES = { // tanga topish qiyinlashtirilgan: bir o'yindan ko'pi bilan 3 000
   uch: { max: 20000, perSec: 400, k: 0.25, cap: 3000, daily: 20 },   // 💎 Uchtalik
   merge: { max: 40000, perSec: 600, k: 0.1, cap: 3000, daily: 20 },  // 🔀 Birlashtir
@@ -567,6 +592,103 @@ async function onRequest({ request, env, params }) {
   }
 
   // 🎮 Mini o'yinlar: boshlash va natija (kuniga cheklangan mukofot)
+  if (path.startsWith("cas_")) {
+    await db.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
+    const ck = `casd_${u.id}_${day()}`;
+    const used = Number((await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(ck).first())?.v || 0);
+    const fresh = async () => { const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return publicState(f); };
+    const kvGet = async (k) => { const v = (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(k).first())?.v; return v ? JSON.parse(v) : null; };
+    const kvSet = (k, o) => db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind(k, JSON.stringify(o)).run();
+    const pay = async (amt) => { if (amt > 0) await db.prepare(`UPDATE users SET bal = bal + ?, spent = COALESCE(spent, 0) - ? WHERE id=?`).bind(amt, amt, u.id).run(); };
+    const take = async (stake) => { // tikishni yechish (atomik); xato bo'lsa — matn qaytaradi
+      stake = Math.floor(Number(stake) || 0);
+      if (stake < CAS.min) return `Kamida ${CAS.min.toLocaleString("ru-RU")} tanga tiking`;
+      if (stake > CAS.max) return `Ko'pi bilan ${CAS.max.toLocaleString("ru-RU")} tanga`;
+      if (used >= CAS.daily) return `Bugungi ${CAS.daily} ta o'yin tugadi. Ertaga qaytib keling 🌙`;
+      await save(db, u);
+      const r = await db.prepare(`UPDATE users SET bal = bal - ?, spent = COALESCE(spent, 0) + ? WHERE id=? AND bal >= ?`).bind(stake, stake, u.id, stake).run();
+      if (!r.meta?.changes) return "Tanga yetmaydi 🙂";
+      await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind(ck, String(used + 1)).run();
+      return null;
+    };
+    const stake = Math.floor(Number(body.stake) || 0);
+    if (path === "cas_info") return json({ min: CAS.min, max: CAS.max, left: Math.max(0, CAS.daily - used), daily: CAS.daily, me: publicState(u), slot: SLOT, tower: { floors: TOWER.floors, cells: TOWER.cells, mults: Array.from({ length: TOWER.floors }, (_, i) => towerMult(i + 1)) },
+      bj: await (async () => { const g = await kvGet("cbj_" + u.id); return g && !g.done ? { id: g.id, stake: g.stake, p: g.p, d: [g.d[0], -1], pv: bjVal(g.p), dv: null, done: false, canDouble: g.p.length === 2 && !g.doubled } : null; })(),
+      tw: await (async () => { const t = await kvGet("ctw_" + u.id); return t && !t.done ? { ...t, bombs: undefined } : null; })() });
+    if (path === "cas_slot") {
+      const e = await take(stake); if (e) return json({ msg: e });
+      const grid = [0, 1, 2].map(() => [slotSym(), slotSym(), slotSym()]); // grid[ustun][qator], o'rta qator = 1
+      const [a, b, c] = grid.map((col) => col[1]);
+      const mult = a === b && b === c ? SLOT.p3[a] : a === b ? SLOT.p2[a] : 0;
+      const win = Math.floor(stake * mult); await pay(win);
+      return json({ grid, mult, win, stake, me: await fresh() });
+    }
+    if (path === "cas_roul") {
+      const bet = body.bet || {}; if (roulPay(bet, 1) < 0 || (bet.type === "num" && !(Number(bet.val) >= 0 && Number(bet.val) <= 36)) || (bet.type === "dozen" && ![1, 2, 3].includes(Number(bet.val)))) return json({ msg: "Tikish turini tanlang" });
+      const e = await take(stake); if (e) return json({ msg: e });
+      const n = rnd(37), mult = roulPay(bet, n), win = stake * mult; await pay(win);
+      return json({ n, red: RED.has(n), mult, win, stake, me: await fresh() });
+    }
+    if (path === "cas_tw_start") {
+      const old = await kvGet("ctw_" + u.id); if (old && !old.done) return json({ msg: "Avvalgi minora o'yinini tugating", tw: old });
+      const e = await take(stake); if (e) return json({ msg: e });
+      const tw = { id: crypto.randomUUID(), stake, floor: 0, bombs: Array.from({ length: TOWER.floors }, () => rnd(TOWER.cells)), done: false, picks: [] };
+      await kvSet("ctw_" + u.id, tw);
+      return json({ tw: { ...tw, bombs: undefined }, me: await fresh() });
+    }
+    if (path === "cas_tw_pick" || path === "cas_tw_cash") {
+      const tw = await kvGet("ctw_" + u.id); if (!tw || tw.done || tw.id !== body.id) return json({ msg: "O'yin topilmadi" });
+      if (path === "cas_tw_cash") {
+        if (!tw.floor) return json({ msg: "Avval bitta qavat chiqing" });
+        tw.done = true; const win = Math.floor(tw.stake * towerMult(tw.floor));
+        const upd = await db.prepare(`UPDATE kv SET v=? WHERE k=? AND v NOT LIKE '%"done":true%'`).bind(JSON.stringify(tw), "ctw_" + u.id).run();
+        if (!upd.meta?.changes) return json({ msg: "O'yin tugagan" });
+        await pay(win); return json({ tw, win, me: await fresh() });
+      }
+      const col = Math.floor(Number(body.col)); if (!(col >= 0 && col < TOWER.cells)) return json({ msg: "Katakni tanlang" });
+      const bomb = tw.bombs[tw.floor] === col; tw.picks.push(col);
+      if (bomb) { tw.done = true; tw.lost = true; } else tw.floor++;
+      let win = 0; if (!bomb && tw.floor >= TOWER.floors) { tw.done = true; win = Math.floor(tw.stake * towerMult(tw.floor)); }
+      const upd = await db.prepare(`UPDATE kv SET v=? WHERE k=? AND v NOT LIKE '%"done":true%'`).bind(JSON.stringify(tw), "ctw_" + u.id).run();
+      if (!upd.meta?.changes) return json({ msg: "O'yin tugagan" });
+      await pay(win);
+      return json({ tw: tw.done ? tw : { ...tw, bombs: undefined }, bomb, win, me: await fresh() });
+    }
+    if (path.startsWith("cas_bj_")) {
+      const key = "cbj_" + u.id; let g = await kvGet(key);
+      const view = (g, all) => ({ id: g.id, stake: g.stake, p: g.p, d: all || g.done ? g.d : [g.d[0], -1], pv: bjVal(g.p), dv: all || g.done ? bjVal(g.d) : null, done: g.done, res: g.res || null, win: g.win || 0, canDouble: !g.done && g.p.length === 2 && !g.doubled });
+      const finish = async (g) => { // diler o'ynaydi va hisob
+        const pv = bjVal(g.p);
+        if (pv <= 21) while (bjVal(g.d) < 17) g.d.push(g.deck.pop());
+        const dv = bjVal(g.d), pBJ = bjBJ(g.p) && !g.doubled, dBJ = bjBJ(g.d);
+        let m = 0, res;
+        if (pv > 21) { res = "bust"; m = 0; } else if (pBJ && !dBJ) { res = "bj"; m = 2.5; } else if (dBJ && !pBJ) { res = "lose"; m = 0; } else if (dv > 21 || pv > dv) { res = "win"; m = 2; } else if (pv === dv) { res = "push"; m = 1; } else { res = "lose"; m = 0; }
+        g.done = true; g.res = res; g.win = Math.floor(g.stake * m);
+        const upd = await db.prepare(`UPDATE kv SET v=? WHERE k=? AND v NOT LIKE '%"done":true%'`).bind(JSON.stringify(g), key).run();
+        if (upd.meta?.changes) await pay(g.win);
+      };
+      if (path === "cas_bj_start") {
+        if (g && !g.done) return json({ msg: "Avvalgi qo'lni tugating", bj: view(g) });
+        const e = await take(stake); if (e) return json({ msg: e });
+        const deck = bjDeck(); g = { id: crypto.randomUUID(), stake, deck, p: [deck.pop(), deck.pop()], d: [deck.pop(), deck.pop()], done: false };
+        await kvSet(key, g);
+        if (bjBJ(g.p) || bjBJ(g.d)) await finish(g);
+        return json({ bj: view(g), me: await fresh() });
+      }
+      if (!g || g.done || g.id !== body.id) return json({ msg: "O'yin topilmadi" });
+      if (path === "cas_bj_hit") { g.p.push(g.deck.pop()); if (bjVal(g.p) >= 21) await finish(g); else await kvSet(key, g); return json({ bj: view(g), me: await fresh() }); }
+      if (path === "cas_bj_stand") { await finish(g); return json({ bj: view(g), me: await fresh() }); }
+      if (path === "cas_bj_double") {
+        if (g.p.length !== 2 || g.doubled) return json({ msg: "Faqat birinchi ikki kartada" });
+        await save(db, u);
+        const r = await db.prepare(`UPDATE users SET bal = bal - ?, spent = COALESCE(spent, 0) + ? WHERE id=? AND bal >= ?`).bind(g.stake, g.stake, u.id, g.stake).run();
+        if (!r.meta?.changes) return json({ msg: "Ikki barobar uchun tanga yetmaydi" });
+        g.stake *= 2; g.doubled = true; g.p.push(g.deck.pop()); await finish(g);
+        return json({ bj: view(g), me: await fresh() });
+      }
+    }
+    return json({ msg: "?" });
+  }
   if (path.startsWith("jet_")) {
     await db.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
     const ck = `jrc_${u.id}_${day()}`, rk = `jr_${u.id}`;
