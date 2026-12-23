@@ -801,6 +801,21 @@ async function onRequest({ request, env, params }) {
       const past = (await db.prepare(`SELECT * FROM matches WHERE status IN ('done','cancel') ORDER BY t DESC LIMIT 10`).all()).results || [];
       return json({ me: await fresh(), up: await Promise.all(up.map((m) => bashView(db, m, u.id))), past: await Promise.all(past.map((m) => bashView(db, m, u.id))) });
     }
+    if (path === "bash_stake") {
+      const m = await db.prepare(`SELECT * FROM matches WHERE id=?`).bind(Number(body.id) || 0).first();
+      const pick = ["1", "X", "2"].includes(body.pick) ? body.pick : null, stake = Math.floor(Number(body.stake) || 0);
+      if (!m || m.status !== "open" || now >= m.t) return json({ msg: "Bu o'yinga tikish yopilgan" });
+      if (!pick) return json({ msg: "1, X yoki 2 ni tanlang" });
+      if (stake < BET.min) return json({ msg: `Kamida ${BET.min.toLocaleString("ru-RU")} tanga tiking` });
+      if (stake > BET.max) return json({ msg: `Ko'pi bilan ${BET.max.toLocaleString("ru-RU")} tanga` });
+      await save(db, u);
+      const odd = oddsOf(m)[pick];
+      const ins = await db.prepare(`INSERT OR IGNORE INTO bets (m, user, pick, stake, odd, win, t) VALUES (?,?,?,?,?,NULL,?)`).bind(m.id, u.id, pick, stake, odd, now).run();
+      if (!ins.meta?.changes) return json({ msg: "Bu o'yinga allaqachon tikkansiz" });
+      const pay = await db.prepare(`UPDATE users SET bal = bal - ?, spent = COALESCE(spent, 0) + ? WHERE id=? AND bal >= ?`).bind(stake, stake, u.id, stake).run();
+      if (!pay.meta?.changes) { await db.prepare(`DELETE FROM bets WHERE m=? AND user=? AND win IS NULL`).bind(m.id, u.id).run(); return json({ msg: "Tanga yetmaydi 🙂" }); }
+      return json({ me: await fresh(), match: await bashView(db, m, u.id), msg: `✅ Tikildi: ${stake.toLocaleString("ru-RU")} × ${odd} = ${Math.floor(stake * odd).toLocaleString("ru-RU")} gacha` });
+    }
     if (path === "bash_bet") {
       const m = await db.prepare(`SELECT * FROM matches WHERE id=?`).bind(Number(body.id) || 0).first();
       const ga = Math.floor(Number(body.ga)), gb = Math.floor(Number(body.gb));
@@ -1558,26 +1573,36 @@ async function bashTables(db) {
   if (bashReady) return;
   await db.prepare(`CREATE TABLE IF NOT EXISTS matches (id INTEGER PRIMARY KEY AUTOINCREMENT, a TEXT, b TEXT, t INTEGER, ga INTEGER, gb INTEGER, status TEXT, created INTEGER)`).run();
   await db.prepare(`CREATE TABLE IF NOT EXISTS preds (m INTEGER, user INTEGER, pick TEXT, ga INTEGER, gb INTEGER, win INTEGER, PRIMARY KEY (m, user))`).run();
+  await db.prepare(`CREATE TABLE IF NOT EXISTS bets (m INTEGER, user INTEGER, pick TEXT, stake INTEGER, odd REAL, win INTEGER, t INTEGER, PRIMARY KEY (m, user))`).run();
+  for (const c of ["o1 REAL", "ox REAL", "o2 REAL"]) { try { await db.prepare(`ALTER TABLE matches ADD COLUMN ${c}`).run(); } catch {} }
   bashReady = true;
 }
 const tashTime = (ms) => { const d = new Date(ms + 5 * 3600e3); const M = ["yan", "fev", "mar", "apr", "may", "iyun", "iyul", "avg", "sen", "okt", "noy", "dek"]; return `${d.getUTCDate()}-${M[d.getUTCMonth()]} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
+// ⚽ Tanga tikish (tanga faqat o'yin ichida; reytingga ta'sir qilmaydi)
+const BET = { min: 1000, max: 10000000, def: { "1": 1.9, X: 3.3, "2": 1.9 } };
+const oddsOf = (m) => ({ "1": m.o1 || BET.def["1"], X: m.ox || BET.def.X, "2": m.o2 || BET.def["2"] });
+function parseOdds(s) { const o = String(s || "").replace(/,/g, ".").trim().split(/\s+/).map(Number); return o.length === 3 && o.every((x) => x >= 1.01 && x <= 100) ? o : null; }
 function parseMatch(txt) {
   // "/match Real Madrid - Barcelona | 20.12 23:00"
+  const odds = txt.match(/\|\s*([\d.,]+\s+[\d.,]+\s+[\d.,]+)\s*$/);
+  if (odds && /\|.*\|/.test(txt)) txt = txt.slice(0, odds.index).trim();
   const m = txt.match(/^\/match\s+(.+?)\s+-\s+(.+?)\s*\|\s*(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?\s+(\d{1,2}):(\d{2})\s*$/);
   if (!m) return null;
   const now = new Date(Date.now() + 5 * 3600e3);
   let y = m[5] ? Number(m[5]) : now.getUTCFullYear();
   let t = Date.UTC(y, Number(m[4]) - 1, Number(m[3]), Number(m[6]), Number(m[7])) - 5 * 3600e3;
   if (!m[5] && t < Date.now() - 86400e3 * 30) t = Date.UTC(y + 1, Number(m[4]) - 1, Number(m[3]), Number(m[6]), Number(m[7])) - 5 * 3600e3;
-  return { a: m[1].trim().slice(0, 40), b: m[2].trim().slice(0, 40), t };
+  return { a: m[1].trim().slice(0, 40), b: m[2].trim().slice(0, 40), t, odds: odds ? parseOdds(odds[1]) : null };
 }
 async function bashView(db, m, me) {
   const ps = (await db.prepare(`SELECT pick, COUNT(*) AS n FROM preds WHERE m=? GROUP BY pick`).bind(m.id).all()).results || [];
   const mine = me ? await db.prepare(`SELECT pick, ga, gb, win FROM preds WHERE m=? AND user=?`).bind(m.id, me).first() : null;
   const by = (k) => (ps.find((x) => x.pick === k) || { n: 0 }).n;
+  const myBet = me ? await db.prepare(`SELECT pick, stake, odd, win FROM bets WHERE m=? AND user=?`).bind(m.id, me).first() : null;
   const res = m.status === "done" ? (m.ga > m.gb ? "1" : m.ga < m.gb ? "2" : "X") : null;
   return { id: m.id, a: m.a, b: m.b, t: m.t, when: tashTime(m.t), status: m.status, open: m.status === "open" && Date.now() < m.t, ga: m.ga, gb: m.gb, res,
-    pool: { "1": by("1"), X: by("X"), "2": by("2") }, mine: mine ? { pick: mine.pick, ga: mine.ga, gb: mine.gb, win: mine.win } : null, prize: { win: BASH_WIN, exact: BASH_EXACT } };
+    pool: { "1": by("1"), X: by("X"), "2": by("2") }, mine: mine ? { pick: mine.pick, ga: mine.ga, gb: mine.gb, win: mine.win } : null, prize: { win: BASH_WIN, exact: BASH_EXACT },
+    odds: oddsOf(m), bet: myBet ? { pick: myBet.pick, stake: myBet.stake, odd: myBet.odd, win: myBet.win } : null, bmin: BET.min, bmax: BET.max };
 }
 // Natija: natijani topganga +5 000, aniq hisobni topganga +20 000. Hech kim hech narsa yo'qotmaydi.
 async function bashResolve(env, m, ga, gb, cancel) {
@@ -1586,7 +1611,17 @@ async function bashResolve(env, m, ga, gb, cancel) {
   if (!r.meta?.changes) return null;
   const res = ga > gb ? "1" : ga < gb ? "2" : "X";
   const tot = (await db.prepare(`SELECT COUNT(*) AS n FROM preds WHERE m=?`).bind(m.id).first()) || { n: 0 };
-  if (cancel) { await db.prepare(`UPDATE preds SET win = 0 WHERE m=?`).bind(m.id).run(); return { total: tot, winners: 0, exact: 0 }; }
+  if (cancel) {
+    await db.prepare(`UPDATE preds SET win = 0 WHERE m=?`).bind(m.id).run();
+    await db.prepare(`UPDATE users SET bal = bal + (SELECT stake FROM bets WHERE m=? AND user=users.id), spent = COALESCE(spent, 0) - (SELECT stake FROM bets WHERE m=? AND user=users.id) WHERE id IN (SELECT user FROM bets WHERE m=? AND win IS NULL)`).bind(m.id, m.id, m.id).run();
+    await db.prepare(`UPDATE bets SET win = stake WHERE m=? AND win IS NULL`).bind(m.id).run();
+    return { total: tot, winners: 0, exact: 0 };
+  }
+  // Tikishlar: to'g'ri topganga tikish × koeffitsient
+  await db.prepare(`UPDATE bets SET win = CASE WHEN pick=? THEN CAST(stake * odd AS INTEGER) ELSE 0 END WHERE m=? AND win IS NULL`).bind(res, m.id).run();
+  await db.prepare(`UPDATE users SET bal = bal + (SELECT win FROM bets WHERE m=? AND user=users.id), spent = COALESCE(spent, 0) - (SELECT win FROM bets WHERE m=? AND user=users.id) WHERE id IN (SELECT user FROM bets WHERE m=? AND win > 0)`).bind(m.id, m.id, m.id).run();
+  const bw = (await db.prepare(`SELECT user, win, stake FROM bets WHERE m=? AND win > 0 ORDER BY win DESC LIMIT 20`).bind(m.id).all()).results || [];
+  for (const w of bw) { try { await tg(env, "sendMessage", { chat_id: w.user, parse_mode: "HTML", text: `⚽ <b>${escHtml(m.a)} ${ga}:${gb} ${escHtml(m.b)}</b>\n\n💰 Tikishingiz o'tdi! ${w.stake.toLocaleString("ru-RU")} → <b>+${w.win.toLocaleString("ru-RU")}</b> tanga` }); } catch {} }
   await db.prepare(`UPDATE preds SET win = CASE WHEN ga=? AND gb=? THEN ? WHEN pick=? THEN ? ELSE 0 END WHERE m=?`).bind(ga, gb, BASH_EXACT, res, BASH_WIN, m.id).run();
   await db.prepare(`UPDATE users SET bal = bal + (SELECT win FROM preds WHERE m=? AND user=users.id) WHERE id IN (SELECT user FROM preds WHERE m=? AND win > 0)`).bind(m.id, m.id).run();
   const cnt = (await db.prepare(`SELECT SUM(win > 0) AS w, SUM(win = ?) AS e FROM preds WHERE m=?`).bind(BASH_EXACT, m.id).first()) || {};
@@ -2452,6 +2487,14 @@ async function onTelegram(request, env, origin) {
     await say(`✅ Auksion #${r.meta.last_row_id} ochildi!\n\n${escHtml(emoji + " " + title)}\n🏆 ${winners} g'olib · boshlang'ich ${minbid} 🟡 tilla\n⏰ Tugaydi: ${tashTime(Date.now() + days * 86400e3)}\n${p[4] ? "🤖 G'oliblarga bot o'zi yuboradi (bot hisobida Stars bo'lsin)" : "✋ G'oliblar ro'yxati sizga keladi — qo'lda yuborasiz"}`);
     return new Response("ok");
   }
+  if (isAdmin && env.DB && /^\/koef\b/.test(text)) {
+    await bashTables(env.DB);
+    const mk = text.match(/^\/koef\s+(\d+)\s+(.+)$/), od = mk ? parseOdds(mk[2]) : null;
+    if (!od) { await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: "Format: <code>/koef 3 2.10 3.40 3.20</code> (1 · X · 2)\nFaqat yangi tikishlarga ta'sir qiladi." }); return new Response("ok"); }
+    const r = await env.DB.prepare(`UPDATE matches SET o1=?, ox=?, o2=? WHERE id=? AND status='open'`).bind(od[0], od[1], od[2], Number(mk[1])).run();
+    await tg(env, "sendMessage", { chat_id: chat, text: r.meta?.changes ? `✅ #${mk[1]} koeffitsient: 1 = ${od[0]} · X = ${od[1]} · 2 = ${od[2]}` : "❌ Ochiq o'yin topilmadi" });
+    return new Response("ok");
+  }
   if (isAdmin && env.DB && /^\/(match|natija|bekor|matchlar)\b/.test(text)) {
     await bashTables(env.DB);
     const say = (t) => tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: t });
@@ -2462,10 +2505,11 @@ async function onTelegram(request, env, origin) {
     }
     if (/^\/match\b/.test(text)) {
       const p = parseMatch(text);
-      if (!p) { await say("Format:\n<code>/match Real Madrid - Barcelona | 20.12 23:00</code>\n(Toshkent vaqti)"); return new Response("ok"); }
+      if (!p) { await say("Format:\n<code>/match Real Madrid - Barcelona | 20.12 23:00</code>\nKoeffitsient bilan:\n<code>/match Real Madrid - Barcelona | 20.12 23:00 | 2.10 3.40 3.20</code>\n(Toshkent vaqti; 1 · X · 2)"); return new Response("ok"); }
       if (p.t < Date.now()) { await say("Bu vaqt o'tib ketgan 🙂"); return new Response("ok"); }
-      const r = await env.DB.prepare(`INSERT INTO matches (a, b, t, status, created) VALUES (?,?,?,?,?)`).bind(p.a, p.b, p.t, "open", Date.now()).run();
-      await say(`✅ O'yin qo'shildi — #${r.meta.last_row_id}\n\n⚽ <b>${escHtml(p.a)} — ${escHtml(p.b)}</b>\n🕘 ${tashTime(p.t)} (bashorat shu vaqtgacha)\n\nNatijani kiritish: <code>/natija ${r.meta.last_row_id} 2:1</code>`);
+      const od = p.odds || [BET.def["1"], BET.def.X, BET.def["2"]];
+      const r = await env.DB.prepare(`INSERT INTO matches (a, b, t, status, created, o1, ox, o2) VALUES (?,?,?,?,?,?,?,?)`).bind(p.a, p.b, p.t, "open", Date.now(), od[0], od[1], od[2]).run();
+      await say(`✅ O'yin qo'shildi — #${r.meta.last_row_id}\n\n⚽ <b>${escHtml(p.a)} — ${escHtml(p.b)}</b>\n🕘 ${tashTime(p.t)} (bashorat va tikish shu vaqtgacha)\n📊 Koeffitsient: 1 = ${od[0]} · X = ${od[1]} · 2 = ${od[2]}${p.odds ? "" : " (standart)"}\n\nKoeffitsientni o'zgartirish: <code>/koef ${r.meta.last_row_id} 2.10 3.40 3.20</code>\nNatija: <code>/natija ${r.meta.last_row_id} 2:1</code>`);
       return new Response("ok");
     }
     const mm = text.match(/^\/(natija|bekor)\s+(\d+)(?:\s+(\d+)\s*[:\-]\s*(\d+))?/);
@@ -2589,7 +2633,7 @@ async function onTelegram(request, env, origin) {
 
   // ---- 🎬 Kod bilan video: admin video yuboradi → kod beriladi; odamlar kodni yozib videoni oladi ----
   const vStart = text.match(/^\/start\s+v_(\d{1,7})/);
-  if (!isAdmin && /^\/(reyting|tangahammaga|tilla|del|kodlar|upload|obuna|obunaoff|lot|lotlar|lotnamuna|lotbekor|sovgalar|karta|kartaoff|tolovlar|match|natija|bekor|matchlar|ailimit|aitest|bctest)\b/.test(text)) {
+  if (!isAdmin && /^\/(koef|reyting|tangahammaga|tilla|del|kodlar|upload|obuna|obunaoff|lot|lotlar|lotnamuna|lotbekor|sovgalar|karta|kartaoff|tolovlar|match|natija|bekor|matchlar|ailimit|aitest|bctest)\b/.test(text)) {
     await tg(env, "sendMessage", { chat_id: chat, text: "🔒 Bu buyruq faqat admin uchun." });
     return new Response("ok");
   }

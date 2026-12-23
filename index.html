@@ -556,6 +556,17 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 <style>
 #bashV{position:fixed;inset:0;z-index:80;background:radial-gradient(120% 70% at 50% 0%,#0f4d2e 0%,#06210f 55%,#020a05 100%);overflow-y:auto;padding:14px 14px 40px;color:#fff}
 #bashV[hidden]{display:none!important}
+.bbet{margin:10px 0 6px;padding:10px;border-radius:16px;background:rgba(0,0,0,.28);border:1px solid rgba(255,213,74,.35)}
+.bbet.done{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px}.bbet.done .w{color:#7dffb3}.bbet.done .l{color:#ff8a9d}
+.bodd{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bodd button{min-height:52px;border-radius:14px;background:linear-gradient(180deg,#2c3a52,#141b2b);border:1px solid rgba(255,255,255,.16);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 0 rgba(0,0,0,.5)}
+.bodd small{font-size:11px;color:#c9d2ee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}.bodd b{font-size:18px;color:#ffd54a}
+.bodd button[aria-pressed="true"]{background:linear-gradient(180deg,#fff3c4,#f5c542 50%,#e09a12);color:#2a1500}.bodd button[aria-pressed="true"] small,.bodd button[aria-pressed="true"] b{color:#2a1500}
+.bstk{display:grid;grid-template-columns:52px 1fr 52px;gap:8px;margin-top:8px}
+.bstk button{min-height:44px;border-radius:12px;font-weight:900;color:#fff;background:linear-gradient(180deg,#3a4258,#171b2a);border:1px solid rgba(255,255,255,.16)}
+.bstk input{min-height:44px;border-radius:12px;border:1.5px solid rgba(255,213,74,.55);background:rgba(0,0,0,.35);color:#fff;font-size:18px;font-weight:900;text-align:center;width:100%}
+.bgold{background:linear-gradient(180deg,#fff3c4,#f5c542 45%,#e09a12)!important;color:#2a1500!important;margin-top:8px}
+.bhint{text-align:center;font-size:12.5px;color:#c9d2ee;margin-top:8px}
 #bashV .hd{display:flex;align-items:center;gap:10px;margin-bottom:6px}#bashV .hd h3{margin:0;font-size:22px;flex:1}
 #bashV .hd button{width:40px;height:40px;border-radius:20px;background:rgba(255,255,255,.1);font-size:18px;color:#fff}
 .bxi{font-size:12.5px;color:#cde8d6;margin:0 2px 10px;line-height:1.4}
@@ -573,7 +584,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 #bMsg{min-height:20px;text-align:center;color:#ffd54a;font-weight:800;margin:2px 0 6px}
 </style>
 <div class="hd"><h3>⚽ Futbol bashorati</h3><button id="bClose" aria-label="Yopish">✕</button></div>
-<p class="bxi">🆓 <b>Bepul!</b> O'yin hisobini taxmin qiling. Kim yutishini topsangiz <b>+5 000</b>, aniq hisobni topsangiz <b>+20 000</b> tanga. Xato qilsangiz — hech narsa yo'qotmaysiz.</p>
+<p class="bxi">💰 <b>Tikish:</b> 1 · Durang · 2 dan birini tanlab tanga tiking — topsangiz <b>tikish × koeffitsient</b> qaytadi, topmasangiz tikish yo'qoladi.<br>🆓 <b>Bepul bashorat:</b> hisobni taxmin qiling — kim yutishini topsangiz <b>+5 000</b>, aniq hisobni topsangiz <b>+20 000</b> tanga.</p>
 <div id="bMsg"></div>
 <div id="bUp"><p class="lbinfo">…</p></div>
 <h4 style="margin:16px 2px 8px">📜 Tugagan o'yinlar</h4>
@@ -1866,12 +1877,21 @@ const lbl=(m,k)=>k==="1"?m.a:k==="2"?m.b:"Durang";
 function card(m){const sel=SEL[m.id]||{a:0,b:0};const tot=m.pool["1"]+m.pool.X+m.pool["2"];
  const pct=k=>tot?Math.round(m.pool[k]/tot*100)+"%":"—";
  let h=`<div class="bm"><div class="tm"><span>${eB(m.a)}</span><b>${m.status==="done"?m.ga+" : "+m.gb:m.status==="cancel"?"bekor":"vs"}</b><span>${eB(m.b)}</span></div><div class="wh">🕘 ${m.when}${tot?` · 👥 ${tot} ta bashorat`:""}</div>`;
+ h+=betBox(m);
  if(m.mine){const w=m.mine.win;h+=`<div class="bmy">Bashoratingiz: <b>${m.mine.ga} : ${m.mine.gb}</b>${w==null?" · ⏳ natija kutilmoqda":w>=m.prize.exact?` · 🎯 aniq! +${fB(w)}`:w>0?` · 🎉 +${fB(w)}`:m.status==="cancel"?" · o'yin bekor":" · 😔 topilmadi"}</div>`}
  else if(m.open){h+=`<div class="bsc2"><div class="sv"><button data-bd="${m.id}" data-s="a" data-v="-1">−</button><b>${sel.a}</b><button data-bd="${m.id}" data-s="a" data-v="1">+</button></div><i>:</i><div class="sv"><button data-bd="${m.id}" data-s="b" data-v="-1">−</button><b>${sel.b}</b><button data-bd="${m.id}" data-s="b" data-v="1">+</button></div></div>
   <button class="bgo" data-bgo="${m.id}">✅ Bashorat: ${sel.a} : ${sel.b}</button>`}
  else if(m.status==="open")h+=`<div class="bmy">⏳ O'yin boshlandi — natija kutilmoqda</div>`;
  if(tot)h+=`<div class="bvt"><span>${eB(m.a).slice(0,12)}: ${pct("1")}</span><span>Durang: ${pct("X")}</span><span>${eB(m.b).slice(0,12)}: ${pct("2")}</span></div>`;
  return h+`</div>`}
+const BS={};
+const oddLbl=k=>k==="1"?"1":k==="X"?"X":"2";
+function betBox(m){const od=m.odds||{"1":1.9,X:3.3,"2":1.9};
+ if(m.bet){const b=m.bet,w=b.win;return `<div class="bbet done"><span>💰 Tikish: <b>${fB(b.stake)}</b> → ${b.pick==="X"?"Durang":eB(lbl(m,b.pick))} (×${b.odd})</span><b class="${w==null?"":w>0?"w":"l"}">${w==null?"⏳ "+fB(Math.floor(b.stake*b.odd))+" gacha":m.status==="cancel"?"↩️ qaytdi":w>0?"+"+fB(w):"0"}</b></div>`}
+ if(!m.open)return "";const c=BS[m.id]||{pick:null,stake:10000};
+ return `<div class="bbet"><div class="bodd">${["1","X","2"].map(k=>`<button data-bp="${m.id}" data-k="${k}" aria-pressed="${c.pick===k}"><small>${k==="X"?"Durang":eB(lbl(m,k)).slice(0,10)}</small><b>${od[k]}</b></button>`).join("")}</div>
+ ${c.pick?`<div class="bstk"><button data-bs="${m.id}" data-v="half">½</button><input inputmode="numeric" type="number" data-bi="${m.id}" value="${c.stake}" min="${m.bmin}" step="1000"><button data-bs="${m.id}" data-v="x2">2x</button></div>
+ <button class="bgo bgold" data-bstake="${m.id}">💰 Tikish ${fB(c.stake)} → ${fB(Math.floor(c.stake*od[c.pick]))}</button>`:`<div class="bhint">Koeffitsientni tanlang va tanga tiking</div>`}</div>`}
 let DATA=null;
 function draw(){if(!DATA)return;$("bUp").innerHTML=DATA.up.length?DATA.up.map(card).join(""):'<p class="lbinfo">Hozircha o\'yin yo\'q. Tez orada yangi o\'yinlar qo\'shiladi! ⚽</p>';
  $("bPast").innerHTML=DATA.past.length?DATA.past.map(card).join(""):'<p class="lbinfo">Hali tugagan o\'yin yo\'q</p>'}
@@ -1881,7 +1901,11 @@ $("bOpen").onclick=()=>openBashV();
 $("bClose").onclick=()=>{$("bashV").hidden=true};
 $("bashV").addEventListener("click",async e=>{const t=e.target.closest("button");if(!t)return;
  if(t.dataset.bd){const id=t.dataset.bd,c=SEL[id]||{a:0,b:0};c[t.dataset.s]=Math.max(0,Math.min(15,c[t.dataset.s]+Number(t.dataset.v)));SEL[id]=c;draw();try{haptic()}catch(x){}return}
+ if(t.dataset.bp){const id=t.dataset.bp,c=BS[id]||{pick:null,stake:10000};c.pick=c.pick===t.dataset.k?null:t.dataset.k;BS[id]=c;draw();try{haptic()}catch(x){}return}
+ if(t.dataset.bs){const id=t.dataset.bs,c=BS[id]||{pick:null,stake:10000};c.stake=Math.max(1000,Math.min(10000000,t.dataset.v==="half"?Math.floor(c.stake/2/1000)*1000:c.stake*2));BS[id]=c;draw();return}
+ if(t.dataset.bstake){const id=t.dataset.bstake,c=BS[id];if(!c||!c.pick)return;t.disabled=true;const r=await bApi("bash_stake",{id:Number(id),pick:c.pick,stake:c.stake});if(r.match){delete BS[id];try{haptic()}catch(x){}try{window.fxBurst&&fxBurst(innerWidth/2,innerHeight/2,24,{sp:6,g:.2})}catch(x){}}load();return}
  if(t.dataset.bgo){const id=t.dataset.bgo,sl=SEL[id]||{a:0,b:0};t.disabled=true;const r=await bApi("bash_bet",{id:Number(id),ga:sl.a,gb:sl.b});if(r.match){delete SEL[id];try{haptic()}catch(x){}}load()}});
+$("bashV").addEventListener("input",e=>{const i=e.target.closest("[data-bi]");if(!i)return;const c=BS[i.dataset.bi]||{pick:null,stake:10000};c.stake=Math.max(0,Math.floor(Number(i.value)||0));BS[i.dataset.bi]=c;const b=document.querySelector(`[data-bstake="${i.dataset.bi}"]`),m=DATA&&[...DATA.up].find(x=>String(x.id)===i.dataset.bi);if(b&&m&&c.pick)b.textContent=`💰 Tikish ${fB(c.stake)} → ${fB(Math.floor(c.stake*m.odds[c.pick]))}`});
 if(new URLSearchParams(location.search).get("bash")){const w=setInterval(()=>{if(typeof ME!=="undefined"&&ME){clearInterval(w);openBashV()}},300)}
 })();
 window.resultPop=(ic,tx)=>{$("rpI").textContent=ic;$("rpT").innerHTML=tx;$("resPop").hidden=false;try{haptic()}catch(e){}};
