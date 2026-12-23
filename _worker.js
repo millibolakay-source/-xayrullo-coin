@@ -229,6 +229,22 @@ async function sessVerify(env, db, tok) {
   return { user: { id: Number(m[1]), first_name: u?.name || "O'yinchi", username: u?.username || undefined }, start: "" };
 }
 
+// ---- 🚫 Tilla o'yindan olib tashlandi: bir martalik ko'chirish ----
+// Auksiondagi ochiq tikishlar qaytariladi, keyin hammaning tillasi tangaga aylantiriladi (1 tilla = 10 mln, reytingga ta'sir qilmaydi)
+async function noTillaMigrate(db) {
+  await db.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
+  if ((await db.prepare(`SELECT v FROM kv WHERE k='no_tilla'`).first())?.v) { globalThis.__noTilla = true; return; }
+  const lock = await db.prepare(`INSERT OR IGNORE INTO kv (k, v) VALUES ('no_tilla', ?)`).bind(String(Date.now())).run();
+  if (!lock.meta?.changes) { globalThis.__noTilla = true; return; }
+  try {
+    await aucTables(db);
+    await db.prepare(`UPDATE users SET tilla = COALESCE(tilla, 0) + (SELECT COALESCE(SUM(b.amount), 0) FROM bids b JOIN lots l ON l.id=b.lot WHERE l.status='open' AND b.user=users.id) WHERE id IN (SELECT b.user FROM bids b JOIN lots l ON l.id=b.lot WHERE l.status='open')`).run();
+    await db.prepare(`UPDATE lots SET status='cancel' WHERE status='open'`).run();
+  } catch {}
+  await db.prepare(`UPDATE users SET bal = bal + COALESCE(tilla, 0) * ?, spent = COALESCE(spent, 0) - COALESCE(tilla, 0) * ?, tilla = 0 WHERE COALESCE(tilla, 0) > 0`).bind(TILLA_RATE, TILLA_RATE).run();
+  globalThis.__noTilla = true;
+}
+
 // --- Telegram initData tekshiruvi (rasmiy usul) ---
 async function hmac(key, data) {
   const k = await crypto.subtle.importKey(
@@ -315,10 +331,10 @@ function comboState(u) {
 
 // 🎮 Mini o'yinlar sozlamasi: max ball, soniyasiga max ball, ball→tanga, bir o'yinlik tanga chegarasi, kunlik mukofotli o'yinlar
 // ---- 🚀 Jet Rush: tikishsiz crash-o'yin. Halokat nuqtasi serverda, yutuq faqat tangada (tillaga tegmaydi) ----
-const JET = { daily: 20, k: 0.11, cap: 5000, base: 150, maxCrash: 50, grace: 1200 };
+const JET = { daily: 100, k: 0.11, maxCrash: 50, grace: 1200, minStake: 1000, maxStake: 10000000 };
 const jetMult = (ms) => Math.floor(Math.exp(JET.k * Math.max(0, ms) / 1000) * 100) / 100; // ko'paytiruvchi vaqtdan
 const jetTime = (m) => (Math.log(m) / JET.k) * 1000; // ko'paytiruvchiga yetish vaqti (ms)
-const jetReward = (m) => Math.min(JET.cap, Math.round(JET.base * m * m));
+const jetPay = (stake, m) => Math.floor(stake * m);
 function jetCrash() { // tasodifiy halokat nuqtasi: 1.00x … 50x (ko'pincha past, ba'zan baland)
   const r = crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
   return Math.min(JET.maxCrash, Math.max(1, Math.floor((0.97 / (1 - r)) * 100) / 100));
@@ -345,10 +361,6 @@ const STAR_ITEMS = {
   neon: { stars: 50, title: "💜 Neon tanga", desc: "Eksklyuziv «Neon» tanga dizayni — abadiy sizniki.", skin: "neon" },
   ajdar: { stars: 75, title: "🐉 Oltin ajdar tanga", desc: "Eksklyuziv «Oltin ajdar» tanga dizayni — abadiy sizniki.", skin: "ajdar" },
   brilliant: { stars: 150, title: "💠 Brilliant tanga", desc: "Eng noyob «Brilliant» tanga dizayni — abadiy sizniki.", skin: "brilliant" },
-  t15: { stars: 75, tilla: 15, title: "🟡 15 tilla", desc: "15 tilla — auksion, do'kon va bank uchun. Tilla pulga almashtirilmaydi va kartaga chiqarilmaydi." },
-  t50: { stars: 240, tilla: 50, title: "🟡 50 tilla", desc: "50 tilla — auksion, do'kon va bank uchun. Tilla pulga almashtirilmaydi va kartaga chiqarilmaydi." },
-  t100: { stars: 450, tilla: 100, title: "🟡 100 tilla", desc: "100 tilla — auksion, do'kon va bank uchun. Tilla pulga almashtirilmaydi va kartaga chiqarilmaydi." },
-  t250: { stars: 1000, tilla: 250, title: "🟡 250 tilla", desc: "250 tilla — auksion, do'kon va bank uchun. Tilla pulga almashtirilmaydi va kartaga chiqarilmaydi." },
 };
 // 🟡 Tilla: 1 tilla = 10 000 000 tanga (150 mln tanga = 15 tilla). Tilla→tanga reytingni oshirmaydi.
 const TILLA_RATE = 10000000;
@@ -474,6 +486,7 @@ async function onRequest({ request, env, params }) {
     if (!(await db.prepare(`SELECT 1 FROM users WHERE id=?`).bind(row.uid).first())) await login(db, { user: { ...info, id: row.uid }, start: "" });
     return json({ sess: await sessMake(env, row.uid) });
   }
+  if (!globalThis.__noTilla) await noTillaMigrate(db).catch(() => {});
   let tg = await verify(body.initData, env.BOT_TOKEN);
   if (!tg && /^sess:/.test(body.initData || "")) tg = await sessVerify(env, db, body.initData.slice(5));
   if (!tg) return json({ error: "Telegram orqali oching" }, 401);
@@ -562,16 +575,24 @@ async function onRequest({ request, env, params }) {
     const getR = async () => { const v = (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(rk).first())?.v; return v ? JSON.parse(v) : null; };
     if (path === "jet_info") {
       const live = (await db.prepare(`SELECT COUNT(*) AS n FROM users WHERE t > ?`).bind(now - 5 * 60e3).first())?.n || 0;
-      return json({ live, feed: await feed(), left: Math.max(0, JET.daily - used), daily: JET.daily, k: JET.k, base: JET.base, cap: JET.cap });
+      return json({ live, feed: await feed(), left: Math.max(0, JET.daily - used), daily: JET.daily, k: JET.k, minStake: JET.minStake, maxStake: JET.maxStake, me: publicState(u) });
     }
     if (path === "jet_start") {
       const old = await getR();
       if (old && !old.done && now < old.t0 + jetTime(old.crash) + 5000) return json({ msg: "Avvalgi raund hali tugamadi" });
-      if (used >= JET.daily) return json({ msg: `Bugungi ${JET.daily} ta urinish tugadi. Ertaga qaytib keling! 🌙`, left: 0 });
-      const r = { id: crypto.randomUUID(), t0: now + 1500, crash: jetCrash(), done: false };
+      if (used >= JET.daily) return json({ msg: `Bugungi ${JET.daily} ta raund tugadi. Ertaga qaytib keling! 🌙`, left: 0 });
+      const stake = Math.floor(Number(body.stake) || 0);
+      if (!(stake >= JET.minStake)) return json({ msg: `Kamida ${JET.minStake.toLocaleString("ru-RU")} tanga tiking` });
+      if (stake > JET.maxStake) return json({ msg: `Ko'pi bilan ${JET.maxStake.toLocaleString("ru-RU")} tanga tikish mumkin` });
+      await save(db, u); // bosilgan tangalar avval saqlansin
+      // Tikish reytingga ta'sir qilmaydi: bal → spent (yutuq ham teskari yo'l bilan qaytadi)
+      const pay = await db.prepare(`UPDATE users SET bal = bal - ?, spent = COALESCE(spent, 0) + ? WHERE id=? AND bal >= ?`).bind(stake, stake, u.id, stake).run();
+      if (!pay.meta?.changes) return json({ msg: "Tanga yetmaydi 🙂" });
+      const r = { id: crypto.randomUUID(), t0: now + 1500, crash: jetCrash(), done: false, stake };
       await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind(ck, String(used + 1)).run();
       await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind(rk, JSON.stringify(r)).run();
-      return json({ id: r.id, wait: 1500, left: JET.daily - used - 1 });
+      const f0 = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f0);
+      return json({ id: r.id, wait: 1500, left: JET.daily - used - 1, stake, me: publicState(f0) });
     }
     const r = await getR();
     if (!r || r.id !== body.id) return json({ msg: "Raund topilmadi" });
@@ -597,10 +618,10 @@ async function onRequest({ request, env, params }) {
       const upd = await db.prepare(`UPDATE kv SET v=? WHERE k=? AND v NOT LIKE '%"done":true%'`).bind(JSON.stringify(r), rk).run();
       if (!upd.meta?.changes) return json({ done: true, crash: r.crash, reward: 0 });
       await jetFeed(db, r.crash);
-      const reward = won ? jetReward(m) : 0;
-      if (reward) await db.prepare(`UPDATE users SET bal = bal + ? WHERE id=?`).bind(reward, u.id).run();
+      const reward = won ? jetPay(r.stake || 0, m) : 0;
+      if (reward) await db.prepare(`UPDATE users SET bal = bal + ?, spent = COALESCE(spent, 0) - ? WHERE id=?`).bind(reward, reward, u.id).run();
       const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f);
-      return json({ done: true, won, m, crash: r.crash, reward, me: publicState(f) });
+      return json({ done: true, won, m, crash: r.crash, reward, stake: r.stake || 0, me: publicState(f) });
     }
     return json({ msg: "?" });
   }
@@ -641,7 +662,10 @@ async function onRequest({ request, env, params }) {
     if (!r?.ok) return json({ msg: "To'lovni ochib bo'lmadi, keyinroq urinib ko'ring" });
     return json({ link: r.result });
   }
-  if (path === "tilla_x" || path === "tilla_item") {
+  if (path === "tilla_x" || path === "tilla_item" || path.startsWith("cpay_") || path.startsWith("auc_")) {
+    return json({ msg: "Bu bo'lim yopildi. Tanga endi faqat o'yin ichida ishlaydi 🙂", open: [], past: [], card: null });
+  }
+  if (false && (path === "tilla_x" || path === "tilla_item")) {
     const fresh = async () => { const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return publicState(f); };
     if (path === "tilla_item") {
       const it = STAR_ITEMS[body.item];
@@ -1229,7 +1253,7 @@ async function cpTables(db) {
   cpReady = true;
 }
 const CP_DEFAULT = { num: "9860 1601 1926 2006", name: "Xayrullo Ahmadjonov" };
-async function cpCard(db) { try { const v = (await db.prepare(`SELECT v FROM kv WHERE k='pay_card'`).first())?.v; return v === "off" ? null : v ? JSON.parse(v) : CP_DEFAULT; } catch { return CP_DEFAULT; } }
+async function cpCard(db) { return null; try { const v = (await db.prepare(`SELECT v FROM kv WHERE k='pay_card'`).first())?.v; return v === "off" ? null : v ? JSON.parse(v) : CP_DEFAULT; } catch { return CP_DEFAULT; } }
 const cpView = (o) => o && { id: o.id, tilla: o.tilla, amount: o.amount, status: o.status, ends: o.t + CP_TTL };
 
 // ---- 🔨 Auksion: tilla tikib haqiqiy Telegram sovg'asi yutish. Yutqazganga tilla to'liq qaytadi ----
@@ -2027,9 +2051,9 @@ async function onCallback(env, cq, origin) {
     if (!o) { await answer("Topilmadi", true); return; }
     const r = await env.DB.prepare(`UPDATE corders SET status=? WHERE id=? AND status IN ('wait','sent','expired')`).bind(act === "ok" ? "paid" : "rejected", id).run();
     if (!r.meta?.changes) { await answer("Bu to'lov allaqachon ko'rib chiqilgan", true); return; }
-    if (act === "ok") await env.DB.prepare(`UPDATE users SET tilla = COALESCE(tilla, 0) + ? WHERE id=?`).bind(o.tilla, o.user).run();
-    await tg(env, "sendMessage", { chat_id: o.user, parse_mode: "HTML", text: act === "ok" ? `✅ <b>To'lov tasdiqlandi!</b>\n\n🟡 +${o.tilla} tilla hisobingizga tushdi. Rahmat! 🎉` : `❌ To'lov #${o.id} (${o.amount.toLocaleString("ru-RU")} so'm) topilmadi.\n\nAgar pul o'tkazgan bo'lsangiz, chekni (skrinshot) shu botga yuboring.`, reply_markup: { inline_keyboard: [gameBtn] } });
-    await tg(env, "editMessageText", { chat_id: chat, message_id: cq.message.message_id, parse_mode: "HTML", text: (cq.message.text || "").slice(0, 3500) + (act === "ok" ? `\n\n✅ Tasdiqlandi: +${o.tilla} tilla berildi` : "\n\n❌ Rad etildi") });
+    if (act === "ok") await env.DB.prepare(`UPDATE users SET bal = bal + ?, spent = COALESCE(spent, 0) - ? WHERE id=?`).bind(o.tilla * TILLA_RATE, o.tilla * TILLA_RATE, o.user).run();
+    await tg(env, "sendMessage", { chat_id: o.user, parse_mode: "HTML", text: act === "ok" ? `✅ <b>To'lov tasdiqlandi!</b>\n\n🪙 +${(o.tilla * TILLA_RATE).toLocaleString("ru-RU")} tanga hisobingizga tushdi. Rahmat! 🎉` : `❌ To'lov #${o.id} (${o.amount.toLocaleString("ru-RU")} so'm) topilmadi.\n\nAgar pul o'tkazgan bo'lsangiz, chekni (skrinshot) shu botga yuboring.`, reply_markup: { inline_keyboard: [gameBtn] } });
+    await tg(env, "editMessageText", { chat_id: chat, message_id: cq.message.message_id, parse_mode: "HTML", text: (cq.message.text || "").slice(0, 3500) + (act === "ok" ? `\n\n✅ Tasdiqlandi: +${(o.tilla * TILLA_RATE).toLocaleString("ru-RU")} tanga berildi` : "\n\n❌ Rad etildi") });
     await answer(act === "ok" ? "✅ Tilla berildi" : "Rad etildi");
     return;
   }
@@ -2340,7 +2364,7 @@ async function onTelegram(request, env, origin) {
     await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `🎁 <b>Hamma o'yinchiga +${n.toLocaleString("ru-RU")} tanga</b>\n\n👥 O'yinchilar: ${cnt} ta\n\nTasdiqlaysizmi? Bu ortga qaytarilmaydi.`, reply_markup: { inline_keyboard: [[{ text: "✅ Ha, hammaga berish", callback_data: "gall:" + n }], [{ text: "❌ Bekor", callback_data: "gno" }]] } });
     return new Response("ok");
   }
-  if (isAdmin && env.DB && /^\/(tanga|tilla)\b/.test(text)) {
+  if (isAdmin && env.DB && /^\/(tanga)\b/.test(text)) {
     const isT = /^\/tilla/.test(text);
     const tk = text.replace(/^\/\S+/, "").trim().split(/\s+/).filter((x) => /^-?\d+$/.test(x));
     const who = Number(chat), n = Number(tk.join("")); // faqat adminning o'ziga
@@ -2377,7 +2401,11 @@ async function onTelegram(request, env, origin) {
     await say(`✅ Karta saqlandi: <code>${escHtml(c.num)}</code> · ${escHtml(c.name)}\n\nEndi o'yinda Do'kon → 🟡 Tilla → 💳 Karta orqali bo'limi ochiladi. Har bir to'lovda sizga ✅/❌ tugmali xabar keladi.`);
     return new Response("ok");
   }
-  if (isAdmin && env.DB && /^\/(lot|lotlar|lotbekor|sovgalar|lotnamuna)\b/.test(text)) {
+  if (isAdmin && /^\/(tilla|lot|lotlar|lotbekor|sovgalar|lotnamuna|karta|kartaoff)\b/.test(text)) {
+    await tg(env, "sendMessage", { chat_id: chat, text: "ℹ️ Tilla, auksion va karta orqali to'lov o'yindan olib tashlangan. Tanga endi faqat o'yin ichida ishlaydi.\n\nKutilayotgan eski to'lovlar: /tolovlar" });
+    return new Response("ok");
+  }
+  if (false && isAdmin && env.DB && /^\/(lot|lotlar|lotbekor|sovgalar|lotnamuna)\b/.test(text)) {
     await aucTables(env.DB);
     const say = (t) => tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: t });
     if (/^\/lotnamuna/.test(text)) {
@@ -2789,7 +2817,7 @@ export default {
     if (url.pathname === "/api/lotimg" && env.DB && env.BOT_TOKEN) return lotImg(env, Number(url.searchParams.get("id")) || 0).catch(() => new Response("", { status: 404 }));
     if (url.pathname.startsWith("/api/") && ctx && ctx.waitUntil && env.DB && env.BOT_TOKEN) ctx.waitUntil(giftTick(env, url.origin).catch(() => {}));
     if (url.pathname.startsWith("/api/") && ctx && ctx.waitUntil && env.DB && env.BOT_TOKEN) ctx.waitUntil(bcTick(env, url.origin, url.pathname === "/api/tg" ? 15 : 25).catch(() => {}));
-    if (url.pathname.startsWith("/api/") && ctx && ctx.waitUntil && env.DB && env.BOT_TOKEN && !(globalThis.__aucNext > Date.now())) { globalThis.__aucNext = Date.now() + 60e3; ctx.waitUntil(aucTables(env.DB).then(() => aucFinish(env, url.origin)).catch(() => {})); }
+    if (false && url.pathname.startsWith("/api/") && ctx && ctx.waitUntil && env.DB && env.BOT_TOKEN && !(globalThis.__aucNext > Date.now())) { globalThis.__aucNext = Date.now() + 60e3; ctx.waitUntil(aucTables(env.DB).then(() => aucFinish(env, url.origin)).catch(() => {})); }
     if (url.pathname === "/api/tg" && request.method === "POST" && env.BOT_TOKEN) {
       if (request.headers.get("x-telegram-bot-api-secret-token") !== (await webhookSecret(env))) return new Response("no", { status: 403 });
       if (!globalThis.__hookChecked && ctx && ctx.waitUntil) { globalThis.__hookChecked = true; ctx.waitUntil(ensureHook(env, url.origin).catch(() => {})); }
