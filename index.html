@@ -1017,6 +1017,19 @@ body::before{animation:none!important;transform:none!important;inset:0!important
 .tlp button:last-child::after{animation-duration:5s!important}
 #gBal.bump{transform:none!important}
 #snow,#fx3d{transform:translateZ(0)}
+/* ===== Silkinishsiz: chetga urilish (rezina) effekti yo'q, bezak harakatlari to'xtatildi ===== */
+html,body{overscroll-behavior:none!important}
+html{height:100%;overflow:hidden}body{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:none}
+#uchV,#mgV,#tyOv,#jetV,#arenaV,#bashV,#arGame,#aucD .sh,#cpV{overscroll-behavior:contain!important}
+#ub,.mgb,#jetC,.tap,#tap{touch-action:none}
+.gmc .gi,.gmc:hover .gi,.gmc:active .gi{animation:none!important}
+.gtop .bal .mc{animation:none!important}
+.ut span::after{animation:none!important;display:none!important}
+.jsvg{animation:none!important}
+.nv.on{transform:none!important}.nv.on .nvx{transform:scale(1.08)!important}
+.stats3 .st,.dlc,.gmc,.auc,.aubn,.tlp button,.lot{transition:transform .1s ease!important}
+.stats3 .st:active,.dlc:active,.gmc:active,.auc:active,.aubn:active,.lot:active{transform:scale(.98)!important}
+.view:not([hidden]){animation:none!important}
 @media (prefers-reduced-motion:reduce){.tap::after,.tlp button:last-child::after,.auc .pic img,.auc .pic .em2,.gtop .bal .mc{animation:none!important}}
 </style>
 <canvas id="snow" aria-hidden="true"></canvas>
@@ -1060,7 +1073,7 @@ function show(v){
  if(v==="friends")try{loadFriends()}catch(e){}
  clearInterval(window.__frT);if(v==="friends")window.__frT=setInterval(()=>{if(!document.hidden)loadFriends()},10000);
  if(v==="game")try{gdraw()}catch(e){}
- scrollTo(0,0);
+ scrollTo(0,0);document.body.scrollTop=0;
 }
 function pick(k){if(k==="photo"){show("gallery");return}if(k==="me"){show("about");return}cat=k;render();show("posts")}
 function open(id){
@@ -1088,6 +1101,8 @@ const TG=window.Telegram&&Telegram.WebApp; const IN_TG=!!(TG&&TG.initData); let 
 const BOT="Xayrullo_akhmadjonov_bot";
 const CH_URL="https://t.me/xayrullo_Akhmadjonov";
 if(TG){try{TG.ready();TG.expand();TG.setHeaderColor("#03060f");TG.setBackgroundColor("#03060f")}catch(e){}}
+// Telegram oynasi surilganda silkinib/yopilib ketmasin (o'yinlarda barmoq bilan surish uchun)
+if(TG){try{if(TG.disableVerticalSwipes)TG.disableVerticalSwipes();else TG.isVerticalSwipesEnabled=false}catch(e){}try{TG.onEvent&&TG.onEvent("viewportChanged",()=>{try{if(!TG.isExpanded)TG.expand()}catch(e){}})}catch(e){}}
 const LEAGUE_TIERS=[[0,"🥉","Bronza"],[5000,"🥈","Kumush"],[25000,"🥇","Oltin"],[100000,"💠","Platina"],[250000,"💎","Olmos"],[500000,"🎖️","Usta"],[1000000,"🏅","Grand usta"],[2500000,"🦸","Qahramon"],[5000000,"🌟","Afsona"],[10000000,"🤴","Shahzoda"],[20000000,"🔥","Olov"],[35000000,"⚡","Chaqmoq"],[50000000,"🌙","Oy"],[75000000,"☀️","Quyosh"],[100000000,"🌍","Sayyora"],[150000000,"🌌","Galaktika"],[250000000,"🚀","Kosmos"],[400000000,"🐉","Ajdar"],[600000000,"🦁","Sher"],[1000000000,"🦅","Burgut"],[1500000000,"🏰","Sulton"],[2500000000,"💫","Yulduz"],[4000000000,"🔱","Titan"],[6000000000,"🌠","Abadiy"],[10000000000,"👑","Imperator"]];
 // 125 daraja: 1–13 eski holicha (Bronza…Oy), 14–125 har biri oldingisidan 17% qimmatroq (Quyosh I … Imperator IX)
 const LEAGUES=(()=>{const out=LEAGUE_TIERS.slice(0,13),R=["I","II","III","IV","V","VI","VII","VIII","IX","X"],T=LEAGUE_TIERS.slice(13);let th=100e6;
