@@ -344,13 +344,120 @@ async function jetFeed(db, crash) {
   f.unshift(crash); await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES ('jr_feed', ?)`).bind(JSON.stringify(f.slice(0, 14))).run();
 }
 
-// ---- 🎰 Kazino (18+): Slot, Rulet, Blackjack, Tower. Natija serverda; faqat tanga; reytingga ta'sir qilmaydi ----
-const CAS = { min: 1000, max: 10000000, daily: 300 };
+// ---- 🎰 Kazino (18+): ~105 o'yin, 13 mexanika. Natija serverda; faqat tanga; reytingga ta'sir qilmaydi ----
+const CAS = { min: 1000, max: 10000000, daily: 500 };
 const rnd = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
-const SLOT = { w: [3, 5, 7, 9, 11, 2], p3: [50, 20, 10, 6, 4, 100], p2: [9, 5.5, 4.5, 3.3, 2.2, 13] };
-function slotSym() { const W = SLOT.w.reduce((a, b) => a + b, 0); let r = rnd(W); for (let i = 0; i < SLOT.w.length; i++) { if (r < SLOT.w[i]) return i; r -= SLOT.w[i]; } return 0; }
+const pick = (w) => { let r = rnd(w.reduce((a, b) => a + b, 0)); for (let i = 0; i < w.length; i++) { if (r < w[i]) return i; r -= w[i]; } return w.length - 1; };
+const CLS_PROF = {
+  low: { w: [4, 6, 8, 10, 12, 3], p3: [34.1, 17, 10.2, 6.8, 5.1, 68.2], p2: [6.8, 5.1, 4.3, 3.4, 2.6, 10.2] },
+  mid: { w: [3, 5, 7, 9, 11, 2], p3: [50, 20, 10, 6, 4, 100], p2: [9, 5.5, 4.5, 3.3, 2.2, 13] },
+  high: { w: [2, 4, 6, 9, 13, 1], p3: [118, 39.3, 15.7, 6.3, 3.1, 393.5], p2: [9.4, 6.3, 3.9, 2.8, 1.9, 19.7] },
+};
+const CLS_THEMES = `slot|Mevali klassik|💎 👑 🔔 🍒 🍋 🪙
+s_meva|Mevalar bozori|🍉 🍇 🍑 🍒 🍋 7️⃣
+s_misr|Qadimgi Misr|🏺 🐍 🦂 👁️ 🌴 🔺
+s_dengiz|Dengiz tubi|🐙 🦈 🐠 🐚 🫧 🔱
+s_kosmos|Kosmos|🚀 🛸 🪐 🌙 ⭐ 🌌
+s_qish|Qishki ertak|⛄ 🎄 🎁 ❄️ 🧣 🎅
+s_dastur|O'zbek dasturxoni|🍲 🥟 🍢 🫓 🍵 🏆
+s_ipak|Ipak yo'li|🐫 🏰 🧵 🏺 🪙 💰
+s_tabiat|Yovvoyi tabiat|🦁 🐯 🐘 🦒 🦓 🌅
+s_ajdar|Ajdarho|🐉 🔥 🏯 🏮 🧧 🀄
+s_pirat|Piratlar|🏴‍☠️ 🦜 ⚓ 🗺️ 🍾 💰
+s_futbol|Futbol|⚽ 🥅 👟 🧤 🏟️ 🏆
+s_poyga|Avtopoyga|🏎️ 🏁 🛞 ⛽ 🔧 🏆
+s_tort|Shirinlik do'koni|🎂 🍰 🧁 🍩 🍬 🍭
+s_sehr|Sehrgar|🧙 🔮 📜 🕯️ 🪄 ✨
+s_ritsar|Ritsarlar|🛡️ ⚔️ 🏰 🐎 👑 💎
+s_olmos|Olmos koni|💍 👑 ⛏️ 🪨 🔦 💎
+s_kovboy|Kovboy|🤠 🐎 💰 🌵 🥾 ⭐
+s_halloween|Qovoq kechasi|🎃 👻 🦇 🕷️ 🕸️ 🌕
+s_samuray|Samuray|🏯 🗡️ 🎎 🌸 🍵 ⛩️
+s_bahor|Bahor bog'i|🌷 🌹 🌻 🌼 🍀 🦋
+s_orol|Tropik orol|🏝️ 🥥 🍍 🦩 🐢 🌺
+s_qutb|Shimoliy qutb|🐻‍❄️ 🐧 🦭 🧊 ❄️ 🌌
+s_qahva|Qahva uyi|☕ 🥐 🍪 🧇 🥛 🫘
+s_musiqa|Musiqa|🎸 🎹 🎺 🥁 🎷 🎤
+s_kamalak|Kamalak|🦄 🌈 ☁️ ⭐ 🍀 🪙
+s_dino|Dinozavrlar|🦖 🦕 🥚 🌋 🌿 🦴
+s_robot|Robotlar|🤖 ⚙️ 🔋 💾 🔩 🧠
+s_seyf|Bank seyfi|💵 💳 🔐 🪙 🏦 💰
+s_sharq|Sharq bozori|🧿 🪔 🧺 🥭 🌶️ 🕌
+s_qoziq|Qo'ziqorin o'rmoni|🍄 🦔 🐿️ 🌰 🍁 🦉
+s_yulduz|Yulduzlar|🌟 💫 🌙 ☄️ ⭐ 🌠
+s_marjon|Okean marjonlari|🐚 🦀 🦞 🐡 🐬 🧜‍♀️
+s_ferma|Fermer|🐄 🐖 🐓 🌽 🥕 🚜
+s_kristal|Kristallar|🔷 🔶 💠 🔺 🟣 💎
+s_choy|Gul choy|🫖 🍵 🌼 🍯 🍋 🌸
+s_ninja|Ninja|🥷 🌙 🎋 🪃 💨 🐉
+s_vulqon|Vulqon|🌋 🔥 🪨 💥 ♨️ 💎
+s_qala|Ertak qal'asi|🏰 👸 🤴 🐸 🪞 👑
+s_qahramon|Super qahramon|🦸 ⚡ 🛡️ 💥 🌃 🏆
+s_arktika|Arktika|🦌 🛷 🌲 ⛷️ ❄️ 🌌
+s_sirk|Sirk|🎪 🤹 🦁 🎈 🍿 🎟️
+s_sut|Pishloq va sut|🧀 🥛 🧈 🍳 🥞 🐄
+s_baliq|Oltin baliq|🐟 🎣 🌊 🪝 🛶 👑
+s_omad|Omad mashinasi|🎰 🎲 🃏 🎯 🎱 7️⃣
+s_rim|Qadimgi Rim|🏛️ 🏺 🦅 🍇 🛡️ 👑
+s_maya|Maya xazinasi|🗿 🐆 🌽 🪶 ☀️ 💰
+s_shokolad|Shokolad|🍫 🍪 🥜 🍯 🥛 🎁
+s_elektro|Elektro|⚡ 🔌 💡 🔋 📡 🌐
+s_xayrullo|Xayrullo Coin|🎬 📱 🎥 🎤 ⭐ 🪙
+s_samarqand|Ko'k gumbaz|🕌 🧿 🏺 🫓 🍇 ✨
+s_bahodir|Bahodir|🐎 🏹 ⛺ 🦅 🔥 👑`.split("\n").map((l, i) => { const [id, name, s] = l.split("|"); return { id, name, e: "classic", sym: s.split(" "), prof: ["mid", "low", "high"][i % 3] }; });
+const CASC_PAY = [[8.9, 22.3, 44.5], [4.5, 11.1, 22.3], [2.2, 4.5, 8.9], [1.3, 2.7, 5.3], [0.9, 1.8, 3.6], [0.5, 1.1, 2.2], [0.36, 0.67, 1.3], [0.22, 0.45, 0.89]];
+const CASC_W = [2, 3, 4, 5, 6, 8, 10, 12];
+const CASC_THEMES = `c_meva|Meva yomg'iri|🍉 🍍 🍇 🍑 🍓 🍏 🍊 🍌
+c_shakar|Shakar bozori|🎂 🍭 🧁 🍩 🍪 🍬 🍮 🍡
+c_gavhar|Gavhar g'ori|💎 💍 👑 🔮 🟣 🔷 🟢 🟡
+c_marvarid|Okean marvaridlari|🧜‍♀️ 🐬 🐙 🦀 🐠 🐚 🦐 🫧
+c_galaktika|Galaktika|🌌 🪐 🚀 🛸 🌙 ☄️ ⭐ ✨
+c_ormon|Sehrli o'rmon|🦄 🧚 🍄 🦉 🦊 🌲 🍃 🌸
+c_kristal|Qishki kristall|❄️ ⛄ 🎄 🎁 🧤 🧣 🍪 🔔
+c_ziravor|Sharq ziravorlari|🫖 🌶️ 🧄 🧅 🥕 🍋 🌿 🫘
+c_gulzor|Gulzor|🌹 🌷 🌺 🌻 🌼 💐 🪻 🍀
+c_zoo|Hayvonot bog'i|🦁 🐘 🦒 🐼 🦓 🐒 🦜 🐢
+c_qaroqchi|Dengiz qaroqchilari|💰 🦜 🗺️ ⚓ 🧭 🍾 🪙 🪝
+c_tuxum|Ajdarho tuxumlari|🐉 🥚 🔥 🏮 🧧 🎋 🪭 🍥
+c_tomchi|Kamalak tomchilari|🔴 🟠 🟡 🟢 🔵 🟣 🟤 ⚪
+c_qahva|Qahva donalari|☕ 🥐 🧇 🍰 🥯 🍪 🥛 🫘
+c_pazanda|Pazanda|🍕 🍔 🌮 🍜 🍣 🥗 🍟 🥪
+c_sport|Sport|🏆 ⚽ 🏀 🎾 🏐 🏈 🏓 🏸
+c_nota|Musiqa notalari|🎻 🎸 🎹 🎺 🥁 🎷 🎵 🎶
+c_mushuk|Mushuklar dunyosi|🦁 🐯 🐆 🐈 🐱 🐾 🧶 🐟
+c_it|It parki|🐕 🐶 🦮 🐩 🦴 🎾 🐾 🥩
+c_kitob|Kitob javoni|📚 📖 🖋️ 📜 🔖 📕 📗 📘
+c_maktab|Maktab sumkasi|🎓 📐 📏 ✏️ 🖍️ 📒 📎 🧮
+c_obhavo|Ob-havo|🌈 ⚡ 🌪️ ☀️ 🌧️ ☁️ ❄️ 💨
+c_bayram|Bayram|🎉 🎊 🎈 🎁 🥳 🍾 🎂 🪅
+c_tropik|Tropik meva|🥭 🥥 🍍 🍌 🥝 🍈 🍋 🍒
+c_sandiq|Qadimiy sandiq|👑 🏺 📿 🗝️ 💰 🪙 🧿 📜
+c_neon|Neon shahar|🌃 🏙️ 🚕 🎆 💡 🎮 🕹️ 📱
+c_bog|Bog'dorchilik|🌳 🍎 🍐 🍒 🥕 🌽 🥬 🐝
+c_shaxmat|Shaxmat|♚ ♛ ♜ ♝ ♞ ♟️ 🏆 ⏱️
+c_kema|Kosmik kemalar|🛸 🚀 🛰️ 👽 🌍 🌕 🌠 💫
+c_asal|Asalarilar|👑 🍯 🐝 🌻 🌼 🌸 🌿 🪺`.split("\n").map((l) => { const [id, name, s] = l.split("|"); return { id, name, e: "casc", sym: s.split(" ") }; });
+const PLINKO = {
+  "8low": [4.24, 2.79, 1.6, 0.73, 0.3], "8mid": [10.25, 4.9, 1.77, 0.37, 0.09], "8high": [18.58, 6.6, 1.54, 0.14, 0.01],
+  "12low": [6.15, 4.66, 3.33, 2.2, 1.26, 0.58, 0.25], "12mid": [17.34, 10.83, 6.1, 2.93, 1.08, 0.25, 0.09], "12high": [37.68, 19.55, 8.76, 3.12, 0.74, 0.07, 0.01],
+  "16low": [8.01, 6.51, 5.13, 3.89, 2.78, 1.84, 1.06, 0.49, 0.21], "16mid": [25.23, 17.85, 11.98, 7.49, 4.23, 2.04, 0.77, 0.19, 0.08], "16high": [62.5, 38.65, 22.2, 11.52, 5.17, 1.84, 0.44, 0.05, 0.02],
+};
+const plinkoRow = (k) => { const h = PLINKO[k]; return [...h, ...h.slice(0, -1).reverse()]; };
+const WHEEL = {
+  low: [0, 0, 0, 0, 0, 0, ...Array(9).fill(1.2), 1.5, 1.5, 1.5, 2, 2],
+  mid: [...Array(16).fill(0), ...Array(7).fill(1.5), 2, 2, 2, 2, 3, 3, 4.3],
+  high: [...Array(44).fill(0), 2, 2, 3, 5, 10, 26.5],
+};
+const shuffleSeg = (a) => { const r = []; const z = a.filter((x) => !x), n = a.filter((x) => x).sort((x, y) => x - y); let i = 0; while (z.length || n.length) { if (n.length && (i % 2 || !z.length)) r.push(n.splice(i * 7 % n.length, 1)[0]); else r.push(z.pop()); i++; } return r; };
+for (const k in WHEEL) WHEEL[k] = shuffleSeg(WHEEL[k]);
+const KENO = { 1: { 1: 3.8 }, 2: { 1: 1.1, 2: 9.5 }, 3: { 2: 3.7, 3: 36.8 }, 4: { 2: 2, 3: 6.8, 4: 108.3 }, 5: { 3: 5.7, 4: 28.7, 5: 574 }, 6: { 3: 3.4, 4: 10.2, 5: 102, 6: 1360 }, 7: { 3: 2.4, 4: 4.8, 5: 31.7, 6: 316.8, 7: 3167 }, 8: { 4: 4.9, 5: 24.7, 6: 148.1, 7: 1480, 8: 5000 } };
+const TOWERS = [{ cells: 4, step: 1.293, name: "oson" }, { cells: 3, step: 1.455, name: "o'rta" }, { cells: 2, step: 1.94, name: "qiyin" }];
+const TFLOORS = 8;
+const towerMult = (v, f) => Math.floor(Math.pow(TOWERS[v].step, f) * 100) / 100;
+const ncr = (n, k) => { let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return r; };
+const minesMult = (m, k) => (k ? Math.floor(0.97 * ncr(25, k) / ncr(25 - m, k) * 100) / 100 : 1);
 const RED = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
-function roulPay(bet, n) { // tikish bilan birga qaytadigan ko'paytiruvchi
+function roulPay(bet, n) {
   const t = bet?.type, v = Number(bet?.val);
   if (t === "num") return n === v ? 36 : 0;
   if (n === 0) return 0;
@@ -363,11 +470,47 @@ function roulPay(bet, n) { // tikish bilan birga qaytadigan ko'paytiruvchi
   if (t === "dozen") return Math.ceil(n / 12) === v ? 3 : 0;
   return -1;
 }
-const TOWER = { floors: 8, cells: 3, step: 1.455 };
-const towerMult = (f) => Math.floor(Math.pow(TOWER.step, f) * 100) / 100;
 function bjDeck() { const d = []; for (let s = 0; s < 4; s++) for (let r = 1; r <= 13; r++) d.push(r * 4 + s); for (let i = d.length - 1; i > 0; i--) { const j = rnd(i + 1); [d[i], d[j]] = [d[j], d[i]]; } return d; }
 function bjVal(h) { let t = 0, a = 0; for (const c of h) { const r = Math.floor(c / 4); if (r === 1) { a++; t += 11; } else t += Math.min(10, r); } while (t > 21 && a) { t -= 10; a--; } return t; }
 const bjBJ = (h) => h.length === 2 && bjVal(h) === 21;
+function cascPlay() { // 6 ustun x 5 qator; 8+ bir xil belgi yutadi, yutganlar o'chib yangilari tushadi
+  let g = Array.from({ length: 6 }, () => Array.from({ length: 5 }, () => pick(CASC_W)));
+  const steps = []; let mult = 0;
+  for (let n = 0; n < 20; n++) {
+    const cnt = Array(8).fill(0); g.forEach((c) => c.forEach((s) => cnt[s]++));
+    const win = cnt.map((c, s) => (c >= 8 ? s : -1)).filter((s) => s >= 0);
+    let m = 0; for (const s of win) { const p = CASC_PAY[s]; m += cnt[s] >= 12 ? p[2] : cnt[s] >= 10 ? p[1] : p[0]; }
+    steps.push({ g: g.map((c) => c.slice()), win, m: Math.round(m * 100) / 100 }); mult += m;
+    if (!win.length) break;
+    g = g.map((c) => { const k = c.filter((x) => !win.includes(x)); return [...Array.from({ length: 5 - k.length }, () => pick(CASC_W)), ...k]; });
+  }
+  return { steps, mult: Math.round(mult * 100) / 100 };
+}
+const bacVal = (h) => h.reduce((a, r) => a + (r >= 10 ? 0 : r), 0) % 10;
+function bacPlay() {
+  const c = () => rnd(13) + 1, P = [c(), c()], B = [c(), c()];
+  let pv = bacVal(P), bv = bacVal(B);
+  if (pv < 8 && bv < 8) {
+    let p3 = null;
+    if (pv <= 5) { p3 = c(); P.push(p3); }
+    const t = p3 == null ? null : (p3 >= 10 ? 0 : p3);
+    let bd;
+    if (p3 == null) bd = bv <= 5; else if (bv <= 2) bd = true; else if (bv === 3) bd = t !== 8; else if (bv === 4) bd = t >= 2 && t <= 7; else if (bv === 5) bd = t >= 4 && t <= 7; else if (bv === 6) bd = t === 6 || t === 7; else bd = false;
+    if (bd) B.push(c());
+    pv = bacVal(P); bv = bacVal(B);
+  }
+  return { P, B, pv, bv, w: pv > bv ? "p" : bv > pv ? "b" : "t" };
+}
+const CAS_CAT = [
+  ...CLS_THEMES, ...CASC_THEMES,
+  ...["8", "12", "16"].flatMap((r) => ["low", "mid", "high"].map((k) => ({ id: `plk${r}${k}`, name: `Plinko ${r} · ${{ low: "past", mid: "o'rta", high: "yuqori" }[k]}`, e: "plinko", rows: Number(r), risk: k }))),
+  ...["low", "mid", "high"].map((k) => ({ id: `wh_${k}`, name: `Omad g'ildiragi · ${{ low: "past", mid: "o'rta", high: "yuqori" }[k]}`, e: "wheel", risk: k })),
+  ...TOWERS.map((t, i) => ({ id: i === 1 ? "tw" : `tw${i}`, name: `Minora · ${t.name}`, e: "tower", v: i })),
+  { id: "mines", name: "Minalar", e: "mines" }, { id: "dice", name: "Kubik", e: "dice" }, { id: "keno", name: "Keno", e: "keno" },
+  { id: "coin", name: "Tanga tashlash", e: "coin" }, { id: "hilo", name: "Katta-kichik", e: "hilo" }, { id: "bacc", name: "Baccarat", e: "bacc" },
+  { id: "roul", name: "Rulet", e: "roul" }, { id: "bj", name: "Blackjack 21", e: "bj" },
+];
+const CAS_BY = Object.fromEntries(CAS_CAT.map((g) => [g.id, g]));
 
 const MINIGAMES = { // tanga topish qiyinlashtirilgan: bir o'yindan ko'pi bilan 3 000
   uch: { max: 20000, perSec: 400, k: 0.25, cap: 3000, daily: 20 },   // 💎 Uchtalik
@@ -599,8 +742,9 @@ async function onRequest({ request, env, params }) {
     const fresh = async () => { const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return publicState(f); };
     const kvGet = async (k) => { const v = (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(k).first())?.v; return v ? JSON.parse(v) : null; };
     const kvSet = (k, o) => db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind(k, JSON.stringify(o)).run();
-    const pay = async (amt) => { if (amt > 0) await db.prepare(`UPDATE users SET bal = bal + ?, spent = COALESCE(spent, 0) - ? WHERE id=?`).bind(amt, amt, u.id).run(); };
-    const take = async (stake) => { // tikishni yechish (atomik); xato bo'lsa — matn qaytaradi
+    const close = async (k, o) => (await db.prepare(`UPDATE kv SET v=? WHERE k=? AND v NOT LIKE '%"done":true%'`).bind(JSON.stringify(o), k).run()).meta?.changes > 0;
+    const pay = async (amt) => { amt = Math.floor(amt); if (amt > 0) await db.prepare(`UPDATE users SET bal = bal + ?, spent = COALESCE(spent, 0) - ? WHERE id=?`).bind(amt, amt, u.id).run(); return amt; };
+    const take = async (stake) => { // tikishni atomik yechadi; xato bo'lsa matn qaytaradi
       stake = Math.floor(Number(stake) || 0);
       if (stake < CAS.min) return `Kamida ${CAS.min.toLocaleString("ru-RU")} tanga tiking`;
       if (stake > CAS.max) return `Ko'pi bilan ${CAS.max.toLocaleString("ru-RU")} tanga`;
@@ -612,60 +756,151 @@ async function onRequest({ request, env, params }) {
       return null;
     };
     const stake = Math.floor(Number(body.stake) || 0);
-    if (path === "cas_info") return json({ min: CAS.min, max: CAS.max, left: Math.max(0, CAS.daily - used), daily: CAS.daily, me: publicState(u), slot: SLOT, tower: { floors: TOWER.floors, cells: TOWER.cells, mults: Array.from({ length: TOWER.floors }, (_, i) => towerMult(i + 1)) },
-      bj: await (async () => { const g = await kvGet("cbj_" + u.id); return g && !g.done ? { id: g.id, stake: g.stake, p: g.p, d: [g.d[0], -1], pv: bjVal(g.p), dv: null, done: false, canDouble: g.p.length === 2 && !g.doubled } : null; })(),
-      tw: await (async () => { const t = await kvGet("ctw_" + u.id); return t && !t.done ? { ...t, bombs: undefined } : null; })() });
+    const done = async (o) => json({ ...o, stake, me: await fresh() });
+    if (path === "cas_info") {
+      const bj = await kvGet("cbj_" + u.id), tw = await kvGet("ctw_" + u.id), mn = await kvGet("cmn_" + u.id), hl = await kvGet("chl_" + u.id);
+      return json({ min: CAS.min, max: CAS.max, left: Math.max(0, CAS.daily - used), daily: CAS.daily, me: publicState(u),
+        cat: CAS_CAT, cls: CLS_PROF, casc: CASC_PAY, plinko: PLINKO, wheel: WHEEL, keno: KENO, towers: TOWERS.map((t, i) => ({ ...t, mults: Array.from({ length: TFLOORS }, (_, f) => towerMult(i, f + 1)) })),
+        bj: bj && !bj.done ? { id: bj.id, stake: bj.stake, p: bj.p, d: [bj.d[0], -1], pv: bjVal(bj.p), dv: null, done: false, canDouble: bj.p.length === 2 && !bj.doubled } : null,
+        tw: tw && !tw.done ? { ...tw, v: tw.v ?? 1, bombs: undefined } : null, mn: mn && !mn.done ? { ...mn, bombs: undefined } : null, hl: hl && !hl.done ? hl : null });
+    }
     if (path === "cas_slot") {
-      const e = await take(stake); if (e) return json({ msg: e });
-      const grid = [0, 1, 2].map(() => [slotSym(), slotSym(), slotSym()]); // grid[ustun][qator], o'rta qator = 1
+      const g = CAS_BY[body.g || "slot"]; if (!g || g.e !== "classic") return json({ msg: "O'yin topilmadi" });
+      const P = CLS_PROF[g.prof]; const e = await take(stake); if (e) return json({ msg: e });
+      const grid = [0, 1, 2].map(() => [pick(P.w), pick(P.w), pick(P.w)]);
       const [a, b, c] = grid.map((col) => col[1]);
-      const mult = a === b && b === c ? SLOT.p3[a] : a === b ? SLOT.p2[a] : 0;
-      const win = Math.floor(stake * mult); await pay(win);
-      return json({ grid, mult, win, stake, me: await fresh() });
+      const mult = a === b && b === c ? P.p3[a] : a === b ? P.p2[a] : 0;
+      return done({ grid, mult, win: await pay(stake * mult) });
+    }
+    if (path === "cas_casc") {
+      const g = CAS_BY[body.g]; if (!g || g.e !== "casc") return json({ msg: "O'yin topilmadi" });
+      const e = await take(stake); if (e) return json({ msg: e });
+      const r = cascPlay(); return done({ ...r, win: await pay(stake * r.mult) });
+    }
+    if (path === "cas_plinko") {
+      const g = CAS_BY[body.g]; if (!g || g.e !== "plinko") return json({ msg: "O'yin topilmadi" });
+      const e = await take(stake); if (e) return json({ msg: e });
+      const path2 = Array.from({ length: g.rows }, () => rnd(2)); const slot = path2.reduce((a, b) => a + b, 0);
+      const mult = plinkoRow(g.rows + g.risk)[slot];
+      return done({ path: path2, slot, mult, win: await pay(stake * mult) });
+    }
+    if (path === "cas_wheel") {
+      const g = CAS_BY[body.g]; if (!g || g.e !== "wheel") return json({ msg: "O'yin topilmadi" });
+      const e = await take(stake); if (e) return json({ msg: e });
+      const seg = WHEEL[g.risk], i = rnd(seg.length);
+      return done({ i, mult: seg[i], win: await pay(stake * seg[i]) });
+    }
+    if (path === "cas_dice") {
+      const t = Math.floor(Number(body.t)); if (!(t >= 2 && t <= 95)) return json({ msg: "Chegarani 2–95 oralig'ida tanlang" });
+      const e = await take(stake); if (e) return json({ msg: e });
+      const roll = rnd(10000) / 100, mult = Math.floor(97 / t * 100) / 100, ok = roll < t;
+      return done({ roll, t, ok, mult, win: await pay(ok ? stake * mult : 0) });
+    }
+    if (path === "cas_coin") {
+      const side = Number(body.side); if (side !== 0 && side !== 1) return json({ msg: "Tomonni tanlang" });
+      const e = await take(stake); if (e) return json({ msg: e });
+      const r = rnd(2); return done({ r, ok: r === side, win: await pay(r === side ? stake * 1.94 : 0) });
+    }
+    if (path === "cas_keno") {
+      const picks = [...new Set((Array.isArray(body.picks) ? body.picks : []).map(Number))].filter((x) => x >= 1 && x <= 40);
+      if (picks.length < 1 || picks.length > 8) return json({ msg: "1 dan 8 tagacha raqam tanlang" });
+      const e = await take(stake); if (e) return json({ msg: e });
+      const pool = Array.from({ length: 40 }, (_, i) => i + 1); const draw = [];
+      for (let i = 0; i < 10; i++) draw.push(pool.splice(rnd(pool.length), 1)[0]);
+      const hits = picks.filter((x) => draw.includes(x)).length, mult = KENO[picks.length][hits] || 0;
+      return done({ draw, hits, mult, win: await pay(stake * mult) });
+    }
+    if (path === "cas_bacc") {
+      const side = body.side; if (!["p", "b", "t"].includes(side)) return json({ msg: "Tikish tomonini tanlang" });
+      const e = await take(stake); if (e) return json({ msg: e });
+      const r = bacPlay(); const mult = r.w === side ? { p: 2, b: 1.95, t: 9 }[side] : r.w === "t" ? 1 : 0;
+      return done({ ...r, mult, win: await pay(stake * mult) });
     }
     if (path === "cas_roul") {
       const bet = body.bet || {}; if (roulPay(bet, 1) < 0 || (bet.type === "num" && !(Number(bet.val) >= 0 && Number(bet.val) <= 36)) || (bet.type === "dozen" && ![1, 2, 3].includes(Number(bet.val)))) return json({ msg: "Tikish turini tanlang" });
       const e = await take(stake); if (e) return json({ msg: e });
-      const n = rnd(37), mult = roulPay(bet, n), win = stake * mult; await pay(win);
-      return json({ n, red: RED.has(n), mult, win, stake, me: await fresh() });
+      const n = rnd(37), mult = roulPay(bet, n);
+      return done({ n, red: RED.has(n), mult, win: await pay(stake * mult) });
     }
-    if (path === "cas_tw_start") {
-      const old = await kvGet("ctw_" + u.id); if (old && !old.done) return json({ msg: "Avvalgi minora o'yinini tugating", tw: old });
-      const e = await take(stake); if (e) return json({ msg: e });
-      const tw = { id: crypto.randomUUID(), stake, floor: 0, bombs: Array.from({ length: TOWER.floors }, () => rnd(TOWER.cells)), done: false, picks: [] };
-      await kvSet("ctw_" + u.id, tw);
-      return json({ tw: { ...tw, bombs: undefined }, me: await fresh() });
-    }
-    if (path === "cas_tw_pick" || path === "cas_tw_cash") {
-      const tw = await kvGet("ctw_" + u.id); if (!tw || tw.done || tw.id !== body.id) return json({ msg: "O'yin topilmadi" });
+    if (path.startsWith("cas_tw_")) {
+      const key = "ctw_" + u.id;
+      if (path === "cas_tw_start") {
+        const old = await kvGet(key); if (old && !old.done) return json({ msg: "Avvalgi minora o'yinini tugating", tw: { ...old, bombs: undefined } });
+        const v = [0, 1, 2].includes(Number(body.v)) ? Number(body.v) : 1;
+        const e = await take(stake); if (e) return json({ msg: e });
+        const tw = { id: crypto.randomUUID(), v, stake, floor: 0, bombs: Array.from({ length: TFLOORS }, () => rnd(TOWERS[v].cells)), done: false, picks: [] };
+        await kvSet(key, tw); return done({ tw: { ...tw, bombs: undefined } });
+      }
+      const tw = await kvGet(key); if (!tw || tw.done || tw.id !== body.id) return json({ msg: "O'yin topilmadi" });
+      tw.v = tw.v ?? 1;
       if (path === "cas_tw_cash") {
         if (!tw.floor) return json({ msg: "Avval bitta qavat chiqing" });
-        tw.done = true; const win = Math.floor(tw.stake * towerMult(tw.floor));
-        const upd = await db.prepare(`UPDATE kv SET v=? WHERE k=? AND v NOT LIKE '%"done":true%'`).bind(JSON.stringify(tw), "ctw_" + u.id).run();
-        if (!upd.meta?.changes) return json({ msg: "O'yin tugagan" });
-        await pay(win); return json({ tw, win, me: await fresh() });
+        tw.done = true; if (!(await close(key, tw))) return json({ msg: "O'yin tugagan" });
+        return done({ tw, win: await pay(tw.stake * towerMult(tw.v, tw.floor)) });
       }
-      const col = Math.floor(Number(body.col)); if (!(col >= 0 && col < TOWER.cells)) return json({ msg: "Katakni tanlang" });
+      const col = Math.floor(Number(body.col)); if (!(col >= 0 && col < TOWERS[tw.v].cells)) return json({ msg: "Katakni tanlang" });
       const bomb = tw.bombs[tw.floor] === col; tw.picks.push(col);
       if (bomb) { tw.done = true; tw.lost = true; } else tw.floor++;
-      let win = 0; if (!bomb && tw.floor >= TOWER.floors) { tw.done = true; win = Math.floor(tw.stake * towerMult(tw.floor)); }
-      const upd = await db.prepare(`UPDATE kv SET v=? WHERE k=? AND v NOT LIKE '%"done":true%'`).bind(JSON.stringify(tw), "ctw_" + u.id).run();
-      if (!upd.meta?.changes) return json({ msg: "O'yin tugagan" });
-      await pay(win);
-      return json({ tw: tw.done ? tw : { ...tw, bombs: undefined }, bomb, win, me: await fresh() });
+      const top = !bomb && tw.floor >= TFLOORS; if (top) tw.done = true;
+      if (!(await close(key, tw))) return json({ msg: "O'yin tugagan" });
+      return done({ tw: tw.done ? tw : { ...tw, bombs: undefined }, bomb, win: top ? await pay(tw.stake * towerMult(tw.v, tw.floor)) : 0 });
+    }
+    if (path.startsWith("cas_mn_")) {
+      const key = "cmn_" + u.id;
+      if (path === "cas_mn_start") {
+        const old = await kvGet(key); if (old && !old.done) return json({ msg: "Avvalgi o'yinni tugating", mn: { ...old, bombs: undefined } });
+        const m = Math.floor(Number(body.m)); if (!(m >= 1 && m <= 20)) return json({ msg: "Minalar soni 1–20" });
+        const e = await take(stake); if (e) return json({ msg: e });
+        const cells = Array.from({ length: 25 }, (_, i) => i), bombs = []; for (let i = 0; i < m; i++) bombs.push(cells.splice(rnd(cells.length), 1)[0]);
+        const mn = { id: crypto.randomUUID(), stake, m, bombs, open: [], done: false };
+        await kvSet(key, mn); return done({ mn: { ...mn, bombs: undefined } });
+      }
+      const mn = await kvGet(key); if (!mn || mn.done || mn.id !== body.id) return json({ msg: "O'yin topilmadi" });
+      if (path === "cas_mn_cash") {
+        if (!mn.open.length) return json({ msg: "Avval bitta katak oching" });
+        mn.done = true; if (!(await close(key, mn))) return json({ msg: "O'yin tugagan" });
+        return done({ mn, win: await pay(mn.stake * minesMult(mn.m, mn.open.length)) });
+      }
+      const c = Math.floor(Number(body.c)); if (!(c >= 0 && c < 25) || mn.open.includes(c)) return json({ msg: "Katakni tanlang" });
+      const bomb = mn.bombs.includes(c); mn.open.push(c);
+      if (bomb) { mn.done = true; mn.lost = c; }
+      const all = !bomb && mn.open.length >= 25 - mn.m; if (all) mn.done = true;
+      if (!(await close(key, mn))) return json({ msg: "O'yin tugagan" });
+      return done({ mn: mn.done ? mn : { ...mn, bombs: undefined }, bomb, win: all ? await pay(mn.stake * minesMult(mn.m, mn.open.length)) : 0 });
+    }
+    if (path.startsWith("cas_hl_")) {
+      const key = "chl_" + u.id, card = () => (rnd(13) + 1) * 4 + rnd(4);
+      if (path === "cas_hl_start") {
+        const old = await kvGet(key); if (old && !old.done) return json({ msg: "Avvalgi o'yinni tugating", hl: old });
+        const e = await take(stake); if (e) return json({ msg: e });
+        const hl = { id: crypto.randomUUID(), stake, cards: [card()], m: 1, done: false };
+        await kvSet(key, hl); return done({ hl });
+      }
+      const hl = await kvGet(key); if (!hl || hl.done || hl.id !== body.id) return json({ msg: "O'yin topilmadi" });
+      if (path === "cas_hl_cash") {
+        if (hl.cards.length < 2) return json({ msg: "Avval bitta taxmin qiling" });
+        hl.done = true; if (!(await close(key, hl))) return json({ msg: "O'yin tugagan" });
+        return done({ hl, win: await pay(hl.stake * hl.m) });
+      }
+      const cur = Math.floor(hl.cards[hl.cards.length - 1] / 4), up = body.dir === "hi", n = up ? 13 - cur : cur - 1;
+      if (!n) return json({ msg: up ? "Bundan kattasi yo'q" : "Bundan kichigi yo'q" });
+      const nx = card(), r = Math.floor(nx / 4), ok = up ? r > cur : r < cur; hl.cards.push(nx);
+      if (ok) hl.m = Math.min(5000, Math.floor(hl.m * 0.97 * 13 / n * 100) / 100); else { hl.done = true; hl.lost = true; }
+      if (ok && hl.cards.length > 25) hl.done = true;
+      if (!(await close(key, hl))) return json({ msg: "O'yin tugagan" });
+      return done({ hl, ok, win: ok && hl.done ? await pay(hl.stake * hl.m) : 0 });
     }
     if (path.startsWith("cas_bj_")) {
       const key = "cbj_" + u.id; let g = await kvGet(key);
-      const view = (g, all) => ({ id: g.id, stake: g.stake, p: g.p, d: all || g.done ? g.d : [g.d[0], -1], pv: bjVal(g.p), dv: all || g.done ? bjVal(g.d) : null, done: g.done, res: g.res || null, win: g.win || 0, canDouble: !g.done && g.p.length === 2 && !g.doubled });
-      const finish = async (g) => { // diler o'ynaydi va hisob
+      const view = (g) => ({ id: g.id, stake: g.stake, p: g.p, d: g.done ? g.d : [g.d[0], -1], pv: bjVal(g.p), dv: g.done ? bjVal(g.d) : null, done: g.done, res: g.res || null, win: g.win || 0, canDouble: !g.done && g.p.length === 2 && !g.doubled });
+      const finish = async (g) => {
         const pv = bjVal(g.p);
         if (pv <= 21) while (bjVal(g.d) < 17) g.d.push(g.deck.pop());
         const dv = bjVal(g.d), pBJ = bjBJ(g.p) && !g.doubled, dBJ = bjBJ(g.d);
         let m = 0, res;
-        if (pv > 21) { res = "bust"; m = 0; } else if (pBJ && !dBJ) { res = "bj"; m = 2.5; } else if (dBJ && !pBJ) { res = "lose"; m = 0; } else if (dv > 21 || pv > dv) { res = "win"; m = 2; } else if (pv === dv) { res = "push"; m = 1; } else { res = "lose"; m = 0; }
+        if (pv > 21) res = "bust"; else if (pBJ && !dBJ) { res = "bj"; m = 2.5; } else if (dBJ && !pBJ) res = "lose"; else if (dv > 21 || pv > dv) { res = "win"; m = 2; } else if (pv === dv) { res = "push"; m = 1; } else res = "lose";
         g.done = true; g.res = res; g.win = Math.floor(g.stake * m);
-        const upd = await db.prepare(`UPDATE kv SET v=? WHERE k=? AND v NOT LIKE '%"done":true%'`).bind(JSON.stringify(g), key).run();
-        if (upd.meta?.changes) await pay(g.win);
+        if (await close(key, g)) await pay(g.win);
       };
       if (path === "cas_bj_start") {
         if (g && !g.done) return json({ msg: "Avvalgi qo'lni tugating", bj: view(g) });
@@ -673,18 +908,18 @@ async function onRequest({ request, env, params }) {
         const deck = bjDeck(); g = { id: crypto.randomUUID(), stake, deck, p: [deck.pop(), deck.pop()], d: [deck.pop(), deck.pop()], done: false };
         await kvSet(key, g);
         if (bjBJ(g.p) || bjBJ(g.d)) await finish(g);
-        return json({ bj: view(g), me: await fresh() });
+        return done({ bj: view(g) });
       }
       if (!g || g.done || g.id !== body.id) return json({ msg: "O'yin topilmadi" });
-      if (path === "cas_bj_hit") { g.p.push(g.deck.pop()); if (bjVal(g.p) >= 21) await finish(g); else await kvSet(key, g); return json({ bj: view(g), me: await fresh() }); }
-      if (path === "cas_bj_stand") { await finish(g); return json({ bj: view(g), me: await fresh() }); }
+      if (path === "cas_bj_hit") { g.p.push(g.deck.pop()); if (bjVal(g.p) >= 21) await finish(g); else await kvSet(key, g); return done({ bj: view(g) }); }
+      if (path === "cas_bj_stand") { await finish(g); return done({ bj: view(g) }); }
       if (path === "cas_bj_double") {
         if (g.p.length !== 2 || g.doubled) return json({ msg: "Faqat birinchi ikki kartada" });
         await save(db, u);
         const r = await db.prepare(`UPDATE users SET bal = bal - ?, spent = COALESCE(spent, 0) + ? WHERE id=? AND bal >= ?`).bind(g.stake, g.stake, u.id, g.stake).run();
         if (!r.meta?.changes) return json({ msg: "Ikki barobar uchun tanga yetmaydi" });
         g.stake *= 2; g.doubled = true; g.p.push(g.deck.pop()); await finish(g);
-        return json({ bj: view(g), me: await fresh() });
+        return done({ bj: view(g) });
       }
     }
     return json({ msg: "?" });
