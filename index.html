@@ -1062,6 +1062,23 @@ body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none
 @media (prefers-reduced-motion:reduce){body::before,.cdeco{animation:none}.view:not([hidden]){animation:none}}
 </style>
 <canvas id="fx3d" aria-hidden="true"></canvas>
+<style id="d3all">
+/* 🧊 Hamma joyda 3D: ko'tarilgan kartalar, bosiladigan qalin tugmalar, botiq maydonlar (animatsiyasiz, tez) */
+.gxc,#donCard,.vipc,.skc,.gmc,.lr,.rgr,.tsw,#v-friends .glass,#v-bank .glass,#v-games .glass{box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 -3px 0 rgba(0,0,0,.35),0 6px 0 -1px rgba(4,8,30,.75),0 16px 26px -10px rgba(0,0,0,.7)!important;border-top-color:rgba(255,255,255,.28)!important}
+.gxc,#donCard{position:relative;overflow:hidden}
+.gxc::before,#donCard::before{content:"";position:absolute;inset:0 0 auto 0;height:46%;background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,0));pointer-events:none;border-radius:inherit}
+.gxc h3,#donCard h3,#v-shop h2,#v-games h2,#v-friends h2,#v-bank h2,.vipc h3{text-shadow:0 1px 0 rgba(0,0,0,.45),0 2px 0 rgba(0,0,0,.35),0 3px 0 rgba(0,0,0,.28),0 4px 0 rgba(0,0,0,.2),0 8px 14px rgba(0,0,0,.55)}
+.stb,.own,#donSent,#donCopy,#gxGo,.gxg button,.shr,.cp,.bkbtn,.tsw button,#donList{border:0!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -3px 0 rgba(0,0,0,.28),0 5px 0 rgba(0,0,0,.5),0 9px 14px -4px rgba(0,0,0,.6)!important;transition:transform .08s,box-shadow .08s;-webkit-tap-highlight-color:transparent}
+.stb:active,.own:active,#donSent:active,#donCopy:active,#gxGo:active,.gxg button:active,.shr:active,.cp:active,.bkbtn:active,.tsw button:active,#donList:active{transform:translateY(4px);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.25),0 1px 0 rgba(0,0,0,.5)!important}
+#gxGo:disabled{transform:none;filter:saturate(.4) brightness(.8)}
+.stb,#gxGo,#donSent,#donCopy,#donList,.own{border-radius:14px!important;padding-top:11px;padding-bottom:11px}
+#gxGo{background:linear-gradient(180deg,#ffe28a,#f2a91e 60%,#c47a10)!important;color:#2a1700!important;font-weight:900}
+.gxg button{background:linear-gradient(180deg,#2c2450,#16112c)!important}.gxg button.on{background:linear-gradient(180deg,#5a4214,#2a1d06)!important;outline:2px solid #ffd54a}
+.gxg button,.gi,.gxc h3,#donCard h3{filter:drop-shadow(0 4px 3px rgba(0,0,0,.45))}
+#donAmt,#donNum,.ksrch,#v-shop input,#v-friends input{box-shadow:inset 0 3px 7px rgba(0,0,0,.6),inset 0 -1px 0 rgba(255,255,255,.08),0 1px 0 rgba(255,255,255,.06)!important;border-color:rgba(0,0,0,.35)!important}
+.gxl li{margin:5px 0;padding:8px 10px!important;border:0!important;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 3px 0 rgba(0,0,0,.35)}
+.tk{border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 3px 0 rgba(0,0,0,.35)}
+</style>
 <style id="noStake">#jetStake,.jq,#casGrid,.bbet,.gmc:has([data-gm="duel"]),.gmc:has([data-gm="arena"]){display:none!important}
 .gxc{margin:12px 0;padding:16px;border-radius:22px;border:1px solid rgba(255,210,90,.5);background:linear-gradient(160deg,rgba(255,190,40,.16),rgba(20,10,30,.6))}
 .gxc h3{margin:0 0 6px;font-size:20px}.gxc p{margin:0 0 10px;font-size:13.5px;opacity:.85;line-height:1.45}
