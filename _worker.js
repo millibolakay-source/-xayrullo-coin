@@ -333,7 +333,7 @@ function comboState(u) {
 
 // 🎮 Mini o'yinlar sozlamasi: max ball, soniyasiga max ball, ball→tanga, bir o'yinlik tanga chegarasi, kunlik mukofotli o'yinlar
 // ---- 🚀 Jet Rush: tikishsiz crash-o'yin. Halokat nuqtasi serverda, yutuq faqat tangada (tillaga tegmaydi) ----
-const JET = { daily: 100, k: 0.11, maxCrash: 50, grace: 1200, minStake: 1000, maxStake: 10000000 };
+const JET = { daily: 20, freeK: 150, freeCap: 5000, k: 0.11, maxCrash: 50, grace: 1200, minStake: 1000, maxStake: 10000000 };
 const jetMult = (ms) => Math.floor(Math.exp(JET.k * Math.max(0, ms) / 1000) * 100) / 100; // ko'paytiruvchi vaqtdan
 const jetTime = (m) => (Math.log(m) / JET.k) * 1000; // ko'paytiruvchiga yetish vaqti (ms)
 const jetPay = (stake, m) => Math.floor(stake * m);
@@ -346,8 +346,15 @@ async function jetFeed(db, crash) {
   f.unshift(crash); await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES ('jr_feed', ?)`).bind(JSON.stringify(f.slice(0, 14))).run();
 }
 
+// ---- 🎁 Tanga → Telegram sovg'asi: haftalik fond, cheklovlar, admin tasdiqlaydi ----
+const GX_DEF = { weekly: 10, price: 50000000, stars: 15, age: 14, refs: 3, on: true };
+const gxWeek = () => Math.floor((Date.now() + 5 * 3600e3 - 4 * 86400e3) / (7 * 86400e3)); // dushanbadan boshlanadigan hafta (Toshkent)
+async function gxCfg(db) { await db.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run(); const v = (await db.prepare(`SELECT v FROM kv WHERE k='gx_cfg'`).first())?.v; return { ...GX_DEF, ...(v ? JSON.parse(v) : {}) }; }
+async function gxGifts(env, maxStars) { const g = await tgApi(env, "getAvailableGifts", {}); return (g?.result?.gifts || []).filter((x) => x.star_count <= maxStars && !x.remaining_count && x.remaining_count !== 0).slice(0, 8).map((x) => ({ id: x.id, emoji: x.sticker?.emoji || "🎁", stars: x.star_count })); }
+
 // ---- 🎰 Kazino (18+): ~105 o'yin, 13 mexanika. Natija serverda; faqat tanga; reytingga ta'sir qilmaydi ----
 const CAS = { min: 1000, max: 10000000, daily: 500 };
+const CAS_OFF = true; // tanga sovg'aga almashtiriladigan bo'lgani uchun tikishli o'yinlar yopiq
 const rnd = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
 const pick = (w) => { let r = rnd(w.reduce((a, b) => a + b, 0)); for (let i = 0; i < w.length; i++) { if (r < w[i]) return i; r -= w[i]; } return w.length - 1; };
 const CLS_PROF = {
@@ -762,6 +769,7 @@ async function onRequest({ request, env, params }) {
       stake = Math.floor(Number(stake) || 0);
       if (stake < CAS.min) return `Kamida ${CAS.min.toLocaleString("ru-RU")} tanga tiking`;
       if (stake > CAS.max) return `Ko'pi bilan ${CAS.max.toLocaleString("ru-RU")} tanga`;
+      if (CAS_OFF) return "🎰 Kazino yopildi";
       if (used >= CAS.daily) return `Bugungi ${CAS.daily} ta o'yin tugadi. Ertaga qaytib keling 🌙`;
       await save(db, u);
       const r = await db.prepare(`UPDATE users SET bal = bal - ?, spent = COALESCE(spent, 0) + ? WHERE id=? AND bal >= ?`).bind(stake, stake, u.id, stake).run();
@@ -928,6 +936,7 @@ async function onRequest({ request, env, params }) {
       if (path === "cas_bj_hit") { g.p.push(g.deck.pop()); if (bjVal(g.p) >= 21) await finish(g); else await kvSet(key, g); return done({ bj: view(g) }); }
       if (path === "cas_bj_stand") { await finish(g); return done({ bj: view(g) }); }
       if (path === "cas_bj_double") {
+        if (CAS_OFF) return json({ msg: "🎰 Kazino yopildi" });
         if (g.p.length !== 2 || g.doubled) return json({ msg: "Faqat birinchi ikki kartada" });
         await save(db, u);
         const r = await db.prepare(`UPDATE users SET bal = bal - ?, spent = COALESCE(spent, 0) + ? WHERE id=? AND bal >= ?`).bind(g.stake, g.stake, u.id, g.stake).run();
@@ -952,13 +961,8 @@ async function onRequest({ request, env, params }) {
       const old = await getR();
       if (old && !old.done && now < old.t0 + jetTime(old.crash) + 5000) return json({ msg: "Avvalgi raund hali tugamadi" });
       if (used >= JET.daily) return json({ msg: `Bugungi ${JET.daily} ta raund tugadi. Ertaga qaytib keling! 🌙`, left: 0 });
-      const stake = Math.floor(Number(body.stake) || 0);
-      if (!(stake >= JET.minStake)) return json({ msg: `Kamida ${JET.minStake.toLocaleString("ru-RU")} tanga tiking` });
-      if (stake > JET.maxStake) return json({ msg: `Ko'pi bilan ${JET.maxStake.toLocaleString("ru-RU")} tanga tikish mumkin` });
+      const stake = 0; // bepul raund: tikish yo'q
       await save(db, u); // bosilgan tangalar avval saqlansin
-      // Tikish reytingga ta'sir qilmaydi: bal → spent (yutuq ham teskari yo'l bilan qaytadi)
-      const pay = await db.prepare(`UPDATE users SET bal = bal - ?, spent = COALESCE(spent, 0) + ? WHERE id=? AND bal >= ?`).bind(stake, stake, u.id, stake).run();
-      if (!pay.meta?.changes) return json({ msg: "Tanga yetmaydi 🙂" });
       const r = { id: crypto.randomUUID(), t0: now + 1500, crash: jetCrash(), done: false, stake };
       await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind(ck, String(used + 1)).run();
       await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind(rk, JSON.stringify(r)).run();
@@ -989,8 +993,9 @@ async function onRequest({ request, env, params }) {
       const upd = await db.prepare(`UPDATE kv SET v=? WHERE k=? AND v NOT LIKE '%"done":true%'`).bind(JSON.stringify(r), rk).run();
       if (!upd.meta?.changes) return json({ done: true, crash: r.crash, reward: 0 });
       await jetFeed(db, r.crash);
-      const reward = won ? jetPay(r.stake || 0, m) : 0;
-      if (reward) await db.prepare(`UPDATE users SET bal = bal + ?, spent = COALESCE(spent, 0) - ? WHERE id=?`).bind(reward, reward, u.id).run();
+      const reward = won ? (r.stake ? jetPay(r.stake, m) : Math.min(JET.freeCap, Math.floor(JET.freeK * m * m))) : 0;
+      if (reward && r.stake) await db.prepare(`UPDATE users SET bal = bal + ?, spent = COALESCE(spent, 0) - ? WHERE id=?`).bind(reward, reward, u.id).run();
+      else if (reward) await db.prepare(`UPDATE users SET bal = bal + ? WHERE id=?`).bind(reward, u.id).run();
       const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f);
       return json({ done: true, won, m, crash: r.crash, reward, stake: r.stake || 0, me: publicState(f) });
     }
@@ -1173,6 +1178,7 @@ async function onRequest({ request, env, params }) {
       return json({ me: await fresh(), up: await Promise.all(up.map((m) => bashView(db, m, u.id))), past: await Promise.all(past.map((m) => bashView(db, m, u.id))) });
     }
     if (path === "bash_stake") {
+      if (CAS_OFF) return json({ msg: "Tanga tikish yopildi. Bepul hisob bashorati ishlayapti ⚽" });
       const m = await db.prepare(`SELECT * FROM matches WHERE id=?`).bind(Number(body.id) || 0).first();
       const pick = ["1", "X", "2"].includes(body.pick) ? body.pick : null, stake = Math.floor(Number(body.stake) || 0);
       if (!m || m.status !== "open" || now >= m.t) return json({ msg: "Bu o'yinga tikish yopilgan" });
@@ -1224,6 +1230,7 @@ async function onRequest({ request, env, params }) {
       }
       return null;
     };
+    if (CAS_OFF && (path === "arena_new" || path === "arena_join")) return json({ msg: "🏟 Tanga tikib arena yopildi" });
     if (path === "arena_new") {
       const size = Number(body.size), stake = Number(body.stake);
       if (!AR_SIZES.includes(size) || !AR_STAKES.includes(stake)) return json({ msg: "Noto'g'ri tanlov" });
@@ -1271,6 +1278,7 @@ async function onRequest({ request, env, params }) {
     await duelExpire(db, env, origin).catch(() => {});
     const fresh = async () => { const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return publicState(f); };
     const getD = async (id) => await db.prepare(`SELECT * FROM duels WHERE id=?`).bind(Number(id) || 0).first();
+    if (CAS_OFF && (path === "duel_new" || path === "duel_join")) return json({ msg: "⚔️ Tanga tikib duel yopildi" });
     if (path === "duel_new") {
       const stake = Number(body.stake);
       if (!DUEL_STAKES.includes(stake)) return json({ msg: "Noto'g'ri tikish" });
@@ -1459,6 +1467,40 @@ async function onRequest({ request, env, params }) {
     return json({ top: top.results, rank: rank.r, total: total.n, milestone: MILESTONE, prize: MILESTONE_PRIZE, me: publicState(u) });
   }
 
+  if (path === "gx_info" || path === "gx_req") {
+    const C = await gxCfg(db), wk = gxWeek();
+    const usedW = Number((await db.prepare(`SELECT v FROM kv WHERE k=?`).bind("gxw_" + wk).first())?.v || 0);
+    const mine = (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind("gxu_" + u.id + "_" + wk).first())?.v;
+    const pend = (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind("gxp_" + u.id).first())?.v;
+    const ageD = Math.floor((now - (u.created || now)) / 86400e3);
+    const checks = [
+      { t: `Akkaunt ${C.age} kundan eski`, ok: ageD >= C.age, v: `${ageD} kun` },
+      { t: `Kamida ${C.refs} ta do'st taklif qilingan`, ok: (u.invited || 0) >= C.refs, v: `${u.invited || 0} ta` },
+      { t: `Balansda ${C.price.toLocaleString("ru-RU")} tanga`, ok: u.bal >= C.price, v: u.bal.toLocaleString("ru-RU") },
+      { t: "Bu hafta hali almashtirmagansiz", ok: !mine },
+      { t: "Haftalik fondda sovg'a bor", ok: usedW < C.weekly, v: `${Math.max(0, C.weekly - usedW)}/${C.weekly}` },
+    ];
+    if (path === "gx_info") return json({ on: C.on, price: C.price, weekly: C.weekly, left: Math.max(0, C.weekly - usedW), checks, pending: pend ? JSON.parse(pend) : null, gifts: C.on ? await gxGifts(env, C.stars) : [], me: publicState(u) });
+    if (!C.on) return json({ msg: "Almashtirish hozircha yopiq" });
+    if (pend) return json({ msg: "Oldingi so'rovingiz hali ko'rib chiqilmoqda ⏳" });
+    const bad = checks.find((c) => !c.ok); if (bad) return json({ msg: "Shart bajarilmagan: " + bad.t });
+    const gift = (await gxGifts(env, C.stars)).find((x) => x.id === String(body.gift || ""));
+    if (!gift) return json({ msg: "Sovg'ani tanlang" });
+    await save(db, u);
+    const r = await db.prepare(`UPDATE users SET bal = bal - ?, spent = COALESCE(spent, 0) + ? WHERE id=? AND bal >= ?`).bind(C.price, C.price, u.id, C.price).run();
+    if (!r.meta?.changes) return json({ msg: "Tanga yetmaydi 🙂" });
+    const slot = await db.prepare(`INSERT OR IGNORE INTO kv (k, v) VALUES (?, ?)`).bind("gxu_" + u.id + "_" + wk, "1").run();
+    if (!slot.meta?.changes) { await db.prepare(`UPDATE users SET bal = bal + ?, spent = COALESCE(spent, 0) - ? WHERE id=?`).bind(C.price, C.price, u.id).run(); return json({ msg: "Bu hafta allaqachon almashtirgansiz" }); }
+    await db.prepare(`INSERT INTO kv (k, v) VALUES (?, '1') ON CONFLICT(k) DO UPDATE SET v = CAST(v AS INTEGER) + 1`).bind("gxw_" + wk).run();
+    const id = now.toString(36) + u.id.toString(36);
+    const q = { id, uid: u.id, name: u.name || "", gift: gift.id, emoji: gift.emoji, stars: gift.stars, price: C.price, wk, t: now };
+    await db.prepare(`INSERT INTO kv (k, v) VALUES (?, ?)`).bind("gx_" + id, JSON.stringify(q)).run();
+    await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind("gxp_" + u.id, JSON.stringify(q)).run();
+    const admin = await getAdmin(env);
+    if (admin) await tgApi(env, "sendMessage", { chat_id: admin, parse_mode: "HTML", text: `🎁 <b>Almashtirish so'rovi</b>\n\n👤 <a href="tg://user?id=${u.id}">${escHtml(u.name || "—")}</a> (id:${u.id})\n🪙 ${C.price.toLocaleString("ru-RU")} tanga → ${gift.emoji} (${gift.stars} ⭐)\n📅 Akkaunt: ${ageD} kun · 👥 Do'stlar: ${u.invited || 0}\n\n✅ bosilsa sovg'a botingiz Stars balansidan yuboriladi.`, reply_markup: { inline_keyboard: [[{ text: "✅ Yuborish", callback_data: "gx_ok:" + id }, { text: "❌ Rad etish", callback_data: "gx_no:" + id }]] } });
+    const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f);
+    return json({ ok: true, pending: q, me: publicState(f) });
+  }
   if (path === "homiylar") {
     const list = await db.prepare(`SELECT id, name, photo, COALESCE(homiy, 0) AS stars, COALESCE(homiy_som, 0) AS som FROM users WHERE COALESCE(homiy, 0) + COALESCE(homiy_som, 0) > 0 ORDER BY COALESCE(homiy, 0) * 170 + COALESCE(homiy_som, 0) DESC LIMIT 50`).all();
     const pend = (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind("donp_" + u.id).first())?.v;
@@ -2465,6 +2507,30 @@ async function onCallback(env, cq, origin) {
     await sendVid(env, chat, data.split(":")[1], gameBtn);
     return;
   }
+  if (/^gx_(ok|no):[a-z0-9]+$/.test(data)) {
+    const admin = await getAdmin(env);
+    if (String(cq.from.id) !== String(admin)) { await answer("Faqat admin uchun", true); return; }
+    const [, act, id] = data.match(/^gx_(ok|no):([a-z0-9]+)$/);
+    const row = (await env.DB.prepare(`SELECT v FROM kv WHERE k=?`).bind("gx_" + id).first())?.v;
+    if (!row) { await answer("Bu so'rov allaqachon ko'rib chiqilgan", true); return; }
+    const q = JSON.parse(row);
+    if (act === "ok") {
+      const g = await tg(env, "sendGift", { user_id: q.uid, gift_id: q.gift, text: "🎁 Xayrullo Coin: tangalaringiz sovg'aga almashtirildi!" });
+      if (!g?.ok) { await answer("Yuborilmadi: " + String(g?.description || "botda Stars yetmaydi").slice(0, 150), true); return; }
+    }
+    const del = await env.DB.prepare(`DELETE FROM kv WHERE k=?`).bind("gx_" + id).run();
+    if (!del.meta?.changes) { await answer("Allaqachon ko'rib chiqilgan", true); return; }
+    await env.DB.prepare(`DELETE FROM kv WHERE k=?`).bind("gxp_" + q.uid).run();
+    if (act === "no") {
+      await env.DB.prepare(`UPDATE users SET bal = bal + ?, spent = COALESCE(spent, 0) - ? WHERE id=?`).bind(q.price, q.price, q.uid).run();
+      await env.DB.prepare(`DELETE FROM kv WHERE k=?`).bind("gxu_" + q.uid + "_" + q.wk).run();
+      await env.DB.prepare(`UPDATE kv SET v = MAX(0, CAST(v AS INTEGER) - 1) WHERE k=?`).bind("gxw_" + q.wk).run();
+    }
+    await tg(env, "sendMessage", { chat_id: q.uid, parse_mode: "HTML", text: act === "ok" ? `🎁 <b>Sovg'a yuborildi!</b>\n\n${q.emoji} profilingizga tushdi. Uni profilda saqlashingiz yoki Stars'ga aylantirishingiz mumkin.` : `❌ Almashtirish so'rovingiz rad etildi. ${q.price.toLocaleString("ru-RU")} tanga hisobingizga qaytarildi.` });
+    await tg(env, "editMessageText", { chat_id: chat, message_id: cq.message.message_id, parse_mode: "HTML", text: (cq.message.text || "").slice(0, 3500) + (act === "ok" ? `\n\n✅ ${q.emoji} yuborildi` : "\n\n❌ Rad etildi, tanga qaytarildi") });
+    await answer(act === "ok" ? "✅ Sovg'a yuborildi" : "Rad etildi");
+    return;
+  }
   if (/^dn_(ok|no):[a-z0-9]+$/.test(data)) {
     const admin = await getAdmin(env);
     if (String(cq.from.id) !== String(admin)) { await answer("Faqat admin uchun", true); return; }
@@ -3036,7 +3102,7 @@ async function onTelegram(request, env, origin) {
 
   // ---- 🎬 Kod bilan video: admin video yuboradi → kod beriladi; odamlar kodni yozib videoni oladi ----
   const vStart = text.match(/^\/start\s+v_(\d{1,7})/);
-  if (!isAdmin && /^\/(stars|koef|reyting|tangahammaga|tilla|del|kodlar|upload|obuna|obunaoff|lot|lotlar|lotnamuna|lotbekor|sovgalar|karta|kartaoff|tolovlar|match|natija|bekor|matchlar|ailimit|aitest|bctest)\b/.test(text)) {
+  if (!isAdmin && /^\/(almashuv|stars|koef|reyting|tangahammaga|tilla|del|kodlar|upload|obuna|obunaoff|lot|lotlar|lotnamuna|lotbekor|sovgalar|karta|kartaoff|tolovlar|match|natija|bekor|matchlar|ailimit|aitest|bctest)\b/.test(text)) {
     await tg(env, "sendMessage", { chat_id: chat, text: "🔒 Bu buyruq faqat admin uchun." });
     return new Response("ok");
   }
@@ -3074,6 +3140,18 @@ async function onTelegram(request, env, origin) {
     const c = Number(text.match(/\d+/)[0]);
     const r = await env.DB.prepare(`DELETE FROM vids WHERE code=?`).bind(c).run();
     await tg(env, "sendMessage", { chat_id: chat, text: r.meta?.changes ? `🗑 ${c}-kod o'chirildi` : `${c}-kod topilmadi` });
+    return new Response("ok");
+  }
+  if (isAdmin && /^\/almashuv\b/.test(text) && env.DB) {
+    const C = await gxCfg(env.DB), m = text.match(/^\/almashuv\s+(fond|narx|on|off)\s*(\d*)/i);
+    if (m) {
+      const k = m[1].toLowerCase(), n = Number(m[2]);
+      if (k === "fond" && n >= 0 && n <= 500) C.weekly = n; else if (k === "narx" && n >= 1000000) C.price = n; else if (k === "on") C.on = true; else if (k === "off") C.on = false;
+      else { await tg(env, "sendMessage", { chat_id: chat, text: "Noto'g'ri qiymat. Fond 0–500, narx kamida 1 000 000." }); return new Response("ok"); }
+      await env.DB.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES ('gx_cfg', ?)`).bind(JSON.stringify({ weekly: C.weekly, price: C.price, on: C.on })).run();
+    }
+    const usedW = Number((await env.DB.prepare(`SELECT v FROM kv WHERE k=?`).bind("gxw_" + gxWeek()).first())?.v || 0);
+    await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `🎁 <b>Tanga → sovg'a almashtirish</b>\n\nHolati: ${C.on ? "✅ ochiq" : "⛔ yopiq"}\nNarx: <b>${C.price.toLocaleString("ru-RU")}</b> tanga = 1 sovg'a (≤${C.stars} ⭐)\nHaftalik fond: <b>${C.weekly}</b> ta (bu hafta ${usedW} ta ishlatildi)\nShartlar: akkaunt ${C.age}+ kun, ${C.refs}+ do'st, haftasiga 1 marta\n\nO'zgartirish:\n<code>/almashuv fond 10</code>\n<code>/almashuv narx 50000000</code>\n<code>/almashuv off</code> · <code>/almashuv on</code>\n\nHar bir sovg'a botingiz Stars balansidan to'lanadi (/stars).` });
     return new Response("ok");
   }
   if (isAdmin && /^\/stars\b/.test(text) && env.DB) { // ⭐ Stars daromadi va yechib olish yo'riqnomasi (faqat admin)
