@@ -3011,16 +3011,16 @@ async function onTelegram(request, env, origin) {
     await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `✅ <b>${escHtml(fwdChan.title || "Kanal")}</b> ulandi!\n\nEndi kod bilan video olishdan oldin shu kanalga obuna tekshiriladi.\n\nTelegram havolasini qo'ying: <code>/obuna https://t.me/+...</code>\nHolat: /obuna · O'chirish: /obunaoff` });
     return new Response("ok");
   }
-  if (isAdmin && (msg.video || msg.document || msg.animation) && env.DB) {
+  if (isAdmin && (msg.video || msg.document || msg.animation || msg.audio || (msg.photo && msg.chat?.type === "private")) && env.DB) {
     await vidTable(env);
-    const f = msg.video || msg.animation || msg.document;
-    const kind = msg.video ? "video" : msg.animation ? "animation" : "document";
+    const f = msg.video || msg.animation || msg.audio || (msg.photo ? msg.photo[msg.photo.length - 1] : null) || msg.document;
+    const kind = msg.video ? "video" : msg.animation ? "animation" : msg.audio ? "audio" : msg.photo ? "photo" : "document";
     const title = (msg.caption || "").trim().slice(0, 200);
     const r = await env.DB.prepare(`INSERT INTO vids (file_id, kind, title, created) VALUES (?,?,?,?)`).bind(f.file_id, kind, title, Date.now()).run();
     const code = r.meta?.last_row_id;
     const link = `https://t.me/${BOT_UN(env)}?start=v_${code}`;
     await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", disable_web_page_preview: true, reply_to_message_id: msg.message_id,
-      text: `✅ Video saqlandi!\n\n🔢 Kod: <b>${code}</b>${title ? "\n🎬 Nomi: " + escHtml(title) : ""}\n🔗 To'g'ridan-to'g'ri havola:\n${link}\n\n📱 Instagram uchun tayyor matn:\n<code>Davomi botda 👉 @${BOT_UN(env)}\nKod: ${code}</code>\n\nO'chirish: /del ${code}` });
+      text: `✅ Saqlandi!\n\n🔢 Kod: <b>${code}</b>${title ? "\n🎬 Nomi: " + escHtml(title) : ""}\n🔗 To'g'ridan-to'g'ri havola:\n${link}\n\n📱 Instagram uchun tayyor matn:\n<code>Davomi botda 👉 @${BOT_UN(env)}\nKod: ${code}</code>\n\nO'chirish: /del ${code}` });
     return new Response("ok");
   }
   if (isAdmin && /^\/del\s+\d+/.test(text) && env.DB) {
@@ -3032,8 +3032,8 @@ async function onTelegram(request, env, origin) {
   }
   if (isAdmin && /^\/kodlar\b/.test(text) && env.DB) {
     await vidTable(env);
-    const rows = (await env.DB.prepare(`SELECT code, title, views FROM vids ORDER BY code DESC LIMIT 40`).all()).results || [];
-    await tg(env, "sendMessage", { chat_id: chat, text: rows.length ? "🎬 Videolar (oxirgi 40):\n\n" + rows.map((x) => `${x.code} — ${x.title || "nomsiz"} · 👁 ${x.views || 0}`).join("\n") : "Hali video yo'q. Menga video yuboring — kod beraman." });
+    const rows = (await env.DB.prepare(`SELECT code, title, kind, views FROM vids ORDER BY code DESC LIMIT 40`).all()).results || [];
+    await tg(env, "sendMessage", { chat_id: chat, text: rows.length ? "🎬 Katalog (oxirgi 40):\n\n" + rows.map((x) => `${({ photo: "🖼", audio: "🎵", document: "📄", animation: "🎞" })[x.kind] || "🎬"} ${x.code} — ${x.title || "nomsiz"} · 👁 ${x.views || 0}`).join("\n") : "Hali video yo'q. Menga video yuboring — kod beraman." });
     return new Response("ok");
   }
   if (isAdmin && /^\/upload\b/.test(text)) {
@@ -3183,8 +3183,9 @@ async function sendVid(env, chat, code, gameBtn) {
   const v = await env.DB.prepare(`SELECT * FROM vids WHERE code=?`).bind(Number(code)).first();
   if (!v) { await tg(env, "sendMessage", { chat_id: chat, text: `❌ ${code}-kod topilmadi. Kodni tekshirib qayta yuboring.` }); return; }
   const cap = `${v.title ? "🎬 " + v.title + "\n" : ""}🔢 Kod: ${v.code}\n\n📥 @${BOT_UN(env)}`;
-  const method = v.kind === "animation" ? "sendAnimation" : v.kind === "document" ? "sendDocument" : "sendVideo";
-  const r = await tg(env, method, { chat_id: chat, [v.kind === "animation" ? "animation" : v.kind === "document" ? "document" : "video"]: v.file_id, caption: cap.slice(0, 1024), protect_content: true, reply_markup: { inline_keyboard: [gameBtn] } });
+  const field = ["animation", "document", "audio", "photo"].includes(v.kind) ? v.kind : "video";
+  const method = "send" + field[0].toUpperCase() + field.slice(1);
+  const r = await tg(env, method, { chat_id: chat, [field]: v.file_id, caption: cap.slice(0, 1024), protect_content: true, reply_markup: { inline_keyboard: [gameBtn] } });
   if (r?.ok) await env.DB.prepare(`UPDATE vids SET views = views + 1 WHERE code=?`).bind(v.code).run();
   else await tg(env, "sendMessage", { chat_id: chat, text: "Videoni yuborib bo'lmadi, birozdan keyin urinib ko'ring." });
 }
