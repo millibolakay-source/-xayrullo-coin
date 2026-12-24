@@ -1079,6 +1079,25 @@ body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none
 .gxl li{margin:5px 0;padding:8px 10px!important;border:0!important;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 3px 0 rgba(0,0,0,.35)}
 .tk{border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 3px 0 rgba(0,0,0,.35)}
 </style>
+<style id="motion">
+/* 🎬 Professional animatsiyalar: faqat transform/opacity, qisqa va bir martalik — qaltiramaydi */
+@keyframes mIn{from{opacity:0;transform:translate3d(0,18px,0) scale(.97)}to{opacity:1;transform:none}}
+@keyframes mPop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:scale(1)}}
+@keyframes mBop{0%{transform:scale(1)}35%{transform:scale(1.22) translateY(-3px)}70%{transform:scale(.94)}100%{transform:scale(1)}}
+@keyframes mRip{from{transform:translate(-50%,-50%) scale(0);opacity:.45}to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+@keyframes mShine{from{transform:translateX(-130%) skewX(-20deg)}to{transform:translateX(230%) skewX(-20deg)}}
+@keyframes mTick{0%{transform:scale(.4) rotate(-30deg);opacity:0}70%{transform:scale(1.25) rotate(8deg);opacity:1}100%{transform:none}}
+.m-pre{opacity:0}
+.m-in{animation:mIn .55s cubic-bezier(.2,.9,.25,1) both;animation-delay:var(--md,0ms);will-change:transform,opacity}
+.m-pop{animation:mPop .38s cubic-bezier(.2,1.4,.4,1) both}
+.m-bop{animation:mBop .42s cubic-bezier(.3,1.5,.5,1)}
+.m-rb{position:relative;overflow:hidden;isolation:isolate}
+.mrip{position:absolute;width:var(--rs,220px);height:var(--rs,220px);border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.65),rgba(255,255,255,0) 70%);pointer-events:none;animation:mRip .55s ease-out forwards;z-index:0}
+.m-shine::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));pointer-events:none;animation:mShine .9s ease-in-out var(--md,0ms) 1 both}
+.gxl li.m-in span:first-child{display:inline-block}
+.welcome:not([hidden]) .wbox{animation:mPop .4s cubic-bezier(.2,1.4,.4,1) both}
+.nv.m-bop{animation:none}.nv.m-bop>*{animation:mBop .42s cubic-bezier(.3,1.5,.5,1)}
+</style>
 <style id="noStake">#jetStake,.jq,#casGrid,.bbet,.gmc:has([data-gm="duel"]),.gmc:has([data-gm="arena"]){display:none!important}
 .gxc{margin:12px 0;padding:16px;border-radius:22px;border:1px solid rgba(255,210,90,.5);background:linear-gradient(160deg,rgba(255,190,40,.16),rgba(20,10,30,.6))}
 .gxc h3{margin:0 0 6px;font-size:20px}.gxc p{margin:0 0 10px;font-size:13.5px;opacity:.85;line-height:1.45}
@@ -2197,7 +2216,7 @@ if(ME){lastSkin=ME.skin;skinApply(ME.skin)}
  const wait=p=>{$("donForm").style.display=p?"none":"flex";$("donWait").style.display=p?"block":"none";if(p)$("donWait").textContent=`⏳ ${fmt(p.amount)} so'mlik o'tkazmangiz tekshirilmoqda. Tasdiqlangach botga xabar keladi.`};
  async function load(){try{D=await api("homiylar")}catch(e){return}if(D.me)setMe(D.me);$("donNum").textContent=D.card.num;$("donName").textContent=D.card.name;wait(D.pending);me()}
  $("donCopy").onclick=()=>{const t=$("donNum").textContent.replace(/\s/g,"");try{navigator.clipboard.writeText(t);msg("📋 Karta raqami nusxalandi")}catch(e){msg(t)}};
- $("donSent").onclick=async()=>{const a=Math.floor(Number($("donAmt").value)||0);if(a<1000){msg("Summani yozing (kamida 1 000 so'm)");return}$("donSent").disabled=true;let r;try{r=await api("don_card",{amount:a})}catch(e){r={msg:"📶 Internet sekin"}}$("donSent").disabled=false;if(r.msg){msg(r.msg);return}wait(r.pending);msg("❤️ Rahmat! Tekshirilgach Homiy belgisi beriladi")};
+ $("donSent").onclick=async()=>{const a=Math.floor(Number($("donAmt").value)||0);if(a<1000){msg("Summani yozing (kamida 1 000 so'm)");return}$("donSent").disabled=true;let r;try{r=await api("don_card",{amount:a})}catch(e){r={msg:"📶 Internet sekin"}}$("donSent").disabled=false;if(r.msg){msg(r.msg);return}wait(r.pending);msg("❤️ Rahmat! Tekshirilgach Homiy belgisi beriladi");window.mCelebrate&&mCelebrate($("donSent"))};
  $("donList").onclick=async()=>{if(!D)await load();const L=(D&&D.list)||[];$("donTop").innerHTML=L.length?L.map((x,i)=>`<div class="lr glass" style="display:flex;gap:8px;align-items:center;padding:8px 10px;margin-bottom:5px;border-radius:12px"><span style="width:26px">${["🥇","🥈","🥉"][i]||i+1}</span><span style="flex:1;font-weight:800">${esc(x.name||"Homiy")} ❤️</span><small style="opacity:.8">${x.stars?`⭐ ${fmt(x.stars)}`:""}${x.stars&&x.som?" · ":""}${x.som?`${fmt(x.som)} so'm`:""}</small></div>`).join(""):'<p class="lbinfo">Hali homiylar yo\'q — birinchisi bo\'ling! ❤️</p>'};
  const sd=window.shopDraw;window.shopDraw=function(){sd&&sd();me()};
  const obs=new MutationObserver(()=>{if(!$("v-shop").hidden)load()});obs.observe($("v-shop"),{attributes:true,attributeFilter:["hidden"]});if(!$("v-shop").hidden)load();
@@ -2212,8 +2231,37 @@ if(ME){lastSkin=ME.skin;skinApply(ME.skin)}
  async function load(){try{G=await api("gx_info")}catch(e){return}if(G.me)setMe(G.me);if(!pick&&G.gifts&&G.gifts[0])pick=G.gifts[0].id;draw()}
  $("gxGifts").onclick=e=>{const b=e.target.closest("[data-gx]");if(!b)return;pick=b.dataset.gx;try{haptic()}catch(x){}draw()};
  $("gxGo").onclick=async()=>{if(!G||!pick)return;if(!confirm(`${fmt(G.price)} tanga sovg'aga almashtirilsinmi? Rad etilsa tanga qaytariladi.`))return;$("gxGo").disabled=true;try{await flush()}catch(x){}
-  let r;try{r=await api("gx_req",{gift:pick})}catch(x){r={msg:"📶 Internet sekin"}}if(r.me)setMe(r.me);if(r.msg)msg(r.msg);else msg("🎁 So'rov yuborildi! Tasdiqlangach sovg'a keladi");await load()};
+  let r;try{r=await api("gx_req",{gift:pick})}catch(x){r={msg:"📶 Internet sekin"}}if(r.me)setMe(r.me);if(r.msg)msg(r.msg);else{msg("🎁 So'rov yuborildi! Tasdiqlangach sovg'a keladi");window.mCelebrate&&mCelebrate($("gxGo"))}await load()};
  new MutationObserver(()=>{if(!$("v-shop").hidden)load()}).observe($("v-shop"),{attributes:true,attributeFilter:["hidden"]});if(!$("v-shop").hidden)load();
+})();
+
+// ---- 🎬 Animatsiyalar: kirish, scroll'da paydo bo'lish, to'lqin, pop, yaltirash ----
+(function(){if(matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ const SEL=".glass,.gmc,.skc,.vipc,.gxc,#donCard,.lr,.rgr,.tk,.gxl li,.bjt,.tsw,.welcome .wbox";
+ const GOLD=".stb,#gxGo,.gmc button,.vipc button,.bkbtn,.shr,#jetBtn";
+ const io=new IntersectionObserver(es=>{let k=0;for(const e of es){if(!e.isIntersecting)continue;const el=e.target;io.unobserve(el);reveal(el,(k++)*55)}},{rootMargin:"0px 0px -6% 0px"});
+ function reveal(el,d){el.classList.remove("m-pre");el.style.setProperty("--md",d+"ms");el.classList.add("m-in");
+  el.querySelectorAll(GOLD).forEach(b=>{b.classList.add("m-rb","m-shine");b.style.setProperty("--md",(d+250)+"ms")});
+  el.addEventListener("animationend",function f(ev){if(ev.target!==el)return;el.classList.remove("m-in");el.style.removeProperty("--md");el.removeEventListener("animationend",f)});
+  setTimeout(()=>el.querySelectorAll(".m-shine").forEach(b=>b.classList.remove("m-shine")),d+1300)}
+ function enter(view){if(!view)return;const els=[...view.querySelectorAll(SEL)].filter(e=>!e.closest("[hidden]")&&!e.parentElement.closest(SEL+",.gxl"));
+  let i=0;for(const el of els){const r=el.getBoundingClientRect();if(r.top<innerHeight&&r.bottom>0){reveal(el,Math.min(i++,10)*55)}else{el.classList.add("m-pre");io.observe(el)}}}
+ let lastShow=Date.now();const _show=window.show||show;window.show=function(v){_show(v);lastShow=Date.now();requestAnimationFrame(()=>enter(document.querySelector(".view:not([hidden])")))};
+ try{show=window.show}catch(e){}
+ // keyinroq chiziladigan bo'limlar (ro'yxatlar) uchun: yangi qo'shilgan kartalar ham chiroyli chiqsin
+ const mo=new MutationObserver(ms=>{if(Date.now()-lastShow>2500)return;let k=0;for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;const v=n.closest&&n.closest(".view");if(!v||v.hidden)continue;if(n.matches&&n.matches(".lr,.rgr,.gxl li,.tk")&&k<14){n.style.setProperty("--md",(k++)*35+"ms");n.classList.add("m-in");n.addEventListener("animationend",()=>n.classList.remove("m-in"),{once:true})}}});
+ document.querySelectorAll(".view").forEach(v=>mo.observe(v,{childList:true,subtree:true}));
+ // tugmada to'lqin
+ addEventListener("pointerdown",e=>{const b=e.target.closest("button");if(!b||b.disabled||b.closest(".nav,.bnav"))return;const r=b.getBoundingClientRect();b.classList.add("m-rb");
+  const s=document.createElement("span");s.className="mrip";s.style.left=(e.clientX-r.left)+"px";s.style.top=(e.clientY-r.top)+"px";s.style.setProperty("--rs",Math.max(r.width,r.height)*2.2+"px");b.appendChild(s);setTimeout(()=>s.remove(),600)},{passive:true});
+ // tanlovda pop, menyuda sakrash
+ addEventListener("click",e=>{const nv=e.target.closest(".nv");if(nv){nv.classList.remove("m-bop");void nv.offsetWidth;nv.classList.add("m-bop");setTimeout(()=>nv.classList.remove("m-bop"),450)}
+  const t=e.target.closest("[data-gx],[data-sks],[data-tsw],[data-cs],[data-js]");if(!t)return;const k=[...t.attributes].find(a=>a.name.startsWith("data-"));
+  requestAnimationFrame(()=>{const n=document.querySelector(`[${k.name}="${CSS.escape(k.value)}"]`)||t;n.classList.remove("m-pop");void n.offsetWidth;n.classList.add("m-pop");setTimeout(()=>n.classList.remove("m-pop"),420)})},true);
+ // muvaffaqiyatda konfetti
+ const CF=["#ffd54a","#ff4d6d","#4fc3ff","#7dffb3","#b77dff","#ffffff"];
+ window.mCelebrate=function(el){try{const r=(el||document.body).getBoundingClientRect();fxBurst(r.left+r.width/2,r.top+Math.min(r.height,80)/2,90,{up:1,sq:1,c:CF,sp:7,g:.2})}catch(x){}try{TG.HapticFeedback.notificationOccurred("success")}catch(x){}};
+ requestAnimationFrame(()=>enter(document.querySelector(".view:not([hidden])")));
 })();
 // ---- 🗺 Viloyatlar bellashuvi ----
 let TSW="p";
