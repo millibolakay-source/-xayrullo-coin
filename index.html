@@ -416,6 +416,19 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
   <p style="margin:0 2px 14px;color:var(--soft);font-size:13.5px">Bosiladigan tangangiz uchun yangi dizayn tanlang. Sotib olingan dizayn sizda abadiy qoladi.</p>
   <div id="tlCard"></div>
   <div id="vipCard"></div>
+  <div id="donCard" class="glass" style="margin:12px 0;padding:16px;border-radius:22px;border:1px solid rgba(255,120,150,.45);background:linear-gradient(160deg,rgba(255,80,120,.18),rgba(20,10,30,.6))">
+   <h3 style="margin:0 0 6px;font-size:20px">❤️ Qo'llab-quvvatlash</h3>
+   <p style="margin:0 0 10px;font-size:13.5px;opacity:.85;line-height:1.45">Bot yoqsa, o'z xohishingiz bilan qo'llab-quvvatlang. Evaziga <b>❤️ Homiy</b> belgisi va Homiylar ro'yxatida ismingiz chiqadi. Tanga yoki o'yinda ustunlik berilmaydi.</p>
+   <div id="donMe" style="font-weight:800;margin-bottom:8px"></div>
+   <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"><button class="stb" data-star="d50">⭐ 50</button><button class="stb" data-star="d100">⭐ 100</button><button class="stb" data-star="d250">⭐ 250</button><button class="stb" data-star="d500">⭐ 500</button></div>
+   <div style="margin:12px 0 6px;font-size:13px;opacity:.85">💳 yoki kartaga o'tkazing:</div>
+   <div style="display:flex;gap:6px;align-items:center"><code id="donNum" style="flex:1;padding:10px;border-radius:12px;background:rgba(0,0,0,.35);font-size:15px;font-weight:800;text-align:center">9860 1601 1926 2006</code><button id="donCopy" class="stb" style="flex:none;padding:10px 12px">📋</button></div>
+   <div style="font-size:12px;opacity:.7;text-align:center;margin-top:4px" id="donName">Xayrullo Ahmadjonov</div>
+   <div id="donForm" style="display:flex;gap:6px;margin-top:8px"><input id="donAmt" type="number" inputmode="numeric" placeholder="Summa, so'm" style="flex:1;min-width:0;padding:11px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:#fff;font-size:15px;font-weight:800;text-align:center"><button id="donSent" class="stb" style="flex:none;padding:11px 12px">✅ O'tkazdim</button></div>
+   <div id="donWait" style="display:none;margin-top:8px;font-size:13px;text-align:center;color:#ffd54a"></div>
+   <button id="donList" class="own" style="width:100%;margin-top:12px">🏆 Homiylar ro'yxati</button>
+   <div id="donTop" style="margin-top:8px"></div>
+  </div>
   <div class="skg" id="skGrid"></div>
 </div>
 </section>
@@ -1396,7 +1409,7 @@ setInterval(()=>{const pane=$("p-bank");if(!BANK||$("v-bank").hidden||document.h
   c.style.left="92%";c.style.top="196px";setTimeout(()=>c.remove(),1700)},2400)},900);
 setInterval(()=>{if(BANK&&!$("v-bank").hidden)bankTickUI()},1000);
 let TOP=[],topShown=50;
-const topRows=(a,b)=>TOP.slice(a,b).map((p,i)=>`<div class="lr glass ${p.id===ME.id?"mine":""}"><span class="rk">${medal(a+i+1)}</span>${av(p)}<span class="nm2"${p.vip?' style="color:#ffd54a;font-weight:900"':""}>${p.vip?"👑 ":""}${esc(p.name)}</span><span class="sc">${fmt(p.bal)}</span>${p.id!==ME.id?`<button class="lrd" data-duelto="${p.id}" data-dn="${esc(p.name)}" aria-label="Duelga chaqirish">⚔️</button>`:""}</div>`).join("");
+const topRows=(a,b)=>TOP.slice(a,b).map((p,i)=>`<div class="lr glass ${p.id===ME.id?"mine":""}"><span class="rk">${medal(a+i+1)}</span>${av(p)}<span class="nm2"${p.vip?' style="color:#ffd54a;font-weight:900"':""}>${p.vip?"👑 ":""}${esc(p.name)}${p.homiy?" ❤️":""}</span><span class="sc">${fmt(p.bal)}</span>${p.id!==ME.id?`<button class="lrd" data-duelto="${p.id}" data-dn="${esc(p.name)}" aria-label="Duelga chaqirish">⚔️</button>`:""}</div>`).join("");
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-duelto]");if(b&&window.openDuelV)openDuelV(null,{id:Number(b.dataset.duelto),name:b.dataset.dn})});
 const topMoreBtn=()=>TOP.length>topShown?`<button id="lbMore" style="width:100%;margin-top:10px;padding:14px;border-radius:16px;background:rgba(255,255,255,.08);border:1px solid rgba(140,170,255,.35);color:#fff;font-weight:800;font-size:15px">Yana ko'rsatish (${fmt(TOP.length-topShown)} ta qoldi)</button>`:"";
 document.addEventListener("click",e=>{if(e.target&&e.target.id==="lbMore"){const a=topShown;topShown+=50;e.target.remove();$("lbList").insertAdjacentHTML("beforeend",topRows(a,topShown)+topMoreBtn())}});
@@ -2127,6 +2140,11 @@ const SKINS=[
  {id:"neon",n:"Neon",star:50,e:["#d9b3ff","#b026ff","#3a0066"],f:["#ff9df5","#ff2bd6","#40004a"],r:"#00f0ff",d:"#00f0ff",g:"#ff2bd6",t:"Eksklyuziv · yonib turadi 💜"},
  {id:"ajdar",n:"Oltin ajdar",star:75,e:["#fff6c2","#ffb800","#8a4b00"],f:["#ff8a5c","#c81e1e","#3d0000"],r:"#ffd54a",d:"#ffd54a",d2:"#c81e1e",g:"#ffb800",t:"Eksklyuziv · olovli ajdar 🐉"},
  {id:"brilliant",n:"Brilliant",star:150,e:["#ffffff","#e0f7ff","#7fd6ff"],f:["#ffffff","#bdf0ff","#4fb3ff"],r:"#ffffff",d:"#ffffff",d2:"#ff7af5",g:"#ffffff",t:"Eng noyob · porlaydi 💠"},
+ {id:"muz",n:"Qishki muz",star:60,e:["#ffffff","#bfe9ff","#4aa8e0"],f:["#f4fbff","#9fdcff","#2a7cc0"],r:"#e8f8ff",d:"#ffffff",g:"#bfe9ff",t:"Eksklyuziv · qishki sovuq ❄️"},
+ {id:"lola",n:"Lola",star:60,e:["#ffe0ec","#ff4f8b","#9c0f45"],f:["#d9ffe0","#2fbf5a","#0b5a24"],r:"#ff4f8b",d:"#ffe0ec",d2:"#2fbf5a",g:"#ff4f8b",t:"Eksklyuziv · bahor lolasi 🌷"},
+ {id:"kamalak",n:"Kamalak",star:90,e:["#ff5f6d","#ffc371","#47e5bc"],f:["#7f7fff","#ff7ae0","#ffd36b"],r:"#ffffff",d:"#47e5bc",d2:"#ff5f6d",g:"#ff7ae0",t:"Eksklyuziv · yetti rang 🌈"},
+ {id:"samarqand",n:"Ko'k gumbaz",star:120,e:["#fff3c4","#e8b100","#8a5a00"],f:["#8fe0ff","#1673c9","#082f6b"],r:"#ffd54a",d:"#5fd3ff",d2:"#ffd54a",g:"#2ab0ff",t:"Eksklyuziv · Samarqand naqshi 🕌"},
+ {id:"galaktika",n:"Galaktika",star:200,e:["#e3d4ff","#6b3bff","#12043a"],f:["#ff9df5","#3a1a9e","#05010f"],r:"#b38bff",d:"#ffffff",d2:"#ff9df5",g:"#9d6bff",t:"Eng sirli · yulduzlar 🌌"},
  {id:"qirollik",n:"Qirollik",vip:true,e:["#fff3b8","#e8b100","#8a5a00"],f:["#5b2ac9","#2a0f7a","#12043a"],r:"#ffd54a",d:"#ffd54a",d2:"#ffffff",g:"#ffd54a",t:"Faqat VIP uchun 👑"}];
 const SKB=Object.fromEntries(SKINS.map(x=>[x.id,x]));
 function skinApply(id){const k=SKB[id]||SKINS[0];const st=(g,c)=>{const e=document.getElementById(g);if(e)[...e.querySelectorAll("stop")].forEach((x,i)=>x.setAttribute("stop-color",c[i]))};
@@ -2137,7 +2155,7 @@ function skinApply(id){const k=SKB[id]||SKINS[0];const st=(g,c)=>{const e=docume
 function skinPrev(k){return `<svg viewBox="0 0 200 200"><defs><linearGradient id="pe_${k.id}" x1="0" y1="0" x2="1" y2="1">${k.e.map((c,i)=>`<stop offset="${[0,.5,1][i]}" stop-color="${c}"/>`).join("")}</linearGradient><radialGradient id="pf_${k.id}" cx=".38" cy=".32" r=".75">${k.f.map((c,i)=>`<stop offset="${[0,.45,1][i]}" stop-color="${c}"/>`).join("")}</radialGradient></defs><circle cx="100" cy="104" r="92" fill="rgba(0,0,0,.35)"/><circle cx="100" cy="98" r="92" fill="url(#pe_${k.id})"/><circle cx="100" cy="98" r="78" fill="url(#pf_${k.id})"/><circle cx="100" cy="98" r="69" fill="none" stroke="${k.d}" stroke-width="${k.d2?4:2}" stroke-dasharray="${k.d2?"9 5":"4 7"}" stroke-opacity="${k.d2?1:.6}"/>${k.d2?`<circle cx="100" cy="98" r="69" fill="none" stroke="${k.d2}" stroke-width="4" stroke-dasharray="5 9" stroke-dashoffset="7"/>`:""}<text x="100" y="122" text-anchor="middle" font-size="70" font-weight="900" fill="#fff" opacity=".9">X</text></svg>`}
 const COINI='<svg class="mc" viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" fill="#f3b733"/><circle cx="100" cy="100" r="76" fill="#2f6fe0"/><text x="100" y="128" text-anchor="middle" font-size="84" font-weight="900" fill="#fff">X</text></svg>';
 window.shopDraw=function(){if(!ME)return;const own=ME.skins||["klassik"],cur=ME.skin||"klassik",vipOn=(ME.vip||0)>Date.now();
- $("vipCard").innerHTML=`<div class="vipc"><h3>👑 VIP</h3><ul><li>Reytingda ismingiz yonida 👑 toj va oltin rang</li><li>Eksklyuziv «Qirollik» tanga dizayni</li><li>Hamma sizni ajratib turadi 😎</li></ul>${vipOn?`<div class="on">✅ VIP faol · ${Math.ceil((ME.vip-Date.now())/864e5)} kun qoldi</div><button data-star="vip" style="margin-top:8px">⭐ 100 — yana 30 kun</button>`:`<button data-star="vip">⭐ 100 — 30 kunga olish</button>`}<button data-tli="vip" class="tlo" style="margin-top:8px">🟡 20 tilla bilan</button></div>`;
+ $("vipCard").innerHTML=`<div class="vipc"><h3>👑 VIP</h3><ul><li>Reytingda ismingiz yonida 👑 toj va oltin rang</li><li>Eksklyuziv «Qirollik» tanga dizayni</li><li>Hamma sizni ajratib turadi 😎</li></ul>${vipOn?`<div class="on">✅ VIP faol · ${Math.ceil((ME.vip-Date.now())/864e5)} kun qoldi</div><button data-star="vip" style="margin-top:8px">⭐ 100 — yana 30 kun</button><button data-star="vip90" style="margin-top:8px">⭐ 250 — yana 90 kun</button>`:`<button data-star="vip">⭐ 100 — 30 kunga olish</button><button data-star="vip90" style="margin-top:8px">⭐ 250 — 90 kunga (tejamli)</button>`}<button data-tli="vip" class="tlo" style="margin-top:8px">🟡 20 tilla bilan</button></div>`;
  tlDraw();
  $("skGrid").innerHTML=SKINS.map(k=>{const o=own.includes(k.id),on=cur===k.id;const pic=k.p!=null&&!k.star&&!k.vip?`<img src="skins/${k.id}.jpg" alt="${k.n}" loading="lazy">`:skinPrev(k);
   const btn=on?`<button class="on" disabled style="opacity:1">✅ Tanlangan</button>`:o?`<button class="own" data-sks="${k.id}">Tanlash</button>`:k.vip?`<button class="stb" data-star="vip">👑 VIP bilan</button>`:k.star?`<button class="stb" data-star="${k.id}">⭐ ${k.star}</button><button class="tlo" data-tli="${k.id}" style="margin-top:6px">🟡 ${Math.round(k.star/5)} tilla</button>`:`<button data-skb="${k.id}" ${ME.bal<k.p?"disabled":""}>${fmt(k.p)} ${COINI}</button>`;
@@ -2149,6 +2167,18 @@ document.getElementById("v-shop").addEventListener("click",async e=>{const b=e.t
 $("skGrid").addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const id=b.dataset.skb||b.dataset.sks;if(!id)return;b.disabled=true;
  try{await flush()}catch(x){}let r;try{r=await api(b.dataset.skb?"skin_buy":"skin_set",{id})}catch(x){r={msg:"📶 Internet sekin"}}if(r.me)setMe(r.me);if(r.msg)msg(r.msg);try{haptic()}catch(x){}shopDraw();gdraw()});
 if(ME){lastSkin=ME.skin;skinApply(ME.skin)}
+
+// ---- ❤️ Qo'llab-quvvatlash (donat): evaziga faqat Homiy belgisi ----
+(function(){if(!$("donCard"))return;let D=null;
+ const me=()=>{if(!ME)return;const s=ME.homiy||0,m=ME.homiy_som||0;$("donMe").innerHTML=s||m?`❤️ Siz Homiysiz! ${s?`⭐ ${fmt(s)}`:""}${s&&m?" · ":""}${m?`💳 ${fmt(m)} so'm`:""}`:""};
+ const wait=p=>{$("donForm").style.display=p?"none":"flex";$("donWait").style.display=p?"block":"none";if(p)$("donWait").textContent=`⏳ ${fmt(p.amount)} so'mlik o'tkazmangiz tekshirilmoqda. Tasdiqlangach botga xabar keladi.`};
+ async function load(){try{D=await api("homiylar")}catch(e){return}if(D.me)setMe(D.me);$("donNum").textContent=D.card.num;$("donName").textContent=D.card.name;wait(D.pending);me()}
+ $("donCopy").onclick=()=>{const t=$("donNum").textContent.replace(/\s/g,"");try{navigator.clipboard.writeText(t);msg("📋 Karta raqami nusxalandi")}catch(e){msg(t)}};
+ $("donSent").onclick=async()=>{const a=Math.floor(Number($("donAmt").value)||0);if(a<1000){msg("Summani yozing (kamida 1 000 so'm)");return}$("donSent").disabled=true;let r;try{r=await api("don_card",{amount:a})}catch(e){r={msg:"📶 Internet sekin"}}$("donSent").disabled=false;if(r.msg){msg(r.msg);return}wait(r.pending);msg("❤️ Rahmat! Tekshirilgach Homiy belgisi beriladi")};
+ $("donList").onclick=async()=>{if(!D)await load();const L=(D&&D.list)||[];$("donTop").innerHTML=L.length?L.map((x,i)=>`<div class="lr glass" style="display:flex;gap:8px;align-items:center;padding:8px 10px;margin-bottom:5px;border-radius:12px"><span style="width:26px">${["🥇","🥈","🥉"][i]||i+1}</span><span style="flex:1;font-weight:800">${esc(x.name||"Homiy")} ❤️</span><small style="opacity:.8">${x.stars?`⭐ ${fmt(x.stars)}`:""}${x.stars&&x.som?" · ":""}${x.som?`${fmt(x.som)} so'm`:""}</small></div>`).join(""):'<p class="lbinfo">Hali homiylar yo\'q — birinchisi bo\'ling! ❤️</p>'};
+ const sd=window.shopDraw;window.shopDraw=function(){sd&&sd();me()};
+ const obs=new MutationObserver(()=>{if(!$("v-shop").hidden)load()});obs.observe($("v-shop"),{attributes:true,attributeFilter:["hidden"]});if(!$("v-shop").hidden)load();
+})();
 // ---- 🗺 Viloyatlar bellashuvi ----
 let TSW="p";
 document.querySelector(".tsw").addEventListener("click",e=>{const b=e.target.closest("[data-tsw]");if(!b)return;TSW=b.dataset.tsw;for(const x of document.querySelectorAll("[data-tsw]"))x.setAttribute("aria-pressed",x===b);$("plBox").hidden=TSW!=="p";$("regBox").hidden=TSW!=="r";if(TSW==="r")loadRegs()});

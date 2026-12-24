@@ -205,6 +205,8 @@ async function ensureSchema(db) {
     ["skin", "TEXT NOT NULL DEFAULT ''"], // tanlangan dizayn
     ["vip", "INTEGER NOT NULL DEFAULT 0"], // VIP tugash vaqti (ms)
     ["tilla", "INTEGER NOT NULL DEFAULT 0"], // 🟡 Tilla (premium valyuta, pulga almashtirilmaydi)
+    ["homiy", "INTEGER NOT NULL DEFAULT 0"], // ❤️ Stars bilan qilingan donat (Stars)
+    ["homiy_som", "INTEGER NOT NULL DEFAULT 0"], // ❤️ Kartaga qilingan donat (so'm)
   ].filter(([n]) => !cols.has(n));
   for (const [n, def] of add) {
     try { await db.prepare(`ALTER TABLE users ADD COLUMN ${n} ${def}`).run(); } catch { /* allaqachon bor */ }
@@ -520,7 +522,7 @@ const MINIGAMES = { // tanga topish qiyinlashtirilgan: bir o'yindan ko'pi bilan 
   hosil: { max: 12000, perSec: 150, k: 0.5, cap: 3000, daily: 20 },  // 🌾 Hosil
 };
 // 🪙 Tanga dizaynlari (Do'kon)
-const SKINS = [["klassik", 0], ["kumush", 50000], ["zumrad", 150000], ["yoqut", 300000], ["olmos", 600000], ["milliy", 1000000], ["kosmos", 2000000], ["olov", 3000000], ["neon", null], ["ajdar", null], ["brilliant", null], ["qirollik", null]];
+const SKINS = [["klassik", 0], ["kumush", 50000], ["zumrad", 150000], ["yoqut", 300000], ["olmos", 600000], ["milliy", 1000000], ["kosmos", 2000000], ["olov", 3000000], ["neon", null], ["ajdar", null], ["brilliant", null], ["qirollik", null], ["muz", null], ["lola", null], ["kamalak", null], ["samarqand", null], ["galaktika", null]];
 const isVip = (u) => (u.vip || 0) > Date.now();
 const ownSkins = (u) => ["klassik", ...String(u.skins || "").split(",").filter(Boolean), ...(isVip(u) ? ["qirollik"] : [])];
 // ⭐ Telegram Stars do'koni (faqat chiroy va maqom — reytingdagi tangaga ta'sir qilmaydi)
@@ -529,14 +531,26 @@ const STAR_ITEMS = {
   neon: { stars: 50, title: "💜 Neon tanga", desc: "Eksklyuziv «Neon» tanga dizayni — abadiy sizniki.", skin: "neon" },
   ajdar: { stars: 75, title: "🐉 Oltin ajdar tanga", desc: "Eksklyuziv «Oltin ajdar» tanga dizayni — abadiy sizniki.", skin: "ajdar" },
   brilliant: { stars: 150, title: "💠 Brilliant tanga", desc: "Eng noyob «Brilliant» tanga dizayni — abadiy sizniki.", skin: "brilliant" },
+  vip90: { stars: 250, title: "👑 VIP — 90 kun", desc: "VIP 3 oyga: reytingda 👑 toj, oltin ism va «Qirollik» dizayni. 30 kunlikdan arzonroq.", days: 90 },
+  muz: { stars: 60, title: "❄️ Qishki muz tanga", desc: "Eksklyuziv «Qishki muz» tanga dizayni — abadiy sizniki.", skin: "muz" },
+  lola: { stars: 60, title: "🌷 Lola tanga", desc: "Eksklyuziv «Lola» tanga dizayni — abadiy sizniki.", skin: "lola" },
+  kamalak: { stars: 90, title: "🌈 Kamalak tanga", desc: "Eksklyuziv «Kamalak» tanga dizayni — abadiy sizniki.", skin: "kamalak" },
+  samarqand: { stars: 120, title: "🕌 Ko'k gumbaz tanga", desc: "Samarqand naqshli eksklyuziv tanga dizayni — abadiy sizniki.", skin: "samarqand" },
+  galaktika: { stars: 200, title: "🌌 Galaktika tanga", desc: "Eng sirli «Galaktika» tanga dizayni — abadiy sizniki.", skin: "galaktika" },
+  d50: { stars: 50, title: "❤️ Qo'llab-quvvatlash", desc: "Loyihani qo'llab-quvvatlash. Evaziga ❤️ Homiy belgisi va Homiylar ro'yxatida ismingiz.", donate: true },
+  d100: { stars: 100, title: "❤️ Qo'llab-quvvatlash", desc: "Loyihani qo'llab-quvvatlash. Evaziga ❤️ Homiy belgisi va Homiylar ro'yxatida ismingiz.", donate: true },
+  d250: { stars: 250, title: "❤️ Qo'llab-quvvatlash", desc: "Loyihani qo'llab-quvvatlash. Evaziga ❤️ Homiy belgisi va Homiylar ro'yxatida ismingiz.", donate: true },
+  d500: { stars: 500, title: "❤️ Qo'llab-quvvatlash", desc: "Loyihani qo'llab-quvvatlash. Evaziga ❤️ Homiy belgisi va Homiylar ro'yxatida ismingiz.", donate: true },
 };
+const DON = { min: 1000, max: 10000000 }; // kartaga donat chegarasi (so'm)
 // 🟡 Tilla: 1 tilla = 10 000 000 tanga (150 mln tanga = 15 tilla). Tilla→tanga reytingni oshirmaydi.
 const TILLA_RATE = 10000000;
 const tillaPrice = (it) => Math.round(it.stars / 5); // VIP 20, Neon 10, Ajdar 15, Brilliant 30
 async function grantStarItem(db, uid, key) {
   const it = STAR_ITEMS[key];
   if (it.tilla) return db.prepare(`UPDATE users SET tilla = COALESCE(tilla, 0) + ? WHERE id=?`).bind(it.tilla, uid).run();
-  if (key === "vip") return db.prepare(`UPDATE users SET vip = MAX(COALESCE(vip, 0), ?) + ?, skin = 'qirollik' WHERE id=?`).bind(Date.now(), 30 * 86400e3, uid).run();
+  if (it.donate) return db.prepare(`UPDATE users SET homiy = COALESCE(homiy, 0) + ? WHERE id=?`).bind(it.stars, uid).run();
+  if (key === "vip" || it.days) return db.prepare(`UPDATE users SET vip = MAX(COALESCE(vip, 0), ?) + ?, skin = 'qirollik' WHERE id=?`).bind(Date.now(), (it.days || 30) * 86400e3, uid).run();
   const u0 = await db.prepare(`SELECT skins FROM users WHERE id=?`).bind(uid).first();
   const list = String(u0?.skins || "").split(",").filter(Boolean);
   if (!list.includes(it.skin)) list.push(it.skin);
@@ -560,7 +574,7 @@ function publicState(u) {
     tiers: REF_TIERS.map((t) => ({ g: t.g, p: t.p, got: !!u[t.k] })), sub: !!u.sub, channel_bonus: CHANNEL_BONUS,
     tap_cost: tapCost(u.tap_lv), en_cost: enCost(u.en_lv),
     pph: u.pph || 0, spent: u.spent ?? calcSpent(u), cards: cardsState(u), daily: dailyState(u), combo: comboState(u),
-    skins: ownSkins(u), skin: (u.skin === "qirollik" && !isVip(u)) ? "klassik" : u.skin || "klassik", vip: u.vip || 0, tilla: u.tilla || 0, tilla_rate: TILLA_RATE,
+    homiy: u.homiy || 0, homiy_som: u.homiy_som || 0, skins: ownSkins(u), skin: (u.skin === "qirollik" && !isVip(u)) ? "klassik" : u.skin || "klassik", vip: u.vip || 0, tilla: u.tilla || 0, tilla_rate: TILLA_RATE,
     server_time: Date.now(),
   };
 }
@@ -1439,12 +1453,29 @@ async function onRequest({ request, env, params }) {
 
   if (path === "top") {
     // Reyting jami ishlab topilgan tanga bo'yicha (balans + sarflangan) — karta olgan o'yinchi pastga tushmaydi
-    const top = await db.prepare(`SELECT id, name, photo, bal + COALESCE(spent, 0) AS bal, CASE WHEN COALESCE(vip, 0) > ? THEN 1 ELSE 0 END AS vip FROM users ORDER BY bal DESC, created ASC LIMIT 1000`).bind(now).all();
+    const top = await db.prepare(`SELECT id, name, photo, bal + COALESCE(spent, 0) AS bal, CASE WHEN COALESCE(vip, 0) > ? THEN 1 ELSE 0 END AS vip, CASE WHEN COALESCE(homiy, 0) + COALESCE(homiy_som, 0) > 0 THEN 1 ELSE 0 END AS homiy FROM users ORDER BY bal DESC, created ASC LIMIT 1000`).bind(now).all();
     const rank = await db.prepare(`SELECT COUNT(*) + 1 AS r FROM users WHERE bal + COALESCE(spent, 0) > ?`).bind(u.bal + (u.spent || 0)).first();
     const total = await db.prepare(`SELECT COUNT(*) AS n FROM users`).first();
     return json({ top: top.results, rank: rank.r, total: total.n, milestone: MILESTONE, prize: MILESTONE_PRIZE, me: publicState(u) });
   }
 
+  if (path === "homiylar") {
+    const list = await db.prepare(`SELECT id, name, photo, COALESCE(homiy, 0) AS stars, COALESCE(homiy_som, 0) AS som FROM users WHERE COALESCE(homiy, 0) + COALESCE(homiy_som, 0) > 0 ORDER BY COALESCE(homiy, 0) * 170 + COALESCE(homiy_som, 0) DESC LIMIT 50`).all();
+    const pend = (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind("donp_" + u.id).first())?.v;
+    return json({ list: list.results, card: { num: CP_DEFAULT.num, name: CP_DEFAULT.name }, min: DON.min, max: DON.max, pending: pend ? JSON.parse(pend) : null, me: publicState(u) });
+  }
+  if (path === "don_card") { // foydalanuvchi kartaga o'tkazdim deydi → admin tasdiqlaydi; evaziga faqat ❤️ Homiy belgisi
+    const amount = Math.floor(Number(body.amount) || 0);
+    if (amount < DON.min || amount > DON.max) return json({ msg: `Summa ${DON.min.toLocaleString("ru-RU")} – ${DON.max.toLocaleString("ru-RU")} so'm bo'lsin` });
+    if ((await db.prepare(`SELECT v FROM kv WHERE k=?`).bind("donp_" + u.id).first())?.v) return json({ msg: "Oldingi o'tkazmangiz hali tekshirilmoqda ⏳" });
+    const id = Date.now().toString(36) + u.id.toString(36);
+    const d = { id, uid: u.id, name: u.name || "", amount, t: now };
+    await db.prepare(`INSERT INTO kv (k, v) VALUES (?, ?)`).bind("don_" + id, JSON.stringify(d)).run();
+    await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind("donp_" + u.id, JSON.stringify(d)).run();
+    const admin = await getAdmin(env);
+    if (admin) await tgApi(env, "sendMessage", { chat_id: admin, parse_mode: "HTML", text: `❤️ <b>Donat (karta)</b>\n\n👤 <a href="tg://user?id=${u.id}">${escHtml(u.name || "—")}</a> (id:${u.id})\n💰 Summa: <b>${amount.toLocaleString("ru-RU")} so'm</b>\n\nBank ilovangizda shu summa tushganini tekshiring. Evaziga faqat ❤️ Homiy belgisi beriladi, tanga berilmaydi.`, reply_markup: { inline_keyboard: [[{ text: "✅ Tushdi", callback_data: "dn_ok:" + id }, { text: "❌ Tushmadi", callback_data: "dn_no:" + id }]] } });
+    return json({ ok: true, pending: d });
+  }
   if (path === "friends") {
     const list = await db.prepare(`SELECT id, name, photo, bal FROM users WHERE ref_by=? ORDER BY created DESC LIMIT 100`).bind(u.id).all();
     return json({ friends: list.results, invited: u.invited, bonus: INVITER_BONUS });
@@ -2434,6 +2465,20 @@ async function onCallback(env, cq, origin) {
     await sendVid(env, chat, data.split(":")[1], gameBtn);
     return;
   }
+  if (/^dn_(ok|no):[a-z0-9]+$/.test(data)) {
+    const admin = await getAdmin(env);
+    if (String(cq.from.id) !== String(admin)) { await answer("Faqat admin uchun", true); return; }
+    const [, act, id] = data.match(/^dn_(ok|no):([a-z0-9]+)$/);
+    const del = await env.DB.prepare(`DELETE FROM kv WHERE k=? RETURNING v`).bind("don_" + id).first();
+    if (!del?.v) { await answer("Bu donat allaqachon ko'rib chiqilgan", true); return; }
+    const d = JSON.parse(del.v);
+    await env.DB.prepare(`DELETE FROM kv WHERE k=?`).bind("donp_" + d.uid).run();
+    if (act === "ok") await env.DB.prepare(`UPDATE users SET homiy_som = COALESCE(homiy_som, 0) + ? WHERE id=?`).bind(d.amount, d.uid).run();
+    await tg(env, "sendMessage", { chat_id: d.uid, parse_mode: "HTML", text: act === "ok" ? `❤️ <b>Katta rahmat!</b>\n\n${d.amount.toLocaleString("ru-RU")} so'm qo'llab-quvvatlovingiz qabul qilindi. Endi siz <b>❤️ Homiysiz</b> — ismingiz Homiylar ro'yxatida va reytingda yurakcha bilan chiqadi.` : `❌ ${d.amount.toLocaleString("ru-RU")} so'mlik o'tkazma topilmadi. Agar haqiqatan o'tkazgan bo'lsangiz, chek rasmini shu botga yuboring.` });
+    await tg(env, "editMessageText", { chat_id: chat, message_id: cq.message.message_id, parse_mode: "HTML", text: (cq.message.text || "").slice(0, 3500) + (act === "ok" ? "\n\n✅ Tasdiqlandi — Homiy belgisi berildi" : "\n\n❌ Rad etildi") });
+    await answer(act === "ok" ? "✅ Homiy belgisi berildi" : "Rad etildi");
+    return;
+  }
   if (/^cp_(ok|no):\d+$/.test(data)) {
     const admin = await getAdmin(env);
     if (String(cq.from.id) !== String(admin)) { await answer("Faqat admin uchun", true); return; }
@@ -2641,7 +2686,8 @@ async function onTelegram(request, env, origin) {
       const dup = await env.DB.prepare(`INSERT OR IGNORE INTO kv (k, v) VALUES (?, ?)`).bind("pay_" + sp.telegram_payment_charge_id, JSON.stringify({ uid, item: m[1], stars: sp.total_amount, t: Date.now() })).run();
       if (dup.meta?.changes) {
         await grantStarItem(env.DB, uid, m[1]);
-        await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `✅ <b>Rahmat!</b> ${it.title} ${it.tilla ? "hisobingizga tushdi" : "faollashdi"} 🎉\n\nO'yinni ochib ko'ring!`, reply_markup: { inline_keyboard: [[{ text: "🎮 O'yinni ochish", web_app: { url: origin } }]] } });
+        if (it.donate) await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `❤️ <b>Katta rahmat!</b>\n\n${sp.total_amount} ⭐ qo'llab-quvvatlovingiz qabul qilindi. Endi siz <b>❤️ Homiysiz</b> — ismingiz Homiylar ro'yxatida va reytingda yurakcha bilan chiqadi.` });
+        else await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `✅ <b>Rahmat!</b> ${it.title} ${it.tilla ? "hisobingizga tushdi" : "faollashdi"} 🎉\n\nO'yinni ochib ko'ring!`, reply_markup: { inline_keyboard: [[{ text: "🎮 O'yinni ochish", web_app: { url: origin } }]] } });
         const admin = await getAdmin(env);
         if (admin) await tg(env, "sendMessage", { chat_id: admin, text: `⭐ Yangi xarid: ${it.title} — ${sp.total_amount} ⭐\n👤 ${msg.from?.first_name || ""} (id:${uid})` });
       }
@@ -3028,6 +3074,11 @@ async function onTelegram(request, env, origin) {
     const c = Number(text.match(/\d+/)[0]);
     const r = await env.DB.prepare(`DELETE FROM vids WHERE code=?`).bind(c).run();
     await tg(env, "sendMessage", { chat_id: chat, text: r.meta?.changes ? `🗑 ${c}-kod o'chirildi` : `${c}-kod topilmadi` });
+    return new Response("ok");
+  }
+  if (/^\/(donat|homiy)\b/.test(text)) {
+    await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", text: `❤️ <b>Loyihani qo'llab-quvvatlash</b>\n\nBot va o'yinlar sizga yoqsa, o'z xohishingiz bilan qo'llab-quvvatlashingiz mumkin.\n\n⭐ <b>Stars bilan</b> — pastdagi tugma orqali\n💳 <b>Kartaga</b>: <code>${CP_DEFAULT.num}</code> (${CP_DEFAULT.name}), keyin o'yinda «Do'kon → ❤️ Qo'llab-quvvatlash» bo'limida «O'tkazdim» ni bosing\n\nEvaziga: <b>❤️ Homiy</b> belgisi va Homiylar ro'yxatida ismingiz. Tanga yoki o'yinda ustunlik berilmaydi.`,
+      reply_markup: { inline_keyboard: [[{ text: "❤️ Qo'llab-quvvatlash", web_app: { url: origin + "/#shop" } }]] } });
     return new Response("ok");
   }
   if (isAdmin && /^\/kodlar\b/.test(text) && env.DB) {
