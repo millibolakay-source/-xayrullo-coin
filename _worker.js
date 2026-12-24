@@ -3036,7 +3036,7 @@ async function onTelegram(request, env, origin) {
 
   // ---- 🎬 Kod bilan video: admin video yuboradi → kod beriladi; odamlar kodni yozib videoni oladi ----
   const vStart = text.match(/^\/start\s+v_(\d{1,7})/);
-  if (!isAdmin && /^\/(koef|reyting|tangahammaga|tilla|del|kodlar|upload|obuna|obunaoff|lot|lotlar|lotnamuna|lotbekor|sovgalar|karta|kartaoff|tolovlar|match|natija|bekor|matchlar|ailimit|aitest|bctest)\b/.test(text)) {
+  if (!isAdmin && /^\/(stars|koef|reyting|tangahammaga|tilla|del|kodlar|upload|obuna|obunaoff|lot|lotlar|lotnamuna|lotbekor|sovgalar|karta|kartaoff|tolovlar|match|natija|bekor|matchlar|ailimit|aitest|bctest)\b/.test(text)) {
     await tg(env, "sendMessage", { chat_id: chat, text: "🔒 Bu buyruq faqat admin uchun." });
     return new Response("ok");
   }
@@ -3074,6 +3074,31 @@ async function onTelegram(request, env, origin) {
     const c = Number(text.match(/\d+/)[0]);
     const r = await env.DB.prepare(`DELETE FROM vids WHERE code=?`).bind(c).run();
     await tg(env, "sendMessage", { chat_id: chat, text: r.meta?.changes ? `🗑 ${c}-kod o'chirildi` : `${c}-kod topilmadi` });
+    return new Response("ok");
+  }
+  if (isAdmin && /^\/stars\b/.test(text) && env.DB) { // ⭐ Stars daromadi va yechib olish yo'riqnomasi (faqat admin)
+    const bal = await tg(env, "getMyStarBalance", {});
+    const rows = (await env.DB.prepare(`SELECT v FROM kv WHERE k LIKE 'pay_%'`).all()).results || [];
+    let total = 0, ripe = 0; const edge = Date.now() - 21 * 86400e3;
+    for (const r of rows) { try { const p = JSON.parse(r.v); const n = Number(p.stars) || 0; total += n; if (p.t && p.t <= edge) ripe += n; } catch { /* buzilgan yozuv */ } }
+    const now = bal?.ok ? Number(bal.result?.amount) || 0 : null;
+    const som = (n) => Math.round(n * 13 * 12800 / 1000 / 1000) * 1000;
+    const lines = [
+      "⭐ <b>Stars daromadi</b>", "",
+      now != null ? `💰 Hozirgi balans: <b>${now.toLocaleString("ru-RU")} ⭐</b> (≈ ${som(now).toLocaleString("ru-RU")} so'm)` : "💰 Balansni Telegram'dan olib bo'lmadi, @BotFather'da ko'ring.",
+      `📥 Jami tushgan: ${total.toLocaleString("ru-RU")} ⭐`,
+      `⏳ 21 kundan oshgani: ${ripe.toLocaleString("ru-RU")} ⭐ (taxminan, yechib olingani hisobga olinmagan)`,
+      now != null ? (now >= 1000 ? "✅ Balans 1 000 ⭐ dan oshdi — yechish mumkin (21 kunlik shart bajarilgan qismi)." : `🎯 Yechish uchun kamida 1 000 ⭐ kerak. Yana ${(1000 - now).toLocaleString("ru-RU")} ⭐ yetishmaydi.`) : "",
+      "", "<b>Qanday chiqariladi:</b>",
+      "1. TON hamyon oching: Telegram'dagi @wallet yoki Tonkeeper ilovasi.",
+      "2. @BotFather → botingizni tanlang → Stars balansi → <b>Withdraw</b>.",
+      "3. Telegram Fragment saytiga yo'naltiradi: akkauntni ulang va tekshiruvdan o'ting.",
+      "4. TON hamyon manzilini kiriting — Stars TON bo'lib hamyonga tushadi.",
+      "5. TON'ni birja yoki P2P orqali so'mga sotib, kartangizga oling.",
+      "", "ℹ️ 1 000 ⭐ ≈ 13 $ ≈ 160–170 ming so'm. TON narxi o'zgarib turadi.",
+    ].filter((x) => x !== "");
+    await tg(env, "sendMessage", { chat_id: chat, parse_mode: "HTML", disable_web_page_preview: true, text: lines.join("\n"),
+      reply_markup: { inline_keyboard: [[{ text: "🤖 @BotFather", url: "https://t.me/BotFather" }, { text: "💎 Fragment", url: "https://fragment.com" }], [{ text: "👛 @wallet", url: "https://t.me/wallet" }]] } });
     return new Response("ok");
   }
   if (/^\/(donat|homiy)\b/.test(text)) {
