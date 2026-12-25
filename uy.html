@@ -45,16 +45,20 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 .pc{display:flex;gap:12px;align-items:center;padding:14px;border-radius:18px;border:0;color:#fff;text-align:left;background:linear-gradient(160deg,#2a3576,#151a3c);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 5px 0 rgba(0,0,0,.45);font-size:14px}
 .pc i{font-style:normal;font-size:34px}.pc b{display:block;font-size:16px}.pc:active{transform:translateY(4px)}
 [hidden]{display:none!important}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:7}
+.poi{position:fixed;left:0;top:0;z-index:3;pointer-events:none;display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:800;text-shadow:0 1px 3px #000;white-space:nowrap}.poi i{font-style:normal;font-size:20px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.pin{position:fixed;left:0;top:0;z-index:3;pointer-events:none;font-size:26px;padding:4px 7px;border-radius:14px;background:linear-gradient(180deg,#ffe28a,#f2a91e);box-shadow:0 4px 0 #7a4a06,0 8px 16px rgba(0,0,0,.4)}
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
 <div class="top"><button class="ib" id="back" aria-label="Orqaga">←</button><h1 id="ttl">🏡 Mening uyim</h1><span class="bal">🪙 <b id="bal">…</b></span></div>
-<div class="side" id="side" hidden><button class="ib" id="rotL" aria-label="Chapga burish">⟲</button><button class="ib" id="rotR" aria-label="O'ngga burish">⟳</button><button class="ib" id="tilt" aria-label="Ko'rinish">🛰</button><button class="ib" id="home" aria-label="Uyimga">🏠</button></div>
+<div class="side" id="side" hidden><button class="ib" id="home" aria-label="Uyimga">🏠</button><button class="ib" id="night" aria-label="Kun yoki tun">🌙</button><button class="ib" id="snowb" aria-label="Qor">❄️</button></div><div id="pin" class="pin" hidden>🏠</div><canvas id="fx"></canvas>
 <div class="hint" id="hint" hidden></div>
 <div class="osm">© OpenStreetMap hissadorlari</div>
 <div class="sheet" id="sh"></div>
 <div class="load" id="load"><div class="spin"></div><div id="loadT">Yuklanmoqda…</div></div>
+<script src="/uy3d.js"></script>
 <script>
 (function(){
 const TG=window.Telegram&&Telegram.WebApp;try{TG.ready();TG.expand();TG.disableVerticalSwipes&&TG.disableVerticalSwipes()}catch(e){}
@@ -70,147 +74,160 @@ function loading(on,t){$("load").hidden=!on;if(t)$("loadT").textContent=t}
 $("back").onclick=()=>{location.href="/#games"};
 try{TG.BackButton.show();TG.BackButton.onClick(()=>location.href="/#games")}catch(e){}
 
-// ===================== 3D chizgich (Canvas, tashqi kutubxonasiz) =====================
-const cv=$("cv"),cx=cv.getContext("2d");let W=0,H=0,DPR=1;
-function size(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);dirty=true}
-addEventListener("resize",size);
-const CAM={x:0,z:0,dist:170,yaw:0.6,pitch:0.85};
-let O=null; // xarita boshi: {lat,lon,k1,k2}
-const toXZ=(lat,lon)=>[(lon-O.lon)*O.k1,(lat-O.lat)*O.k2];
-const toLL=(x,z)=>[O.lat+z/O.k2,O.lon+x/O.k1];
-const LIGHT=[0.45,0.8,0.38];
-function hexRgb(h){const n=parseInt(h.slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255]}
-function shade(hex,f){const c=hexRgb(hex);return`rgb(${Math.min(255,c[0]*f)|0},${Math.min(255,c[1]*f)|0},${Math.min(255,c[2]*f)|0})`}
-let objs=[],roads=[],pois=[],trees=[],dirty=true,anim=null,parts=[];
-let basis=null,VCY=0;
-function camBasis(){const cp=Math.cos(CAM.pitch),sp=Math.sin(CAM.pitch);const C=[CAM.x+CAM.dist*cp*Math.sin(CAM.yaw),CAM.dist*sp,CAM.z+CAM.dist*cp*Math.cos(CAM.yaw)];
- let f=[CAM.x-C[0],-C[1],CAM.z-C[2]];const fl=Math.hypot(...f);f=f.map(v=>v/fl);let r=[f[2],0,-f[0]];const rl=Math.hypot(...r)||1;r=r.map(v=>-v/rl);const u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];
- return{C,f,r,u,F:Math.max(W,H)*0.9}}
-function proj(x,y,z){const b=basis,dx=x-b.C[0],dy=y-b.C[1],dz=z-b.C[2];const cz=dx*b.f[0]+dy*b.f[1]+dz*b.f[2];if(cz<1)return null;const k=b.F/cz;return[W/2+(dx*b.r[0]+dy*b.r[1]+dz*b.r[2])*k,VCY-(dx*b.u[0]+dy*b.u[1]+dz*b.u[2])*k,cz]}
-function poly(pts,fill,stroke){cx.beginPath();cx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)cx.lineTo(pts[i][0],pts[i][1]);cx.closePath();cx.fillStyle=fill;cx.fill();if(stroke){cx.strokeStyle=stroke;cx.lineWidth=.6;cx.stroke()}}
-// Bino: asos ko'pburchagi + balandlik → devorlar va tom
-function prism(foot,y0,h,wall,roof,opt){opt=opt||{};const faces=[];const n=foot.length;let ccw=0;for(let i=0;i<n;i++){const a=foot[i],b=foot[(i+1)%n];ccw+=(b[0]-a[0])*(b[1]+a[1])}const sgn=ccw>0?-1:1;
- for(let i=0;i<n;i++){const a=foot[i],b=foot[(i+1)%n];let nx=(b[1]-a[1])*sgn,nz=-(b[0]-a[0])*sgn;const l=Math.hypot(nx,nz)||1;nx/=l;nz/=l;const lf=.62+.38*Math.max(0,nx*LIGHT[0]+nz*LIGHT[2]);
-  faces.push({p:[[a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y0+h,b[1]],[a[0],y0+h,a[1]]],c:shade(wall,lf),n:[nx,0,nz],m:[(a[0]+b[0])/2,y0+h/2,(a[1]+b[1])/2],bricks:opt.bricks?h:0})}
- if(roof)faces.push({p:foot.map(q=>[q[0],y0+h,q[1]]),c:shade(roof,1.05),top:1});return faces}
-function box(cxz,w,d,ang,y0,h,wall,roof,opt){const c=Math.cos(ang),s=Math.sin(ang),hw=w/2,hd=d/2;const P=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([a,b])=>[cxz[0]+a*c-b*s,cxz[1]+a*s+b*c]);return prism(P,y0,h,wall,roof,opt)}
-function hipRoof(cxz,w,d,ang,y0,rh,col){const c=Math.cos(ang),s=Math.sin(ang),hw=w/2+.5,hd=d/2+.5,rl=Math.max(0,hw-hd);const T=(a,b,y)=>[cxz[0]+a*c-b*s,y,cxz[1]+a*s+b*c];
- const A=T(-hw,-hd,y0),B=T(hw,-hd,y0),Cc=T(hw,hd,y0),D=T(-hw,hd,y0),R1=T(-rl,0,y0+rh),R2=T(rl,0,y0+rh);
- const tri=(pts)=>{const ux=pts[1][0]-pts[0][0],uy=pts[1][1]-pts[0][1],uz=pts[1][2]-pts[0][2],vx=pts[2][0]-pts[0][0],vy=pts[2][1]-pts[0][1],vz=pts[2][2]-pts[0][2];let n=[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx];const l=Math.hypot(...n)||1;n=n.map(v=>v/l);if(n[1]<0)n=n.map(v=>-v);const lf=.55+.5*Math.max(0,n[0]*LIGHT[0]+n[1]*LIGHT[1]+n[2]*LIGHT[2]);const m=pts.reduce((a,p)=>[a[0]+p[0]/pts.length,a[1]+p[1]/pts.length,a[2]+p[2]/pts.length],[0,0,0]);return{p:pts,c:shade(col,lf),n,m,roof:1}};
- return[tri([A,B,R2,R1]),tri([B,Cc,R2]),tri([Cc,D,R1,R2]),tri([D,A,R1])]}
-function quadOn(cxz,ang,side,off,w,h,y0,col,dist){// devor yuzasidagi eshik/deraza: side=0 old, 1 o'ng, 2 orqa, 3 chap
- const c=Math.cos(ang),s=Math.sin(ang);const L=[[0,-1],[1,0],[0,1],[-1,0]][side];const T=[[1,0],[0,1],[-1,0],[0,-1]][side];
- const ox=L[0]*dist,oz=L[1]*dist;const p=(t,y)=>{const a=ox+T[0]*t,b=oz+T[1]*t;return[cxz[0]+a*c-b*s,y,cxz[1]+a*s+b*c]};
- const nx=L[0]*c-L[1]*s,nz=L[0]*s+L[1]*c;return{p:[p(off-w/2,y0),p(off+w/2,y0),p(off+w/2,y0+h),p(off-w/2,y0+h)],c:col,n:[nx,0,nz],m:[(p(off,0)[0]),y0+h/2,p(off,0)[2]],deco:1}}
-
-// O'z uyining modeli (bosqichlar bo'yicha)
-function houseModel(h,grow){const [x0,z0]=toXZ(h.lat,h.lon);const W0=Math.max(6,Math.min(18,h.w*.82)),D0=Math.max(6,Math.min(14,h.d*.82)),a=h.ang||0,st=h.stage||0,dc=h.decor||{};
- const g=k=>grow&&grow.k===k?grow.t:1;const F=[];const items=[];const wall=st>=5?(h.wall||"#e9dcc4"):"#b4572f",roof=h.roof||"#3b6db5";const fl=st>=6?2:1;
- if(st===0){const c0=Math.cos(a),s0=Math.sin(a),hw=W0/2+2,hd=D0/2+2;const P=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([u,v])=>[x0+u*c0-v*s0,.05,z0+u*s0+v*c0]);objs.push({f:[{p:P,c:"#c9a56a",top:1}],m:[x0,0,z0],r:Math.max(hw,hd),flat:1});objs.push({pin:1,x:x0,z:z0,m:[x0,6,z0],r:2})}
- if(st>=1)F.push(...box([x0,z0],W0+1.4,D0+1.4,a,0,.45*g(1),"#a9a59c","#c4c0b6"));
- if(st>=2){const wh=3.1*fl*g(st>=6?6:2);F.push(...box([x0,z0],W0,D0,a,.45,wh,wall,st>=3?null:"#8e4a2a",{bricks:st<5}))}
- const top=.45+3.1*fl;
- if(st>=3)F.push(...hipRoof([x0,z0],W0,D0,a,top,2.4*g(3),roof));
- if(st>=4){const g4=g(4);F.push(quadOn([x0,z0],a,0,0,1.15,2.2*g4,.45,"#5a3417",D0/2+.03));for(const t of[-W0/3,W0/3]){F.push(quadOn([x0,z0],a,0,t,1.5,1.25*g4,1.4,"#9fd4ff",D0/2+.03));F.push(quadOn([x0,z0],a,2,t,1.5,1.25*g4,1.4,"#9fd4ff",D0/2+.03))}
-  if(fl>1)for(const t of[-W0/3,0,W0/3])F.push(quadOn([x0,z0],a,0,t,1.4,1.2,4.5,"#9fd4ff",D0/2+.03))}
- objs.push({f:F,m:[x0,1.5,z0],r:Math.max(W0,D0),own:h.mine});
- const c=Math.cos(a),s=Math.sin(a);const at=(u,v)=>[x0+u*c-v*s,z0+u*s+v*c];const yard=D0/2+6;
- if(dc.yolak){const P=[[-.8,D0/2+.7],[.8,D0/2+.7],[.8,yard],[-.8,yard]].map(([u,v])=>at(u,v));objs.push({f:[{p:P.map(q=>[q[0],.06,q[1]]),c:"#9b9890",top:1}],m:[x0,0,z0],r:4,flat:1})}
- if(dc.darvoza){const[gx,gz]=at(0,yard);F.push(...box([gx,gz],.5,.5,a,0,2.6,"#7d6a55","#7d6a55"));const[px1,pz1]=at(-2.2,yard),[px2,pz2]=at(2.2,yard);objs.push({f:[...box([px1,pz1],.6,.6,a,0,2.8,"#d7c9b0","#c8b796"),...box([px2,pz2],.6,.6,a,0,2.8,"#d7c9b0","#c8b796"),...box([gx,gz],3.8,.18,a,.1,2.3,"#2f6db0","#2f6db0")],m:[gx,1.3,gz],r:3})}
- const spots=[[-W0/2-2.2,-D0/2-2],[W0/2+2.2,-D0/2-2],[-W0/2-2.4,D0/2+3],[W0/2+2.4,D0/2+3],[-W0/2-2.6,0],[W0/2+2.6,0],[-W0/4,-D0/2-3],[W0/4,-D0/2-3]];
- for(let i=0;i<(dc.daraxt||0);i++){const[tx,tz]=at(...spots[i]);trees.push({x:tx,z:tz,h:6+((i*7)%3),own:1})}
- const fspots=[[-W0/2+1,D0/2+1.2],[W0/2-1,D0/2+1.2],[-W0/2+1,-D0/2-1.2],[W0/2-1,-D0/2-1.2],[-W0/2-1.1,D0/4],[W0/2+1.1,D0/4]];const FC=["#ff4d8d","#ffd54a","#ff7a3d","#c86bff","#ffffff","#ff3b3b"];
- for(let i=0;i<(dc.gul||0);i++){const[fx,fz]=at(...fspots[i]);objs.push({fl:1,x:fx,z:fz,c:FC[i%6],m:[fx,.2,fz],r:1})}
- const lspots=[[-2.6,yard-.6],[2.6,yard-.6],[-W0/2-1,D0/2+.8],[W0/2+1,D0/2+.8]];
- for(let i=0;i<(dc.chiroq||0);i++){const[lx,lz]=at(...lspots[i]);objs.push({lamp:1,x:lx,z:lz,m:[lx,1.5,lz],r:1})}
- if(dc.sori){const[sx,sz]=at(W0/2+3.2,D0/2+2.5);objs.push({f:[...box([sx,sz],2.4,2.4,a,0,.55,"#6b4423","#8a5a33"),...box([sx,sz],2,2,a,.55,.12,"#c62f3d","#d8414f")],m:[sx,.5,sz],r:2})}
-}
-function bricksOn(face,pp){if(!face.bricks)return;const[a,b,c,d]=pp;cx.strokeStyle="rgba(70,25,10,.35)";cx.lineWidth=.6;const n=Math.min(12,Math.floor(face.bricks/.35));cx.beginPath();for(let i=1;i<n;i++){const t=i/n;cx.moveTo(a[0]+(d[0]-a[0])*t,a[1]+(d[1]-a[1])*t);cx.lineTo(b[0]+(c[0]-b[0])*t,b[1]+(c[1]-b[1])*t)}cx.stroke()}
-
-function draw(){const shH=$("sh").offsetHeight||0;VCY=Math.max(H*.3,(64+(H-shH-16))/2);basis=camBasis();const b=basis;
- const sky=cx.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#6fb6ff");sky.addColorStop(.55,"#cfe7ff");sky.addColorStop(1,"#e8f2d6");cx.fillStyle=sky;cx.fillRect(0,0,W,H);
- // yer
- const R=1400,gp=[[-R,-R],[R,-R],[R,R],[-R,R]].map(([x,z])=>proj(CAM.x+x,0,CAM.z+z));
- if(gp.every(Boolean))poly(gp,"#9db06b");else{const hzp=proj(CAM.x+b.f[0]*1300,0,CAM.z+b.f[2]*1300);const y=hzp?Math.max(0,hzp[1]):0;cx.fillStyle="#9db06b";cx.fillRect(0,y,W,H-y)}
- const vr=CAM.dist*3.2+250;
- // yo'llar
- for(const r of roads){if(Math.abs(r.cx-CAM.x)>vr+r.rad||Math.abs(r.cz-CAM.z)>vr+r.rad)continue;for(const q of r.q){const pp=q.map(v=>proj(v[0],.03,v[1]));if(pp.every(Boolean))poly(pp,r.col)}}
- // 3D obyektlar (uzoqdan yaqinga)
- const L=[];for(const o of objs){if(o.hide)continue;const dx=o.m[0]-CAM.x,dz=o.m[2]-CAM.z;if(Math.abs(dx)>vr||Math.abs(dz)>vr)continue;const ddx=o.m[0]-b.C[0],ddy=o.m[1]-b.C[1],ddz=o.m[2]-b.C[2];if(ddx*b.f[0]+ddy*b.f[1]+ddz*b.f[2]<-o.r)continue;L.push([ddx*ddx+ddy*ddy+ddz*ddz,o])}
- for(const t of trees){const dx=t.x-CAM.x,dz=t.z-CAM.z;if(Math.abs(dx)>vr||Math.abs(dz)>vr)continue;const ddx=t.x-b.C[0],ddz=t.z-b.C[2];L.push([ddx*ddx+b.C[1]*b.C[1]+ddz*ddz,{tree:t}])}
- L.sort((p,q)=>q[0]-p[0]);
- for(const[,o]of L){
-  if(o.tree){const t=o.tree,p0=proj(t.x,0,t.z),p1=proj(t.x,t.h*.45,t.z),p2=proj(t.x,t.h*.72,t.z);if(!p0||!p1||!p2)continue;const rr=Math.max(1.5,(t.h*.32)*b.F/p2[2]);cx.strokeStyle="#6b4a2b";cx.lineWidth=Math.max(1,rr*.22);cx.beginPath();cx.moveTo(p0[0],p0[1]);cx.lineTo(p1[0],p1[1]);cx.stroke();
-   const gr=cx.createRadialGradient(p2[0]-rr*.35,p2[1]-rr*.4,rr*.1,p2[0],p2[1],rr);gr.addColorStop(0,t.own?"#7be06a":"#6fbf5a");gr.addColorStop(1,t.own?"#2d7a2b":"#2f6b2c");cx.fillStyle=gr;cx.beginPath();cx.arc(p2[0],p2[1],rr,0,6.283);cx.fill();continue}
-  if(o.fl){const p=proj(o.x,.15,o.z);if(!p)continue;const rr=Math.max(1.5,.9*b.F/p[2]);cx.fillStyle="#2f7a2f";cx.beginPath();cx.ellipse(p[0],p[1],rr*1.4,rr*.7,0,0,6.283);cx.fill();cx.fillStyle=o.c;for(let i=0;i<5;i++){cx.beginPath();cx.arc(p[0]+Math.cos(i*1.26)*rr*.8,p[1]+Math.sin(i*1.26)*rr*.35-rr*.2,rr*.3,0,6.283);cx.fill()}continue}
-  if(o.pin){const p=proj(o.x,7+Math.sin(performance.now()/300)*.6,o.z);if(!p)continue;const rr=Math.max(14,2.2*b.F/p[2]);cx.font=`${rr|0}px sans-serif`;cx.textAlign="center";cx.fillText("📍",p[0],p[1]);continue}
-  if(o.lamp){const p0=proj(o.x,0,o.z),p1=proj(o.x,3,o.z);if(!p0||!p1)continue;cx.strokeStyle="#333";cx.lineWidth=Math.max(1,.18*b.F/p1[2]);cx.beginPath();cx.moveTo(p0[0],p0[1]);cx.lineTo(p1[0],p1[1]);cx.stroke();const rr=Math.max(2,.55*b.F/p1[2]);const gl=cx.createRadialGradient(p1[0],p1[1],0,p1[0],p1[1],rr*3);gl.addColorStop(0,"rgba(255,240,170,.95)");gl.addColorStop(1,"rgba(255,220,120,0)");cx.fillStyle=gl;cx.beginPath();cx.arc(p1[0],p1[1],rr*3,0,6.283);cx.fill();continue}
-  const fs=[];for(const f of o.f){if(f.n&&!f.roof){const vx=b.C[0]-f.m[0],vy=b.C[1]-f.m[1],vz=b.C[2]-f.m[2];if(f.n[0]*vx+f.n[1]*vy+f.n[2]*vz<=0)continue}
-   const pp=[];let ok=true;for(const v of f.p){const q=proj(v[0],v[1],v[2]);if(!q){ok=false;break}pp.push(q)}if(!ok)continue;const mm=f.m||f.p[0],d=(mm[0]-b.C[0])**2+(mm[1]-b.C[1])**2+(mm[2]-b.C[2])**2;fs.push([f.deco?2e9-d:(f.roof||f.top?1e9-d:-d),f,pp])}
-  fs.sort((p,q)=>p[0]-q[0]);
-  for(const[,f,pp]of fs){poly(pp,o.sel?(f.top||f.roof?"#ffd54a":"#ffe9a0"):f.c,f.top||f.roof?"rgba(0,0,0,.18)":null);if(f.bricks)bricksOn(f,pp);if(f.deco&&f.c==="#9fd4ff"){cx.strokeStyle="#fff";cx.lineWidth=1.2;cx.stroke()}}
-  if(o.ref)o.ref.scr=fs.filter(x=>x[1].top).map(x=>x[2])[0]||null;
- }
- // muhim joylar belgilari
- cx.textAlign="center";cx.font="800 12px -apple-system,sans-serif";
- for(const p of pois){const q=proj(p.x,14,p.z);if(!q||q[2]>vr*1.3)continue;cx.font="20px sans-serif";cx.fillText(p.e,q[0],q[1]);if(p.n&&q[2]<vr*.7){cx.font="800 11px -apple-system,sans-serif";cx.lineWidth=3;cx.strokeStyle="rgba(0,0,0,.6)";cx.strokeText(p.n,q[0],q[1]+15);cx.fillStyle="#fff";cx.fillText(p.n,q[0],q[1]+15)}}
- // zarrachalar
- for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.l-=.02;if(p.l<=0){parts.splice(i,1);continue}cx.globalAlpha=p.l;cx.fillStyle=p.c;cx.fillRect(p.x,p.y,p.s,p.s*.6)}cx.globalAlpha=1;
-}
-function loop(){if(anim){const t=Math.min(1,(performance.now()-anim.t0)/anim.ms);anim.step(t);if(t>=1){const f=anim.end;anim=null;f&&f()}dirty=true}if(parts.length)dirty=true;if(dirty){dirty=false;draw()}requestAnimationFrame(loop)}
-function confetti(x,y){const C=["#ffd54a","#ff4d6d","#4fc3ff","#7dffb3","#b77dff","#ffffff"];for(let i=0;i<90;i++){const a=-Math.PI/2+(Math.random()-.5)*2.4,sp=4+Math.random()*7;parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:1,s:4+Math.random()*4,c:C[i%6]})}}
-function flyTo(x,z,dist,ms,end){const s={x:CAM.x,z:CAM.z,d:CAM.dist};anim={t0:performance.now(),ms:ms||900,step:t=>{const e=t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;CAM.x=s.x+(x-s.x)*e;CAM.z=s.z+(z-s.z)*e;CAM.dist=s.d+((dist||s.d)-s.d)*e},end}}
-
-// ===================== Xarita ma'lumoti =====================
-const RW={motorway:9,trunk:8,primary:8,secondary:7,tertiary:6,residential:5,unclassified:5,living_street:4,service:3.5,track:3,footway:1.6,path:1.4,pedestrian:3};
-const RC={motorway:"#6b6f78",trunk:"#6b6f78",primary:"#6b6f78",secondary:"#757984",tertiary:"#80848e",residential:"#8a8d95",unclassified:"#8a8d95",track:"#b59a6a",footway:"#c9b48a",path:"#c9b48a"};
+// ===================== 3D sahna =====================
+const cv=$("cv");let E=null;try{E=U3.create(cv)}catch(e){console.error(e)}
+if(!E){$("load").hidden=false;$("loadT").textContent="Bu qurilma 3D grafikani qo'llamaydi 😔";return}
+const {Geo,V,rnd}=U3;
+addEventListener("resize",()=>{E.resize()});
+let O=null;const toXZ=(lat,lon)=>[(lon-O.lon)*O.k1,-(lat-O.lat)*O.k2];const toLL=(x,z)=>[O.lat-z/O.k2,O.lon+x/O.k1];
+let AREA=null,HOME=null,CAT=null,ME=null,MODE="pick",SEL=null,PLACE="",BLD=[],GRID=new Map(),anim=null;
+const RW={motorway:10,trunk:9,primary:9,secondary:8,tertiary:7,residential:6,unclassified:6,living_street:5,service:4,track:3.5,footway:2,path:1.6,pedestrian:3.5,steps:2};
 const PE={place_of_worship:"🕌",school:"🏫",marketplace:"🛒",kindergarten:"🧸",hospital:"🏥",clinic:"🏥",cafe:"☕",restaurant:"🍽",shop:"🏪"};
-let AREA=null,HOME=null,CAT=null,ME=null,MODE="pick",SEL=null,PLACE="";
-function bboxOf(pts){// eng kichik yuzali burilgan to'rtburchak: markaz, eni, bo'yi, burchagi
- let best=null;for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];const ang=Math.atan2(b[1]-a[1],b[0]-a[0]);const c=Math.cos(ang),s=Math.sin(ang);let mnu=1e9,mxu=-1e9,mnv=1e9,mxv=-1e9;for(const p of pts){const u=p[0]*c+p[1]*s,v=-p[0]*s+p[1]*c;mnu=Math.min(mnu,u);mxu=Math.max(mxu,u);mnv=Math.min(mnv,v);mxv=Math.max(mxv,v)}const ar=(mxu-mnu)*(mxv-mnv);if(!best||ar<best.ar){const cu=(mnu+mxu)/2,cv=(mnv+mxv)/2;best={ar,w:mxu-mnu,d:mxv-mnv,ang,x:cu*c-cv*s,z:cu*s+cv*c}}}
+const hexc=h=>{const n=parseInt(h.slice(1),16);return[((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255]};
+const WT=["#f3eee4","#efe6d3","#e7dcc8","#f2e9e0","#dfe6ea","#ece2cf"].map(hexc),RT=["#b14a32","#8e3b2a","#5d6b75","#3f6f8f","#7a7f86","#4f7a4e"].map(hexc);
+function area2(p){let a=0;for(let i=0;i<p.length;i++){const q=p[i],r=p[(i+1)%p.length];a+=q[0]*r[1]-r[0]*q[1]}return a/2}
+function bboxOf(pts){let best=null;for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];const ang=Math.atan2(b[1]-a[1],b[0]-a[0]);const c=Math.cos(ang),s=Math.sin(ang);let mnu=1e9,mxu=-1e9,mnv=1e9,mxv=-1e9;for(const p of pts){const u=p[0]*c+p[1]*s,v=-p[0]*s+p[1]*c;mnu=Math.min(mnu,u);mxu=Math.max(mxu,u);mnv=Math.min(mnv,v);mxv=Math.max(mxv,v)}const ar=(mxu-mnu)*(mxv-mnv);if(!best||ar<best.ar){const cu=(mnu+mxu)/2,cv=(mnv+mxv)/2;best={ar,w:mxu-mnu,d:mxv-mnv,ang,x:cu*c-cv*s,z:cu*s+cv*c}}}
  if(best&&best.d>best.w){const t=best.w;best.w=best.d;best.d=t;best.ang+=Math.PI/2}return best}
-function hash(n){n=Math.sin(n*12.9898)*43758.5453;return n-Math.floor(n)}
-function build(){objs=[];roads=[];pois=[];trees=[];
- for(const[t,ll]of AREA.r){const w=RW[t]||4,col=RC[t]||"#8a8d95";const pts=ll.map(([a,b])=>toXZ(a,b));const q=[];let mx=0,mz=0;for(let i=0;i<pts.length-1;i++){const[a,b]=[pts[i],pts[i+1]];const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l*w/2,nz=dx/l*w/2;q.push([[a[0]+nx,a[1]+nz],[b[0]+nx,b[1]+nz],[b[0]-nx,b[1]-nz],[a[0]-nx,a[1]-nz]]);
-   if(w>=4&&l>14&&i%2===0){const k=Math.floor(l/22);for(let j=0;j<k;j++){const tt=(j+.5)/k,side=(j%2?1:-1)*(w/2+3.2);if(hash(a[0]*31+j)>.45)trees.push({x:a[0]+dx*tt-dz/l*side,z:a[1]+dz*tt+dx/l*side,h:5+hash(j+a[1])*4})}}}
-  for(const p of pts){mx+=p[0];mz+=p[1]}mx/=pts.length;mz/=pts.length;let rad=0;for(const p of pts)rad=Math.max(rad,Math.hypot(p[0]-mx,p[1]-mz));roads.push({q,col,cx:mx,cz:mz,rad,w})}
- roads.sort((a,b)=>a.w-b.w);
- const ROOF=["#9aa3ad","#b55a3c","#7d8c98","#c9c2b2","#6f8fa8","#a0522d"],WALL=["#e8dcc6","#f0e6d6","#d9c8a9","#e3d3bd","#cbb79a"];
- const homeOsm=HOME&&HOME.osm,other=new Map((AREA.homes||[]).map(h=>[String(h.osm),h]));
- for(const[id,ll,lv]of AREA.b){const pts=ll.map(([a,b])=>toXZ(a,b));if(pts.length>3&&pts[0][0]===pts[pts.length-1][0]&&pts[0][1]===pts[pts.length-1][1])pts.pop();if(pts.length<3)continue;
-  let mx=0,mz=0;for(const p of pts){mx+=p[0];mz+=p[1]}mx/=pts.length;mz/=pts.length;let rad=0;for(const p of pts)rad=Math.max(rad,Math.hypot(p[0]-mx,p[1]-mz));
-  const h=(lv||1)*3+hash(id)*1.2+.4,ref={id:String(id),pts,cx:mx,cz:mz};const o={f:prism(pts,0,h,WALL[(id%5+5)%5],ROOF[(id%6+6)%6]),m:[mx,h/2,mz],r:rad,ref,bid:String(id)};
-  if(String(id)===String(homeOsm)||other.has(String(id)))o.hide=true;objs.push(o)}
- for(const h of AREA.homes||[])houseModel(h);
- if(HOME&&HOME.stage>=0&&HOME.lat)houseModel({...HOME,mine:1},HOME.grow);
- for(const[k,n,a,b]of AREA.p){const[x,z]=toXZ(a,b);pois.push({x,z,e:PE[k]||"📍",n})}
- dirty=true}
-async function loadArea(lat,lon,label){loading(true,"🗺 Xarita yuklanmoqda…");const k1=111320*Math.cos(lat*Math.PI/180);O={lat,lon,k1,k2:110540};const a=await api("uy_area",{lat,lon});loading(false);
- if(a.msg){toast(a.msg);return false}AREA=a;O={lat,lon,k1,k2:110540};CAM.x=0;CAM.z=0;PLACE=label||PLACE;build();$("side").hidden=false;return true}
+function earcut(pts){// oddiy quloq kesish (kichik ko'pburchaklar uchun)
+ const n=pts.length,idx=[...Array(n).keys()],out=[];const ccw=area2(pts)>0;const cr=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+ const inside=(p,a,b,c)=>{const d1=cr(p,a,b),d2=cr(p,b,c),d3=cr(p,c,a);return ccw?(d1>0&&d2>0&&d3>0):(d1<0&&d2<0&&d3<0)};let guard=0;
+ while(idx.length>3&&guard++<500){let cut=false;for(let i=0;i<idx.length;i++){const a=pts[idx[(i+idx.length-1)%idx.length]],b=pts[idx[i]],c=pts[idx[(i+1)%idx.length]];const cv=cr(a,b,c);if(ccw?cv<=0:cv>=0)continue;let ok=true;for(const j of idx){const p=pts[j];if(p===a||p===b||p===c)continue;if(inside(p,a,b,c)){ok=false;break}}if(ok){out.push([idx[(i+idx.length-1)%idx.length],idx[i],idx[(i+1)%idx.length]]);idx.splice(i,1);cut=true;break}}if(!cut)break}
+ if(idx.length===3)out.push([idx[0],idx[1],idx[2]]);return out}
+// --- qurilish bloklari ---
+function windowGeo(G,cx,cz,y,nx,nz,w,h,lit,frame){// romli deraza: oyna + 4 ta ramka + tokcha (devordan chiqib turadi)
+ const tx=-nz,tz=nx,o=.06;const P=(t,yy,d)=>[cx+tx*t+nx*d,yy,cz+tz*t+nz*d];const L=lit?1:0;
+ G("glass").quad(P(-w/2,y,o),P(w/2,y,o),P(w/2,y+h,o),P(-w/2,y+h,o),[.85,.9,1,L*.9],null,[nx,0,nz]);
+ const f=frame||[.96,.96,.94],ft=.09,fd=.14,g=G("paint");const bar=(t0,t1,y0,y1)=>{const a=P(t0,y0,fd),b=P(t1,y0,fd),c=P(t1,y1,fd),d=P(t0,y1,fd);g.quad(a,b,c,d,[...f,0],null,[nx,0,nz]);g.quad(P(t0,y1,fd),P(t1,y1,fd),P(t1,y1,0),P(t0,y1,0),[...f,0],null,[0,1,0])};
+ bar(-w/2-ft,w/2+ft,y+h,y+h+ft);bar(-w/2-ft,-w/2,y,y+h);bar(w/2,w/2+ft,y,y+h);bar(-.035,.035,y,y+h);bar(-w/2,w/2,y+h*.62,y+h*.62+.06);
+ const s=G("concrete");s.quad(P(-w/2-.15,y-.08,.26),P(w/2+.15,y-.08,.26),P(w/2+.15,y,.26),P(-w/2-.15,y,.26),[.95,.95,.95,0],null,[nx,0,nz]);s.quad(P(-w/2-.15,y,.26),P(w/2+.15,y,.26),P(w/2+.15,y,0),P(-w/2-.15,y,0),[.95,.95,.95,0],null,[0,1,0])}
+function gableRoof(G,mat,cx,cz,w,d,ang,y0,rh,col,hip,fascia){// tom: ortiqcha chiqqan qirralar, cherepitsa, tom qirrasi
+ const c=Math.cos(ang),s=Math.sin(ang),ov=.55,hw=w/2+ov,hd=d/2+ov,rl=hip?Math.max(0,hw-hd):hw;const T=(u,y,v)=>[cx+u*c-v*s,y,cz+u*s+v*c];
+ const A=T(-hw,y0,-hd),B=T(hw,y0,-hd),C=T(hw,y0,hd),D=T(-hw,y0,hd),R1=T(-rl,y0+rh,0),R2=T(rl,y0+rh,0);const g=G(mat),sl=Math.hypot(hd,rh);
+ g.quad(A,B,R2,R1,[...col,0],[[0,0],[w/2.2,0],[w/2.2-(hw-rl)/2.2,sl/2.2],[(hw-rl)/2.2,sl/2.2]]);g.quad(C,D,R1,R2,[...col,0],[[0,0],[w/2.2,0],[w/2.2-(hw-rl)/2.2,sl/2.2],[(hw-rl)/2.2,sl/2.2]]);
+ if(hip){g.tri(B,C,R2,[...col,0],[[0,0],[d/2.2,0],[d/4.4,sl/2.2]]);g.tri(D,A,R1,[...col,0],[[0,0],[d/2.2,0],[d/4.4,sl/2.2]])}
+ else{const p=G("plaster");p.tri(T(-w/2,y0,-d/2),T(-w/2,y0,d/2),T(-w/2,y0+rh*(w/2)/(hw),0),[...WT[0],0]);p.tri(T(w/2,y0,d/2),T(w/2,y0,-d/2),T(w/2,y0+rh*(w/2)/hw,0),[...WT[0],0])}
+ const fc=fascia||[.92,.9,.86],f=G("paint"),th=.22;// tom qirrasi (fasad taxtasi)
+ for(const[p,q]of[[A,B],[B,C],[C,D],[D,A]]){f.quad(p,q,[q[0],q[1]-th,q[2]],[p[0],p[1]-th,p[2]],[...fc,0])}
+ G("tiles").cyl(R1[0],R1[1]-.05,R1[2],.16,.16,Math.hypot(R2[0]-R1[0],R2[2]-R1[2])||.01,6,[...col.map(v=>v*.8),0],V.norm([R2[0]-R1[0]+1e-6,0,R2[2]-R1[2]]))}
+function spruce(G,x,z,h,seed){G("bark").cyl(x,0,z,.22,.12,h*.35,6,[1,1,1,0]);const L=4;for(let k=0;k<L;k++){const t=k/L,r=(1-t)*h*.3+.35,y=h*.18+t*h*.62;G("needles").cone(x,y,z,r,h*.38*(1-t*.3),9,[1,1,1,0],1)}}
+function bareTree(G,x,z,h,seed){const b=G("bark");const top=b.cyl(x,0,z,.3,.18,h*.45,6,[1,1,1,0]);const n=4+Math.floor(rnd(seed)*3);
+ for(let k=0;k<n;k++){const a=k/n*6.283+rnd(seed+k)*.8,el=.55+rnd(seed+k*3)*.35;const d=V.norm([Math.cos(a)*Math.cos(el),Math.sin(el),Math.sin(a)*Math.cos(el)]);const y0=h*(.32+rnd(seed+k*5)*.12),len=h*(.35+rnd(seed+k*7)*.2);
+  const e=b.cyl(x,y0,z,.15,.06,len,5,[1,1,1,0],d);for(let j=0;j<2;j++){const a2=a+(j?.7:-.7),d2=V.norm([Math.cos(a2)*.7,.75,Math.sin(a2)*.7]);b.cyl(e[0]-d[0]*len*.3,e[1]-d[1]*len*.3,e[2]-d[2]*len*.3,.06,.02,len*.5,4,[1,1,1,0],d2)}}}
+function lampPost(G,x,z,h,lights,glows,warm){const m=G("iron"),col=[.13,.14,.16,0];m.cyl(x,0,z,.11,.08,h,6,col);m.box(x,h-.05,z,.5,.08,.5,0,col,1);const lc=warm?[1,.72,.42]:[.85,.9,1];G("glass").box(x,h-.45,z,.34,.4,.34,0,[1,.95,.8,1],1);
+ lights.push({p:[x,h-.3,z],c:lc});glows.push({p:[x,h-.3,z],c:lc,s:2.6,pool:7})}
+// --- O'z uyi va boshqalar uyi ---
+function houseGeo(G,h,grow,lights,glows){const[x0,z0]=toXZ(h.lat,h.lon);const W0=Math.max(6,Math.min(18,h.w*.82)),D0=Math.max(6,Math.min(14,h.d*.82)),a=h.ang||0,st=h.stage||0,dc=h.decor||{};
+ const g=k=>grow&&grow.k===k?grow.t:1;const wallC=st>=5?hexc(h.wall||"#e9dcc4"):[1,1,1],roofC=hexc(h.roof||"#3b6db5"),fl=st>=6?2:1,FH=3.1;
+ const c=Math.cos(a),s=Math.sin(a);const at=(u,v)=>[x0+u*c-v*s,z0+u*s+v*c];const yard=D0/2+6.5;
+ if(st>=1)G("concrete").box(x0,0,z0,W0+1.2,.45*g(1),D0+1.2,a,[1,1,1,0],2);
+ if(st>=2){const hh=FH*fl*g(st>=6&&grow&&grow.k===6?6:2),mat=st>=5?"plaster":"brick";const hw=W0/2,hd=D0/2;const P=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([u,v])=>at(u,v));
+  const top=st>=6&&grow&&grow.k===6?FH+FH*grow.t:hh;for(let k=0;k<4;k++)G(mat).wall(P[k],P[(k+1)%4],.45,top,[...wallC,0],mat==="brick"?2:3);
+  if(st<3)G(mat).quad([P[3][0],.45+top,P[3][1]],[P[2][0],.45+top,P[2][1]],[P[1][0],.45+top,P[1][1]],[P[0][0],.45+top,P[0][1]],[...wallC,0],null,[0,1,0]);
+  // tsokol (pastki qism)
+  for(let k=0;k<4;k++){const p=P[k],q=P[(k+1)%4];const nx=(q[1]-p[1]),nz=-(q[0]-p[0]),l=Math.hypot(nx,nz);G("concrete").wall([p[0]+nx/l*.06,p[1]+nz/l*.06],[q[0]+nx/l*.06,q[1]+nz/l*.06],.45,.55,[.75,.73,.7,0],2)}}
+ const top=.45+FH*fl;
+ if(st>=3)gableRoof(G,"tiles",x0,z0,W0,D0,a,top,Math.max(2.6,D0*.42)*g(3),roofC,true,[.95,.93,.9]);
+ if(st>=4){const g4=g(4),fx=-s,fz=c;// old tomon normali: (−sinα, cosα) — v o'qi
+  const F=(u,v)=>at(u,v);const front=(t,y,w,hh)=>{const[px,pz]=F(t,D0/2);windowGeo(G,px,pz,y,fx,fz,w,hh*g4,rnd(t+x0)>.3)};const back=(t,y,w,hh)=>{const[px,pz]=F(t,-D0/2);windowGeo(G,px,pz,y,-fx,-fz,w,hh*g4,rnd(t+z0)>.5)};
+  for(const t of[-W0/3,W0/3]){front(t,1.45,1.5,1.3);back(t,1.45,1.5,1.3)}
+  for(const t of[-D0/4,D0/4]){const[px,pz]=at(W0/2,t);windowGeo(G,px,pz,1.45,c,s,1.2,1.3*g4,0);const[qx,qz]=at(-W0/2,t);windowGeo(G,qx,qz,1.45,-c,-s,1.2,1.3*g4,0)}
+  if(fl>1)for(const t of[-W0/3,0,W0/3]){front(t,1.45+FH,1.4,1.3);back(t,1.45+FH,1.4,1.3)}
+  // eshik: yog'och tabaqa, rom, ayvoncha
+  const[dx,dz]=F(0,D0/2);const P=(t,y,d)=>[dx+c*t+fx*d,y,dz+s*t+fz*d];G("wood").quad(P(-.6,.45,.05),P(.6,.45,.05),P(.6,.45+2.2*g4,.05),P(-.6,.45+2.2*g4,.05),[.75,.55,.38,0],[[0,0],[1,0],[1,1.6],[0,1.6]],[fx,0,fz]);
+  const pf=G("paint");for(const[t0,t1,y0,y1]of[[-.72,-.6,.45,2.75],[.6,.72,.45,2.75],[-.72,.72,2.65,2.78]])pf.quad(P(t0,y0,.12),P(t1,y0,.12),P(t1,y1,.12),P(t0,y1,.12),[.97,.97,.95,0],null,[fx,0,fz]);
+  G("iron").box(P(0,0,.75)[0],3.05,P(0,0,.75)[2],2.2,.12,1.5,a,[.25,.27,.3,0],1)}
+ // bezaklar
+ if(dc.panjara){const hw=W0/2+5,hd0=-D0/2-4,hd1=yard;const pts=[[-hw,hd1],[-hw,hd0],[hw,hd0],[hw,hd1]];const m=G("iron"),col=[.16,.17,.2,0];
+  const seg=(p,q)=>{const L=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.round(L/2.2));for(let i=0;i<=n;i++){const t=i/n,[px,pz]=at(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t);m.box(px,0,pz,.12,1.6,.12,a,col,1)}
+   const[a0,b0]=at(...p),[a1,b1]=at(...q);for(const y of[.35,1.45])m.wall([a0,b0],[a1,b1],y,.07,col,1);for(let i=0;i<n*6;i++){const t=(i+.5)/(n*6),[px,pz]=at(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t);m.cyl(px,.35,pz,.025,.025,1.15,4,col)}};
+  seg(pts[0],pts[1]);seg(pts[1],pts[2]);seg(pts[2],pts[3]);seg([hw,hd1],[2.6,hd1]);seg([-2.6,hd1],[-hw,hd1])}
+ if(dc.darvoza){for(const u of[-2.4,2.4]){const[px,pz]=at(u,yard);G("brick").box(px,0,pz,.7,2.9,.7,a,[1,1,1,0],1);G("concrete").box(px,2.9,pz,.85,.15,.85,a,[1,1,1,0],1)}
+  for(const u of[-1.03,1.03]){const[px,pz]=at(u,yard);G("iron").box(px,.08,pz,2,2.45,.09,a,[.16,.36,.62,0],1);for(let k=-3;k<=3;k++){const[bx,bz]=at(u+k*.26,yard+.06);G("paint").box(bx,.25,bz,.05,2.1,.05,a,[.95,.8,.3,0],1)}}}
+ if(dc.yolak){const g2=G("paving");const P=[[-.9,D0/2+.6],[.9,D0/2+.6],[.9,yard],[-.9,yard]].map(([u,v])=>at(u,v));g2.quad([P[0][0],.05,P[0][1]],[P[1][0],.05,P[1][1]],[P[2][0],.05,P[2][1]],[P[3][0],.05,P[3][1]],[1,1,1,0],[[0,0],[1.8/1.5,0],[1.8/1.5,(yard-D0/2)/1.5],[0,(yard-D0/2)/1.5]],[0,1,0])}
+ const tspots=[[-W0/2-2.6,-D0/2-2],[W0/2+2.6,-D0/2-2],[-W0/2-2.8,D0/2+3.4],[W0/2+2.8,D0/2+3.4],[-W0/2-3,0],[W0/2+3,0],[-W0/4,-D0/2-3],[W0/4,-D0/2-3]];
+ for(let i=0;i<(dc.daraxt||0);i++){const[tx,tz]=at(...tspots[i]);spruce(G,tx,tz,6.5+(i%3),i)}
+ const fsp=[[-W0/2+1.2,D0/2+1.3],[W0/2-1.2,D0/2+1.3],[-W0/2+1.2,-D0/2-1.3],[W0/2-1.2,-D0/2-1.3],[-W0/2-1.3,D0/4],[W0/2+1.3,D0/4]];
+ for(let i=0;i<(dc.gul||0);i++){const[fx2,fz2]=at(...fsp[i]);G("concrete").box(fx2,0,fz2,1.6,.35,.8,a,[.85,.82,.78,0],1);G("needles").box(fx2,.35,fz2,1.4,.35,.6,a,[1,1,1,0],1)}
+ const lsp=[[-2.4,yard-.9],[2.4,yard-.9],[-W0/2-1.2,D0/2+1],[W0/2+1.2,D0/2+1]];
+ for(let i=0;i<(dc.chiroq||0);i++){const[lx,lz]=at(...lsp[i]);lampPost(G,lx,lz,2.8,lights,glows,true)}
+ if(dc.sori){const[sx,sz]=at(W0/2+3.4,D0/2+2.8);const w=G("wood");for(const[u,v]of[[-1.1,-1.1],[1.1,-1.1],[1.1,1.1],[-1.1,1.1]]){const[px,pz]=[sx+u*c-v*s,sz+u*s+v*c];w.box(px,0,pz,.16,.55,.16,a,[.8,.6,.45,0],1)}
+  w.box(sx,.55,sz,2.5,.14,2.5,a,[.8,.6,.45,0],1.2);for(const[u,v,L,an]of[[0,-1.2,2.5,0],[-1.2,0,2.5,Math.PI/2],[1.2,0,2.5,Math.PI/2]]){const[px,pz]=[sx+u*c-v*s,sz+u*s+v*c];w.box(px,.69,pz,L,.35,.08,a+an,[.8,.6,.45,0],1)}
+  G("paint").box(sx,.69,sz,2.2,.14,2.2,a,[.78,.16,.2,0],1);for(const u of[-.6,.6]){const[px,pz]=[sx+u*c+.8*s,sz+u*s-.8*c];G("paint").box(px,.83,pz,.6,.22,.25,a,[.95,.75,.2,0],1)}}
+}
+// --- butun dunyo ---
+function hash(n){return rnd(n)}
+function buildWorld(){const geos={},G=m=>geos[m]||(geos[m]=new Geo()),lights=[],glows=[];BLD=[];GRID=new Map();
+ // yer: qor
+ const R=1500;G("snow").quad([-R,0,R],[R,0,R],[R,0,-R],[-R,0,-R],[1,1,1,0],[[0,0],[2*R/9,0],[2*R/9,2*R/9],[0,2*R/9]],[0,1,0]);
+ const homeOsm=HOME&&String(HOME.osm),other=new Map((AREA.homes||[]).map(h=>[String(h.osm),h]));
+ // ko'chalar + chiroqlar + daraxtlar
+ const occ=new Set();const ok=(x,z)=>!occ.has(Math.round(x/6)+"_"+Math.round(z/6));
+ for(const[t,ll]of AREA.r){const w=RW[t]||5,mat=(t==="footway"||t==="path"||t==="pedestrian"||t==="steps")?"paving":"asphalt";const pts=ll.map(([a,b])=>toXZ(a,b));let u=0;
+  for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l*w/2,nz=dx/l*w/2;const y=mat==="paving"?.05:.04;
+   G(mat).quad([a[0]-nx,y,a[1]-nz],[b[0]-nx,y,b[1]-nz],[b[0]+nx,y,b[1]+nz],[a[0]+nx,y,a[1]+nz],[1,1,1,0],[[u/6,0],[(u+l)/6,0],[(u+l)/6,w/6],[u/6,w/6]],[0,1,0]);
+   for(let k=0;k<l;k+=5)occ.add(Math.round((a[0]+dx*k/l)/6)+"_"+Math.round((a[1]+dz*k/l)/6));
+   if(w>=5){for(let k=12;k<l;k+=38){const side=(Math.floor((u+k)/38)%2?1:-1),px=a[0]+dx*k/l-dz/l*side*(w/2+1.2),pz=a[1]+dz*k/l+dx/l*side*(w/2+1.2);if(lights.length<260)lampPost(G,px,pz,6.2,lights,glows,true)}
+    for(let k=8;k<l;k+=15){const side=(Math.floor((u+k)/15)%2?1:-1),off=w/2+3.4+hash(u+k)*2,px=a[0]+dx*k/l-dz/l*side*off,pz=a[1]+dz*k/l+dx/l*side*off;if(hash(px*3+pz)>.5)(hash(px+pz*7)>.45?spruce:bareTree)(G,px,pz,6+hash(px)*4,px+pz)}}
+   u+=l}}
+ // binolar
+ for(const[id,ll,lv]of AREA.b){let pts=ll.map(([a,b])=>toXZ(a,b));if(pts.length>3&&pts[0][0]===pts[pts.length-1][0]&&pts[0][1]===pts[pts.length-1][1])pts.pop();if(pts.length<3)continue;
+  let mx=0,mz=0;for(const p of pts){mx+=p[0];mz+=p[1]}mx/=pts.length;mz/=pts.length;const sid=String(id);const lvl=lv||1,h=lvl*3+hash(id)*.8+.3;BLD.push({id:sid,pts,cx:mx,cz:mz,h});
+  const gk=Math.floor(mx/40)+"_"+Math.floor(mz/40);if(!GRID.has(gk))GRID.set(gk,[]);GRID.get(gk).push(BLD.length-1);
+  if(sid===homeOsm||other.has(sid))continue;
+  for(const p of pts)occ.add(Math.round(p[0]/6)+"_"+Math.round(p[1]/6));occ.add(Math.round(mx/6)+"_"+Math.round(mz/6));
+  const brick=hash(id*1.7)<.3,mat=brick?"brick":"plaster",wc=brick?[1,1,1]:WT[Math.floor(hash(id*3.1)*WT.length)],ccw=area2(pts)>0;
+  for(let k=0;k<pts.length;k++){const a=pts[k],b=pts[(k+1)%pts.length];G(mat).wall(a,b,0,h,[...wc,0],brick?2:3);
+   const dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<3.4)continue;let nx=dz/L,nz=-dx/L;if(!ccw){nx=-nx;nz=-nz}const n=Math.floor(L/3.3);
+   for(let f=0;f<lvl;f++)for(let i=0;i<n;i++){const t=(i+.5)/n;const px=a[0]+dx*t+nx*.04,pz=a[1]+dz*t+nz*.04,y=1.05+f*3;const lit=hash(id+i*13+f)>.55?1:0;const tx=-nz,tz=nx;
+    G("window").quad([px-tx*.65,y,pz-tz*.65],[px+tx*.65,y,pz+tz*.65],[px+tx*.65,y+1.45,pz+tz*.65],[px-tx*.65,y+1.45,pz-tz*.65],[1,1,1,lit],[[0,0],[1,0],[1,1],[0,1]],[nx,0,nz])}}
+  const bb=bboxOf(pts),pa=Math.abs(area2(pts));const rc=RT[Math.floor(hash(id*5.3)*RT.length)];
+  if(pts.length<=5&&bb.w*bb.d<pa*1.18&&bb.d<22){gableRoof(G,hash(id*2.2)<.6?"tiles":"metal",mx+0*bb.x,mz+0*bb.z,bb.w,bb.d,bb.ang,h,Math.min(3.2,bb.d*.32),rc,hash(id*9.1)<.55)}
+  else{const T=earcut(pts),g=G("concrete");for(const[i,j,k]of T)g.tri([pts[i][0],h,pts[i][1]],[pts[j][0],h,pts[j][1]],[pts[k][0],h,pts[k][1]],[.92,.92,.92,0],[[pts[i][0]/3,pts[i][1]/3],[pts[j][0]/3,pts[j][1]/3],[pts[k][0]/3,pts[k][1]/3]],[0,1,0]);
+   for(let k=0;k<pts.length;k++)g.wall(pts[k],pts[(k+1)%pts.length],h,.5,[.85,.85,.85,0],2)}}
+ // bo'sh joylarga daraxtlar
+ for(let i=0;i<500;i++){const x=(hash(i*1.31)-.5)*900,z=(hash(i*2.77)-.5)*900;if(!ok(x,z))continue;occ.add(Math.round(x/6)+"_"+Math.round(z/6));(hash(i*5.5)>.4?spruce:bareTree)(G,x,z,6+hash(i)*5,i)}
+ // boshqalar uylari (ismsiz)
+ for(const h of AREA.homes||[])houseGeo(G,h,null,lights,glows);
+ E.setLayer("world",geos);WORLD_L=lights;WORLD_G=glows;rebuildMine()}
+let WORLD_L=[],WORLD_G=[];
+function rebuildMine(){const geos={},G=m=>geos[m]||(geos[m]=new Geo()),lights=[],glows=[];
+ if(HOME&&HOME.lat){if((HOME.stage||0)===0){const[x0,z0]=toXZ(HOME.lat,HOME.lon);const a=HOME.ang||0,W0=Math.max(6,Math.min(18,HOME.w*.82))+4,D0=Math.max(6,Math.min(14,HOME.d*.82))+4,c=Math.cos(a),s=Math.sin(a);
+   const P=[[-W0/2,-D0/2],[W0/2,-D0/2],[W0/2,D0/2],[-W0/2,D0/2]].map(([u,v])=>[x0+u*c-v*s,z0+u*s+v*c]);for(let k=0;k<4;k++){const p=P[k],q=P[(k+1)%4],L=Math.hypot(q[0]-p[0],q[1]-p[1]);for(let t=0;t<L;t+=1.2){const x=p[0]+(q[0]-p[0])*t/L,z=p[1]+(q[1]-p[1])*t/L;G("wood").box(x,0,z,.08,.9,.08,0,[1,.85,.6,0],1)}G("paint").wall(p,q,.75,.06,[1,.55,.1,.6],1)}}
+  houseGeo(G,{...HOME},HOME.grow,lights,glows)}
+ if(SEL){const b=SEL,g=G("paint");for(let k=0;k<b.pts.length;k++){const p=b.pts[k],q=b.pts[(k+1)%b.pts.length];g.wall(p,q,b.h+.05,.25,[1,.8,.2,1],1);g.wall(p,q,0,.25,[1,.8,.2,1],1)}}
+ E.setLayer("mine",geos);E.lights=[...WORLD_L,...lights];E.setGlows([...WORLD_G,...glows])}
+async function loadArea(lat,lon,label){loading(true,"🗺 Xarita yuklanmoqda…");O={lat,lon,k1:111320*Math.cos(lat*Math.PI/180),k2:110540};const a=await api("uy_area",{lat,lon});
+ if(a.msg){loading(false);toast(a.msg);return false}AREA=a;PLACE=label||PLACE;loading(true,"🏗 3D sahna qurilmoqda…");await new Promise(r=>setTimeout(r,30));
+ buildWorld();Object.assign(E.cam,{tx:0,tz:0,dist:150,pitch:.62});loading(false);$("side").hidden=false;labels();return true}
+// --- muhim joy yozuvlari (DOM) ---
+let LBL=[];function labels(){for(const l of LBL)l.el.remove();LBL=[];for(const[k,n,a,b]of AREA.p.slice(0,40)){const[x,z]=toXZ(a,b);const el=document.createElement("div");el.className="poi";el.innerHTML=`<i>${PE[k]||"📍"}</i>${n?`<span>${esc(n)}</span>`:""}`;document.body.appendChild(el);LBL.push({el,p:[x,14,z]})}}
+function placeDom(){for(const l of LBL){const q=E.project(l.p);if(!q||q[2]>E.cam.dist*3.5){l.el.style.display="none";continue}l.el.style.display="";l.el.style.transform=`translate(${q[0]|0}px,${q[1]|0}px) translate(-50%,-100%)`}
+ const pin=$("pin");if(HOME&&HOME.lat&&MODE==="build"){const[x,z]=toXZ(HOME.lat,HOME.lon);const q=E.project([x,(HOME.stage>=3?9:5)+Math.sin(performance.now()/350)*.4,z]);if(q){pin.hidden=false;pin.style.transform=`translate(${q[0]|0}px,${q[1]|0}px) translate(-50%,-100%)`}else pin.hidden=true}else pin.hidden=true}
 
-// ===================== Boshqaruv (barmoq) =====================
-const tp=new Map();let g0=null,moved=0;
-cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);tp.set(e.pointerId,[e.clientX,e.clientY]);moved=0;g0=gest()});
-cv.addEventListener("pointermove",e=>{if(!tp.has(e.pointerId))return;const prev=tp.get(e.pointerId);tp.set(e.pointerId,[e.clientX,e.clientY]);
- if(tp.size===1&&basis){const dx=e.clientX-prev[0],dy=e.clientY-prev[1];moved+=Math.abs(dx)+Math.abs(dy);const k=CAM.dist/Math.max(W,H)*1.25,b=basis;
-  let fx=b.f[0],fz=b.f[2];const fl=Math.hypot(fx,fz)||1;fx/=fl;fz/=fl;const rx=b.r[0],rz=b.r[2],rl=Math.hypot(rx,rz)||1;
-  CAM.x+=(-dx*rx/rl+dy*fx/Math.max(.45,Math.sin(CAM.pitch)))*k;CAM.z+=(-dx*rz/rl+dy*fz/Math.max(.45,Math.sin(CAM.pitch)))*k;dirty=true}
- else if(tp.size===2&&g0){const g=gest();CAM.dist=Math.max(25,Math.min(900,g0.dist*g0.len/g.len));CAM.yaw=g0.yaw+(g.ang-g0.ang);moved+=99;dirty=true}});
-function gest(){const v=[...tp.values()];if(v.length<2)return{dist:CAM.dist,yaw:CAM.yaw};return{len:Math.hypot(v[0][0]-v[1][0],v[0][1]-v[1][1])||1,ang:Math.atan2(v[1][1]-v[0][1],v[1][0]-v[0][0]),dist:CAM.dist,yaw:CAM.yaw}}
+// ===================== Kamera boshqaruvi =====================
+const tp=new Map();let g0=null,moved=0,vel=0;
+cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);tp.set(e.pointerId,{x:e.clientX,y:e.clientY,b:e.button,sh:e.shiftKey});moved=0;vel=0;g0=gest()});
+cv.addEventListener("pointermove",e=>{const pr=tp.get(e.pointerId);if(!pr)return;const dx=e.clientX-pr.x,dy=e.clientY-pr.y;pr.x=e.clientX;pr.y=e.clientY;const C=E.cam;
+ if(tp.size===1&&!(pr.b===2||pr.sh)){moved+=Math.abs(dx)+Math.abs(dy);C.yaw-=dx*.0065;vel=-dx*.0065;C.pitch=Math.min(1.45,Math.max(.16,C.pitch+dy*.0045));E.dirty=true}
+ else if(tp.size===1){pan(dx,dy);moved+=99}
+ else if(tp.size===2&&g0){const g=gest();C.dist=Math.max(14,Math.min(700,g0.dist*g0.len/g.len));pan(g.mx-g0.mx,g.my-g0.my);g0.mx=g.mx;g0.my=g.my;C.yaw=g0.yaw+(g.ang-g0.ang);moved+=99;E.dirty=true}});
+function pan(dx,dy){const C=E.cam,k=C.dist*.0016*(1/Math.max(.4,Math.sin(C.pitch)));const sx=Math.cos(C.yaw),sz=-Math.sin(C.yaw);const fx=-Math.sin(C.yaw),fz=-Math.cos(C.yaw);C.tx-=(dx*sx-dy*fx)*k;C.tz-=(dx*sz-dy*fz)*k;E.dirty=true}
+function gest(){const v=[...tp.values()];if(v.length<2)return{dist:E.cam.dist,yaw:E.cam.yaw};return{len:Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y)||1,ang:Math.atan2(v[1].y-v[0].y,v[1].x-v[0].x),dist:E.cam.dist,yaw:E.cam.yaw,mx:(v[0].x+v[1].x)/2,my:(v[0].y+v[1].y)/2}}
 const up=e=>{const was=tp.has(e.pointerId);tp.delete(e.pointerId);g0=tp.size===2?gest():null;if(was&&tp.size===0&&moved<8)tap(e.clientX,e.clientY)};
-cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",e=>{tp.delete(e.pointerId)});
-cv.addEventListener("wheel",e=>{e.preventDefault();CAM.dist=Math.max(25,Math.min(900,CAM.dist*Math.exp(e.deltaY*.0015)));dirty=true},{passive:false});
-$("rotL").onclick=()=>{rotBy(-Math.PI/4)};$("rotR").onclick=()=>{rotBy(Math.PI/4)};
-function rotBy(d){const y0=CAM.yaw;anim={t0:performance.now(),ms:400,step:t=>{CAM.yaw=y0+d*(1-Math.pow(1-t,3))}};hap()}
-$("tilt").onclick=()=>{const p0=CAM.pitch,p1=CAM.pitch>1.1?.62:1.35;anim={t0:performance.now(),ms:450,step:t=>{CAM.pitch=p0+(p1-p0)*(1-Math.pow(1-t,3))}};$("tilt").textContent=p1>1.1?"👁":"🛰";hap()};
-$("home").onclick=()=>{if(HOME&&HOME.lat){const[x,z]=toXZ(HOME.lat,HOME.lon);flyTo(x,z,70)}else flyTo(0,0,170)};
-function pip(x,y,pp){let c=false;for(let i=0,j=pp.length-1;i<pp.length;j=i++){const a=pp[i],b=pp[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
-function tap(x,y){if(MODE!=="pick")return;let best=null;for(const o of objs){if(!o.ref||!o.ref.scr||o.hide)continue;if(pip(x,y,o.ref.scr)){const d=(o.m[0]-basis.C[0])**2+(o.m[2]-basis.C[2])**2;if(!best||d<best[0])best=[d,o]}}
- for(const o of objs)o.sel=false;if(!best){SEL=null;sheetPick();dirty=true;return}best[1].sel=true;SEL=best[1];hap("medium");dirty=true;sheetSel()}
+cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",e=>tp.delete(e.pointerId));cv.addEventListener("contextmenu",e=>e.preventDefault());
+cv.addEventListener("wheel",e=>{e.preventDefault();E.cam.dist=Math.max(14,Math.min(700,E.cam.dist*Math.exp(e.deltaY*.0015)));E.dirty=true},{passive:false});
+function flyTo(x,z,dist,ms,pitch,end){const C=E.cam,s={x:C.tx,z:C.tz,d:C.dist,p:C.pitch};anim={t0:performance.now(),ms:ms||1000,step:t=>{const e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;C.tx=s.x+(x-s.x)*e;C.tz=s.z+(z-s.z)*e;C.dist=s.d+((dist||s.d)-s.d)*e;if(pitch)C.pitch=s.p+(pitch-s.p)*e},end}}
+$("home").onclick=()=>{if(HOME&&HOME.lat){const[x,z]=toXZ(HOME.lat,HOME.lon);flyTo(x,z,42,1000,.5)}else flyTo(0,0,150)};
+$("night").onclick=()=>{E.night=E.night?0:1;$("night").textContent=E.night?"☀️":"🌙";E.dirty=true;hap()};
+$("snowb").onclick=()=>{E.snowOn=E.snowOn?0:1;$("snowb").style.opacity=E.snowOn?1:.45;E.dirty=true;hap()};
+function inPoly(x,z,pp){let c=false;for(let i=0,j=pp.length-1;i<pp.length;j=i++){const a=pp[i],b=pp[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+function tap(sx,sy){if(MODE!=="pick")return;let hit=null;for(const y of[12,9,6,3,.5]){const p=E.groundAt(sx,sy,y);if(!p)continue;const gk=Math.floor(p[0]/40)+"_"+Math.floor(p[2]/40);
+  for(const dxg of[-1,0,1])for(const dzg of[-1,0,1]){const k=(Math.floor(p[0]/40)+dxg)+"_"+(Math.floor(p[2]/40)+dzg);for(const i of GRID.get(k)||[]){const b=BLD[i];if(b.h>=y-.2&&inPoly(p[0],p[2],b.pts)){hit=b;break}}if(hit)break}if(hit)break}
+ SEL=hit;rebuildMine();if(!hit){sheetPick();return}hap("medium");sheetSel()}
 
-// ===================== Ekran panellari =====================
-const SH=$("sh");SH.addEventListener("click",e=>{if(e.target.closest("h3")){SH.classList.toggle("mini");dirty=true;hap()}});
-function sheetStart(){MODE="start";$("hint").hidden=true;SH.innerHTML=`<h3>🏡 Uyingiz qayerda?</h3><p>Xaritadan o'z uyingizni (yoki o'zingizga yoqqan uyni) tanlang va uni tangalaringizga quring: poydevor, g'isht, tom, eshik-deraza, bezaklar.</p>
+// ===================== Panellar =====================
+const SH=$("sh");SH.addEventListener("click",e=>{if(e.target.closest("h3")){SH.classList.toggle("mini");hap()}});
+function sheetStart(){MODE="start";$("hint").hidden=true;SH.classList.remove("mini");SH.innerHTML=`<h3>🏡 Uyingiz qayerda?</h3><p>Xaritadan o'z uyingizni (yoki o'zingizga yoqqan uyni) tanlang va uni tangalaringizga quring: poydevor, g'isht, tom, eshik-deraza, bezaklar.</p>
  <div class="pick"><button class="pc" id="pO"><i>🏘</i><span><b>Oqoltin MFY</b>Shahrixon tumani, Andijon viloyati</span></button>
  <button class="pc" id="pG"><i>📍</i><span><b>Joylashuvim bo'yicha</b>Telefon joylashuvini aniqlaydi</span></button>
  <button class="pc" id="pS"><i>🔎</i><span><b>Boshqa joy</b>Shahar yoki qishloq nomini qidiring</span></button></div>
@@ -220,14 +237,13 @@ function sheetStart(){MODE="start";$("hint").hidden=true;SH.innerHTML=`<h3>🏡 
  $("pG").onclick=()=>{if(!navigator.geolocation){toast("Joylashuvni aniqlab bo'lmadi");return}loading(true,"📍 Joylashuv aniqlanmoqda…");navigator.geolocation.getCurrentPosition(async p=>{loading(false);if(await loadArea(p.coords.latitude,p.coords.longitude,"Mening joyim"))sheetPick()},()=>{loading(false);toast("Joylashuvga ruxsat berilmadi. «Boshqa joy» orqali qidiring")},{enableHighAccuracy:true,timeout:15000})};
  $("pS").onclick=()=>{$("sBox").hidden=false;$("sQ").focus()};
  $("sGo").onclick=async()=>{const q=$("sQ").value.trim();if(q.length<2)return;$("sRes").innerHTML="<p>Qidirilmoqda…</p>";const r=await api("uy_geo",{q});$("sRes").innerHTML=(r.list||[]).length?r.list.map((x,i)=>`<button data-i="${i}">📍 ${esc(x.name)}</button>`).join(""):"<p>Hech narsa topilmadi</p>";
-  $("sRes").onclick=async e=>{const bt=e.target.closest("[data-i]");if(!bt)return;const x=r.list[Number(bt.dataset.i)];if(await loadArea(x.lat,x.lon,x.name.split(",")[0]))sheetPick()}};
-}
-function sheetPick(){MODE="pick";$("hint").hidden=false;$("hint").textContent="👆 Uyingiz ustiga bosing";SH.innerHTML=`<h3>👆 Uyingizni tanlang</h3><p>Xaritani bir barmoq bilan suring, ikki barmoq bilan yaqinlashtiring va buring. O'z uyingiz ustiga bosing.</p><button class="go2" id="chg">🔁 Boshqa joyni tanlash</button>`;$("chg").onclick=sheetStart}
-function sheetSel(){const o=SEL;const bb=bboxOf(o.ref.pts);const ok=bb.w>=4&&bb.d>=4&&bb.w<=60&&bb.d<=60;
+  $("sRes").onclick=async e=>{const bt=e.target.closest("[data-i]");if(!bt)return;const x=r.list[Number(bt.dataset.i)];if(await loadArea(x.lat,x.lon,x.name.split(",")[0]))sheetPick()}}}
+function sheetPick(){MODE="pick";$("hint").hidden=false;$("hint").textContent="👆 Uyingiz ustiga bosing";SH.classList.remove("mini");SH.innerHTML=`<h3>👆 Uyingizni tanlang</h3><p>1 barmoq bilan aylantiring, 2 barmoq bilan suring va yaqinlashtiring. O'z uyingiz ustiga bosing.</p><button class="go2" id="chg">🔁 Boshqa joyni tanlash</button>`;$("chg").onclick=sheetStart}
+function sheetSel(){const o=SEL;const bb=bboxOf(o.pts);const ok=bb.w>=4&&bb.d>=4&&bb.w<=60&&bb.d<=60;
  SH.innerHTML=`<h3>🏠 Shu uymi?</h3><p>${ok?`O'lchami taxminan ${Math.round(bb.w)} × ${Math.round(bb.d)} m. Tanlasangiz, shu joyda o'z uyingizni qurasiz.`:"Bu bino juda kichik yoki juda katta, boshqasini tanlang."}</p>${ok?`<button class="go" id="cl">✅ Shu uy meniki</button>`:""}<button class="go2" id="cn">Bekor qilish</button>`;
- $("cn").onclick=()=>{o.sel=false;SEL=null;dirty=true;sheetPick()};
- if(ok)$("cl").onclick=async()=>{const[la,lo]=toLL(bb.x,bb.z);$("cl").disabled=true;const r=await api("uy_claim",{osm:o.ref.id,lat:la,lon:lo,w:bb.w,d:bb.d,ang:bb.ang,place:PLACE});if(r.msg){toast(r.msg);$("cl").disabled=false;return}
-  HOME=r.home;ME=r.me;showBal();o.sel=false;SEL=null;build();const[x,z]=toXZ(HOME.lat,HOME.lon);flyTo(x,z,60,1100);hap("heavy");toast("🎉 Bu endi sizning uyingiz!");sheetBuild()}}
+ $("cn").onclick=()=>{SEL=null;rebuildMine();sheetPick()};
+ if(ok)$("cl").onclick=async()=>{const[la,lo]=toLL(bb.x,bb.z);$("cl").disabled=true;const r=await api("uy_claim",{osm:o.id,lat:la,lon:lo,w:bb.w,d:bb.d,ang:bb.ang,place:PLACE});if(r.msg){toast(r.msg);$("cl").disabled=false;return}
+  HOME=r.home;ME=r.me;showBal();SEL=null;buildWorld();const[x,z]=toXZ(HOME.lat,HOME.lon);flyTo(x,z,42,1300,.5);hap("heavy");toast("🎉 Bu endi sizning uyingiz!");sheetBuild()}}
 function showBal(){$("bal").textContent=fmt(ME&&ME.bal)}
 function sheetBuild(){MODE="build";$("hint").hidden=true;const st=HOME.stage||0,S=CAT.stages,nx=S[st],dc=HOME.decor||{};
  SH.innerHTML=`<h3>🏡 Mening uyim ${HOME.place?`<small style="opacity:.6;font-size:12px">· ${esc(HOME.place)}</small>`:""}</h3>
@@ -237,17 +253,24 @@ function sheetBuild(){MODE="build";$("hint").hidden=true;const st=HOME.stage||0,
  ${st>=5?`<div class="lbl">DEVOR RANGI</div><div class="cols" id="cW">${CAT.walls.map(c=>`<button data-w="${c}" class="${HOME.wall===c?"on":""}" style="background:${c}"></button>`).join("")}</div><div class="lbl">TOM RANGI</div><div class="cols" id="cR">${CAT.roofs.map(c=>`<button data-r="${c}" class="${HOME.roof===c?"on":""}" style="background:${c}"></button>`).join("")}</div>`:""}
  <button class="go2" id="mv">🔁 Uyni boshqa joyga ko'chirish</button>`;
  if(nx)$("bd").onclick=async()=>{const b=$("bd");b.disabled=true;const r=await api("uy_build");if(r.msg){toast(r.msg);b.disabled=false;return}grow(r)};
- SH.querySelector(".dec").onclick=async e=>{const b=e.target.closest("[data-d]");if(!b||b.disabled)return;b.disabled=true;const r=await api("uy_decor",{k:b.dataset.d});if(r.msg){toast(r.msg);b.disabled=false;return}HOME=r.home;ME=r.me;showBal();build();hap("medium");const[x,z]=toXZ(HOME.lat,HOME.lon);const p=proj(x,2,z);if(p)confetti(p[0],p[1]);sheetBuild()};
- const col=async(w,r0)=>{const r=await api("uy_color",{wall:w,roof:r0});if(r.msg){toast(r.msg);return}HOME=r.home;build();sheetBuild();hap()};
+ SH.querySelector(".dec").onclick=async e=>{const b=e.target.closest("[data-d]");if(!b||b.disabled)return;b.disabled=true;const r=await api("uy_decor",{k:b.dataset.d});if(r.msg){toast(r.msg);b.disabled=false;return}HOME=r.home;ME=r.me;showBal();rebuildMine();hap("medium");burstAtHome();sheetBuild()};
+ const col=async(w,r0)=>{const r=await api("uy_color",{wall:w,roof:r0});if(r.msg){toast(r.msg);return}HOME=r.home;rebuildMine();sheetBuild();hap()};
  if($("cW")){$("cW").onclick=e=>{const b=e.target.closest("[data-w]");if(b)col(b.dataset.w,HOME.roof)};$("cR").onclick=e=>{const b=e.target.closest("[data-r]");if(b)col(HOME.wall,b.dataset.r)}}
- $("mv").onclick=()=>{if(confirm("Uyingiz qurilishi saqlanadi va yangi joyga ko'chadi. Davom etamizmi?"))sheetStart()};
-}
-function grow(r){const old=HOME.stage||0;HOME=r.home;ME=r.me;showBal();const k=HOME.stage;const[x,z]=toXZ(HOME.lat,HOME.lon);flyTo(x,z,Math.min(CAM.dist,75),500);
- HOME.grow={k,t:0};build();anim={t0:performance.now(),ms:1300,step:t=>{HOME.grow.t=1-Math.pow(1-t,3);if(Math.random()<.5)build()},end:()=>{delete HOME.grow;build();const p=proj(x,4,z);if(p)confetti(p[0],p[1]);try{TG.HapticFeedback.notificationOccurred("success")}catch(e){}toast(`🎉 ${r.built} tayyor!`);sheetBuild()}};hap("heavy")}
-
+ $("mv").onclick=()=>{if(confirm("Uyingiz qurilishi saqlanadi va yangi joyga ko'chadi. Davom etamizmi?"))sheetStart()}}
+function burstAtHome(){const[x,z]=toXZ(HOME.lat,HOME.lon);const q=E.project([x,4,z]);if(q)confetti(q[0],q[1])}
+function grow(r){HOME=r.home;ME=r.me;showBal();const k=HOME.stage;const[x,z]=toXZ(HOME.lat,HOME.lon);flyTo(x,z,Math.min(E.cam.dist,46),500);
+ HOME.grow={k,t:0};const t0=performance.now();const tick=()=>{const t=Math.min(1,(performance.now()-t0)/1300);HOME.grow.t=1-Math.pow(1-t,3);rebuildMine();if(t<1)requestAnimationFrame(tick);else{delete HOME.grow;rebuildMine();burstAtHome();try{TG.HapticFeedback.notificationOccurred("success")}catch(e){}toast(`🎉 ${r.built} tayyor!`);sheetBuild()}};tick();hap("heavy")}
+// konfetti (DOM ustidagi yengil canvas)
+const fx=$("fx"),fc=fx.getContext("2d");let parts=[];function confetti(x,y){const C=["#ffd54a","#ff4d6d","#4fc3ff","#7dffb3","#b77dff","#ffffff"];for(let i=0;i<90;i++){const a=-Math.PI/2+(Math.random()-.5)*2.4,sp=4+Math.random()*7;parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:1,s:4+Math.random()*4,c:C[i%6]})}}
+function drawFx(){if(fx.width!==innerWidth){fx.width=innerWidth;fx.height=innerHeight}fc.clearRect(0,0,fx.width,fx.height);for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.l-=.018;if(p.l<=0){parts.splice(i,1);continue}fc.globalAlpha=p.l;fc.fillStyle=p.c;fc.fillRect(p.x,p.y,p.s,p.s*.6)}fc.globalAlpha=1}
+// ===================== Tsikl: faqat kerak bo'lganda chizadi =====================
+let lastPose="";function loop(){if(anim){const t=Math.min(1,(performance.now()-anim.t0)/anim.ms);anim.step(t);E.dirty=true;if(t>=1){const f=anim.end;anim=null;f&&f()}}
+ if(!tp.size&&Math.abs(vel)>.0004){E.cam.yaw+=vel;vel*=.92;E.dirty=true}
+ const C=E.cam,pose=[C.tx,C.tz,C.dist,C.yaw,C.pitch].map(v=>v.toFixed(3)).join();if(pose!==lastPose){lastPose=pose;E.dirty=true}
+ if(E.dirty||E.snowOn||HOME&&HOME.grow){E.render();placeDom()}else if(MODE==="build")placeDom();if(parts.length||fx.dataset.c){drawFx();fx.dataset.c=parts.length?"1":""}requestAnimationFrame(loop)}
 // ===================== Boshlash =====================
-(async()=>{size();loop();const r=await api("uy_info");if(r.msg||!r.cat){loading(false);toast(r.msg||"Kirib bo'lmadi");return}CAT={...r.cat,oqoltin:r.oqoltin};ME=r.me;HOME=r.home;showBal();
- if(HOME&&HOME.lat){if(await loadArea(HOME.lat,HOME.lon,HOME.place)){const[x,z]=toXZ(HOME.lat,HOME.lon);CAM.x=x;CAM.z=z;CAM.dist=80;sheetBuild()}else{loading(false);sheetStart()}}
+(async()=>{loop();const r=await api("uy_info");if(r.msg||!r.cat){loading(false);toast(r.msg||"Kirib bo'lmadi");return}CAT={...r.cat,oqoltin:r.oqoltin};ME=r.me;HOME=r.home;showBal();
+ if(HOME&&HOME.lat){if(await loadArea(HOME.lat,HOME.lon,HOME.place)){const[x,z]=toXZ(HOME.lat,HOME.lon);Object.assign(E.cam,{tx:x,tz:z,dist:46,pitch:.5});sheetBuild()}else{loading(false);sheetStart()}}
  else{loading(false);sheetStart()}})();
 })();
 </script>

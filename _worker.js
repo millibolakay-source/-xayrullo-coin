@@ -363,6 +363,7 @@ const UY = {
     gul: { n: "Gulzor", e: "🌷", c: 200000, max: 6, need: 0 },
     chiroq: { n: "Chiroq", e: "💡", c: 500000, max: 4, need: 2 },
     sori: { n: "So'ri", e: "🛏", c: 1200000, max: 1, need: 3 },
+    panjara: { n: "Panjara", e: "🚧", c: 1000000, max: 1, need: 1 },
   },
   walls: ["#e9dcc4", "#f4f1ea", "#f2d7a6", "#cfe3f2", "#d9ead3", "#f6c9c9", "#e7d3f0", "#c8b29a"],
   roofs: ["#3b6db5", "#2f8f5b", "#a8432f", "#5b5f66"],
