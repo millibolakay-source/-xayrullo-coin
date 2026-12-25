@@ -1546,6 +1546,22 @@ async function onRequest({ request, env, params }) {
       else await db.prepare(`INSERT INTO homes (uid, osm, lat, lon, w, d, ang, place, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(u.id, osm, lat, lon, w, d, ang, place, now).run();
       return done({ ok: true });
     }
+    if (path === "uy_job") { // 🚕 taksi ishi: boshlash va tugatish (kuniga 15 marta, masofa va vaqt tekshiriladi)
+      const K = `job_${u.id}`, day = new Date(Date.now() + 18e6).toISOString().slice(0, 10), DK = `jobd_${u.id}_${day}`;
+      const getk = async (k) => { const v = (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(k).first())?.v; return v ? JSON.parse(v) : null; };
+      const putk = (k, v) => db.prepare(`INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k, JSON.stringify(v)).run();
+      const cnt = (await getk(DK)) || 0;
+      if (body.act === "start") { if (cnt >= 15) return json({ msg: "Bugungi 15 ta buyurtma bajarildi 🙂 Ertaga davom etamiz" });
+        const dist = Math.max(100, Math.min(1500, Math.round(Number(body.dist) || 0))); await putk(K, { t: Date.now(), dist }); return json({ ok: true, left: 15 - cnt }); }
+      if (body.act === "done") { const j = await getk(K); if (!j) return json({ msg: "Faol buyurtma yo'q" });
+        const el = (Date.now() - j.t) / 1000; await db.prepare(`DELETE FROM kv WHERE k=?`).bind(K).run();
+        if (el < Math.max(15, j.dist / 22)) return json({ msg: "Juda tez — buyurtma hisoblanmadi" }); if (el > 1500) return json({ msg: "Buyurtma muddati o'tdi" });
+        if (cnt >= 15) return json({ msg: "Bugungi limit tugadi" });
+        const r = Math.min(4000, 400 + Math.round(j.dist * 3)); await save(db, u); await db.prepare(`UPDATE users SET bal = bal + ? WHERE id=?`).bind(r, u.id).run(); await putk(DK, cnt + 1);
+        const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return json({ ok: true, reward: r, left: 14 - cnt, me: publicState(f) }); }
+      if (body.act === "cancel") { await db.prepare(`DELETE FROM kv WHERE k=?`).bind(K).run(); return json({ ok: true }); }
+      return json({ msg: "?" });
+    }
     const h = await mine(); if (!h) return json({ msg: "Avval uyingizni tanlang" });
     if (path === "uy_build") {
       const st = UY.stages[h.stage]; if (!st) return json({ msg: "Uyingiz to'liq qurilgan 🎉" });

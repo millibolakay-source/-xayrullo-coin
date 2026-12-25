@@ -58,12 +58,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 <body>
 <canvas id="cv"></canvas>
 <div class="top"><button class="ib" id="back" aria-label="Orqaga">←</button><h1 id="ttl">🏡 Mening uyim</h1><span class="bal">🪙 <b id="bal">…</b></span></div>
-<div class="side" id="side" hidden><button class="ib" id="home" aria-label="Uyimga">🏠</button><button class="ib" id="night" aria-label="Kun yoki tun">🌙</button><button class="ib" id="snowb" aria-label="Qor">❄️</button><button class="ib" id="car" aria-label="Mashina">🚗</button></div><div class="drv" id="drv" hidden><div class="g"><button id="dL">◀</button><button id="dR">▶</button></div><div class="g"><button id="dBrk">▼</button><button id="dGas">▲</button></div></div><div class="spd" id="spd" hidden>0 km/soat</div><button class="dx" id="dx" hidden>✕ Chiqish</button><div id="pin" class="pin" hidden>🏠</div><canvas id="fx"></canvas>
+<div class="side" id="side" hidden><button class="ib" id="home" aria-label="Uyimga">🏠</button><button class="ib" id="night" aria-label="Kun yoki tun">🌙</button><button class="ib" id="snowb" aria-label="Qor">❄️</button><button class="ib" id="car" aria-label="Mashina">🚗</button></div><div id="pin" class="pin" hidden>🏠</div><canvas id="fx"></canvas>
 <div class="hint" id="hint" hidden></div>
 <div class="osm">© OpenStreetMap hissadorlari</div>
 <div class="sheet" id="sh"></div>
 <div class="load" id="load"><div class="spin"></div><div id="loadT">Yuklanmoqda…</div></div>
-<script src="/uy3d.js"></script>
+<script src="/uy3d.js?v=3"></script><script src="/uy-car.js?v=3"></script><script src="/uy-traffic.js?v=3"></script><script src="/uy-audio.js?v=3"></script><script src="/uy-hud.js?v=3"></script><script src="/uy-game.js?v=3"></script>
 <script>
 (function(){
 const TG=window.Telegram&&Telegram.WebApp;try{TG.ready();TG.expand();TG.disableVerticalSwipes&&TG.disableVerticalSwipes()}catch(e){}
@@ -118,6 +118,8 @@ function spruce(G,x,z,h,seed){G("bark").cyl(x,0,z,.22,.12,h*.35,6,[1,1,1,0]);con
 function bareTree(G,x,z,h,seed){const b=G("bark");const top=b.cyl(x,0,z,.3,.18,h*.45,6,[1,1,1,0]);const n=4+Math.floor(rnd(seed)*3);
  for(let k=0;k<n;k++){const a=k/n*6.283+rnd(seed+k)*.8,el=.55+rnd(seed+k*3)*.35;const d=V.norm([Math.cos(a)*Math.cos(el),Math.sin(el),Math.sin(a)*Math.cos(el)]);const y0=h*(.32+rnd(seed+k*5)*.12),len=h*(.35+rnd(seed+k*7)*.2);
   const e=b.cyl(x,y0,z,.15,.06,len,5,[1,1,1,0],d);for(let j=0;j<2;j++){const a2=a+(j?.7:-.7),d2=V.norm([Math.cos(a2)*.7,.75,Math.sin(a2)*.7]);b.cyl(e[0]-d[0]*len*.3,e[1]-d[1]*len*.3,e[2]-d[2]*len*.3,.06,.02,len*.5,4,[1,1,1,0],d2)}}}
+function terak(G,x,z,h,seed){const b=G("bark");b.cyl(x,0,z,.26,.07,h,6,[.92,.9,.86,0]);const n=9;
+ for(let k=0;k<n;k++){const a=k/n*6.283+rnd(seed+k)*.9,y0=h*(.18+k/n*.62),len=h*(.22-k/n*.1)+1,d=V.norm([Math.cos(a)*.22,1,Math.sin(a)*.22]);b.cyl(x,y0,z,.08,.02,len,4,[.92,.9,.86,0],d)}}
 function lampPost(G,x,z,h,lights,glows,warm){const m=G("iron"),col=[.13,.14,.16,0];m.cyl(x,0,z,.11,.08,h,6,col);m.box(x,h-.05,z,.5,.08,.5,0,col,1);const lc=warm?[1,.72,.42]:[.85,.9,1];G("glass").box(x,h-.45,z,.34,.4,.34,0,[1,.95,.8,1],1);
  lights.push({p:[x,h-.3,z],c:lc});glows.push({p:[x,h-.3,z],c:lc,s:2.6,pool:7})}
 // --- O'z uyi va boshqalar uyi ---
@@ -166,12 +168,13 @@ function buildWorld(){const geos={},G=m=>geos[m]||(geos[m]=new Geo()),lights=[],
  const R=1500;G("snow").quad([-R,0,R],[R,0,R],[R,0,-R],[-R,0,-R],[1,1,1,0],[[0,0],[2*R/9,0],[2*R/9,2*R/9],[0,2*R/9]],[0,1,0]);
  const homeOsm=HOME&&String(HOME.osm),other=new Map((AREA.homes||[]).map(h=>[String(h.osm),h]));
  // ko'chalar + chiroqlar + daraxtlar
- const occ=new Set();const ok=(x,z)=>!occ.has(Math.round(x/6)+"_"+Math.round(z/6));
+ let TER=0;const occ=new Set();const ok=(x,z)=>!occ.has(Math.round(x/6)+"_"+Math.round(z/6));
  for(const[t,ll]of AREA.r){const w=RW[t]||5,mat=(t==="footway"||t==="path"||t==="pedestrian"||t==="steps")?"paving":"asphalt";const pts=ll.map(([a,b])=>toXZ(a,b));let u=0;
   for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l*w/2,nz=dx/l*w/2;const y=mat==="paving"?.05:.04;
    G(mat).quad([a[0]-nx,y,a[1]-nz],[b[0]-nx,y,b[1]-nz],[b[0]+nx,y,b[1]+nz],[a[0]+nx,y,a[1]+nz],[1,1,1,0],[[u/6,0],[(u+l)/6,0],[(u+l)/6,w/6],[u/6,w/6]],[0,1,0]);
    for(let k=0;k<l;k+=5)occ.add(Math.round((a[0]+dx*k/l)/6)+"_"+Math.round((a[1]+dz*k/l)/6));
    if(w>=5){for(let k=12;k<l;k+=38){const side=(Math.floor((u+k)/38)%2?1:-1),px=a[0]+dx*k/l-dz/l*side*(w/2+1.2),pz=a[1]+dz*k/l+dx/l*side*(w/2+1.2);if(lights.length<260)lampPost(G,px,pz,6.2,lights,glows,true)}
+    if(TER<700&&l>24){const sd=hash(u*1.3+l)>.5?1:-1;for(let k=4;k<l-3&&TER<700;k+=7){const off=w/2+2.3,px=a[0]+dx*k/l-dz/l*sd*off,pz=a[1]+dz*k/l+dx/l*sd*off;if(hash(px+pz)>.12){terak(G,px,pz,13+hash(px*2)*5,px*3+pz);TER++}}}
     for(let k=8;k<l;k+=15){const side=(Math.floor((u+k)/15)%2?1:-1),off=w/2+3.4+hash(u+k)*2,px=a[0]+dx*k/l-dz/l*side*off,pz=a[1]+dz*k/l+dx/l*side*off;if(hash(px*3+pz)>.5)(hash(px+pz*7)>.45?spruce:bareTree)(G,px,pz,6+hash(px)*4,px+pz)}}
    u+=l}}
  // binolar (+ xaritada chizilmagan joylarga ko'cha bo'ylab avtomatik uylar)
@@ -225,20 +228,19 @@ function placeDom(){for(const l of LBL){const q=E.project(l.p);if(!q||q[2]>E.cam
 const tp=new Map();let g0=null,moved=0,vel=0;
 cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);tp.set(e.pointerId,{x:e.clientX,y:e.clientY,b:e.button,sh:e.shiftKey});moved=0;vel=0;g0=gest()});
 cv.addEventListener("pointermove",e=>{const pr=tp.get(e.pointerId);if(!pr)return;const dx=e.clientX-pr.x,dy=e.clientY-pr.y;pr.x=e.clientX;pr.y=e.clientY;const C=E.cam;
- if(MODE==="drive"){if(tp.size===1){DRV.cy-=dx*.006;DRV.cp=Math.min(.95,Math.max(.06,DRV.cp+dy*.004))}else if(tp.size===2&&g0){const g=gest();DRV.dist=Math.max(6,Math.min(40,DRV.d0*g0.len/g.len))}return}
+ if(MODE==="drive"){if(tp.size===1)UY.game.drag(dx,dy);else if(tp.size===2&&g0){const g=gest();UY.game.pinch(g0.len/g.len);g0.len=g.len}return}
  if(tp.size===1&&!(pr.b===2||pr.sh)){moved+=Math.abs(dx)+Math.abs(dy);C.yaw-=dx*.0065;vel=-dx*.0065;C.pitch=Math.min(1.45,Math.max(.16,C.pitch+dy*.0045));E.dirty=true}
  else if(tp.size===1){pan(dx,dy);moved+=99}
  else if(tp.size===2&&g0){const g=gest();C.dist=Math.max(14,Math.min(700,g0.dist*g0.len/g.len));pan(g.mx-g0.mx,g.my-g0.my);g0.mx=g.mx;g0.my=g.my;C.yaw=g0.yaw+(g.ang-g0.ang);moved+=99;E.dirty=true}});
 function pan(dx,dy){const C=E.cam,k=C.dist*.0016*(1/Math.max(.4,Math.sin(C.pitch)));const sx=Math.cos(C.yaw),sz=-Math.sin(C.yaw);const fx=-Math.sin(C.yaw),fz=-Math.cos(C.yaw);C.tx-=(dx*sx-dy*fx)*k;C.tz-=(dx*sz-dy*fz)*k;E.dirty=true}
 function gest(){const v=[...tp.values()];if(v.length<2)return{dist:E.cam.dist,yaw:E.cam.yaw};return{len:Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y)||1,ang:Math.atan2(v[1].y-v[0].y,v[1].x-v[0].x),dist:E.cam.dist,yaw:E.cam.yaw,mx:(v[0].x+v[1].x)/2,my:(v[0].y+v[1].y)/2}}
-cv.addEventListener("pointerdown",()=>{if(MODE==="drive")DRV.d0=DRV.dist});
 const up=e=>{const was=tp.has(e.pointerId);tp.delete(e.pointerId);g0=tp.size===2?gest():null;if(was&&tp.size===0&&moved<8)tap(e.clientX,e.clientY)};
 cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",e=>tp.delete(e.pointerId));cv.addEventListener("contextmenu",e=>e.preventDefault());
 cv.addEventListener("wheel",e=>{e.preventDefault();E.cam.dist=Math.max(14,Math.min(700,E.cam.dist*Math.exp(e.deltaY*.0015)));E.dirty=true},{passive:false});
 function flyTo(x,z,dist,ms,pitch,end){const C=E.cam,s={x:C.tx,z:C.tz,d:C.dist,p:C.pitch};anim={t0:performance.now(),ms:ms||1000,step:t=>{const e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;C.tx=s.x+(x-s.x)*e;C.tz=s.z+(z-s.z)*e;C.dist=s.d+((dist||s.d)-s.d)*e;if(pitch)C.pitch=s.p+(pitch-s.p)*e},end}}
 $("home").onclick=()=>{if(HOME&&HOME.lat){const[x,z]=toXZ(HOME.lat,HOME.lon);flyTo(x,z,42,1000,.5)}else flyTo(0,0,150)};
-$("night").onclick=()=>{E.night=E.night?0:1;$("night").textContent=E.night?"☀️":"🌙";E.dirty=true;hap()};
-$("snowb").onclick=()=>{E.snowOn=E.snowOn?0:1;$("snowb").style.opacity=E.snowOn?1:.45;E.dirty=true;hap()};
+$("night").onclick=()=>{E.tod=((E.tod||0)+1)%3;E.night=E.tod?1:0;$("night").textContent=["🌙","🌙","☀️"][E.tod];toast(["☀️ Kunduz","🌆 Kechqurun","🌙 Tun"][E.tod]);E.dirty=true;hap()};
+$("snowb").onclick=()=>{if(E.weather!=="rain"&&E.snowOn){E.weather="rain";$("snowb").textContent="🌧";toast("🌧 Yomg'ir")}else if(E.weather==="rain"){E.weather="snow";E.snowOn=0;$("snowb").textContent="❄️";$("snowb").style.opacity=.45;toast("❄️ Qor (yog'masdan)")}else{E.snowOn=1;$("snowb").style.opacity=1;toast("❄️ Qor yog'moqda")}E.dirty=true;hap()};
 function inPoly(x,z,pp){let c=false;for(let i=0,j=pp.length-1;i<pp.length;j=i++){const a=pp[i],b=pp[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
 function tap(sx,sy){if(MODE!=="pick")return;let hit=null;for(const y of[12,9,6,3,.5]){const p=E.groundAt(sx,sy,y);if(!p)continue;const gk=Math.floor(p[0]/40)+"_"+Math.floor(p[2]/40);
   for(const dxg of[-1,0,1])for(const dzg of[-1,0,1]){const k=(Math.floor(p[0]/40)+dxg)+"_"+(Math.floor(p[2]/40)+dzg);for(const i of GRID.get(k)||[]){const b=BLD[i];if(b.h>=y-.2&&inPoly(p[0],p[2],b.pts)){hit=b;break}}if(hit)break}if(hit)break}
@@ -285,47 +287,21 @@ function sheetBuild(){MODE="build";$("hint").hidden=true;const st=HOME.stage||0,
 function burstAtHome(){const[x,z]=toXZ(HOME.lat,HOME.lon);const q=E.project([x,4,z]);if(q)confetti(q[0],q[1])}
 function grow(r){HOME=r.home;ME=r.me;showBal();const k=HOME.stage;const[x,z]=toXZ(HOME.lat,HOME.lon);flyTo(x,z,Math.min(E.cam.dist,46),500);
  HOME.grow={k,t:0};const t0=performance.now();const tick=()=>{const t=Math.min(1,(performance.now()-t0)/1300);HOME.grow.t=1-Math.pow(1-t,3);rebuildMine();if(t<1)requestAnimationFrame(tick);else{delete HOME.grow;rebuildMine();burstAtHome();try{TG.HapticFeedback.notificationOccurred("success")}catch(e){}toast(`🎉 ${r.built} tayyor!`);sheetBuild()}};tick();hap("heavy")}
-// ===================== 🚗 Mashina: mahallada haydash =====================
-const DRV={x:0,z:0,a:0,v:0,cy:0,cp:.3,dist:12,d0:12,keys:{},prev:"pick",built:false,trail:0};
-function carGeo(){const geos={},G=m=>geos[m]||(geos[m]=new Geo());const P=[.12,.36,.78,0],D=[.06,.065,.075,0],K=[.03,.03,.035,0];
- G("carpaint").box(0,.34,0,1.82,.62,4.3,0,P,1);G("carpaint").box(0,.96,1.55,1.74,.08,1.05,0,P,1);G("carpaint").box(0,.96,-1.75,1.74,.1,.75,0,P,1);
- G("glass").box(0,.96,-.18,1.62,.62,2.05,0,[.09,.12,.16,0],1);G("carpaint").box(0,1.58,-.25,1.58,.07,1.75,0,P,1);
- for(const sx of[-1,1])for(const sz of[-1,1])G("carpaint").box(sx*.79,.96,-.18+sz*1.0,.06,.62,.1,0,P,1);
- G("iron").box(0,.2,2.18,1.86,.3,.18,0,D,1);G("iron").box(0,.2,-2.18,1.86,.3,.18,0,D,1);G("iron").box(0,.5,2.26,.9,.18,.04,0,K,1);
- for(const sx of[-1,1]){G("glass").box(sx*.62,.62,2.16,.42,.16,.1,0,[1,.97,.85,1],1);G("glass").box(sx*.66,.66,-2.16,.36,.14,.1,0,[1,.08,.05,1],1);G("iron").box(sx*.95,1.0,.85,.18,.1,.12,0,D,1)}
- for(const sx of[-1,1])for(const sz of[-1.38,1.38]){G("tire").cyl(sx*.72,.37,sz,.37,.37,.28,14,K,[sx,0,0]);G("metal").cyl(sx*1.0,.37,sz,.2,.2,.02,10,[.8,.82,.86,0],[sx,0,0])}
- E.setLayer("car",geos);DRV.built=true}
-function carXf(){const c=Math.cos(DRV.a),s=Math.sin(DRV.a);E.xf.car=new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,DRV.x,0,DRV.z,1])}
-function nearRoadPt(x,z){let best=null;for(const[a,b]of segs()){const dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz||1;let t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/l2));const px=a[0]+dx*t,pz=a[1]+dz*t,d=Math.hypot(x-px,z-pz);if(!best||d<best.d)best={d,x:px,z:pz,a:Math.atan2(dx,dz)}}return best}
+// ===================== 🚗 Haydash rejimi (modullar: uy-car, uy-traffic, uy-hud, uy-audio, uy-game) =====================
 function hitBld(x,z){const k0=Math.floor(x/40),k1=Math.floor(z/40);for(const dx of[-1,0,1])for(const dz of[-1,0,1])for(const i of GRID.get((k0+dx)+"_"+(k1+dz))||[]){const b=BLD[i];if(b.h>1&&inPoly(x,z,b.pts))return true}
  if(HOME&&HOME.lat&&(HOME.stage||0)>=2){const[hx,hz]=toXZ(HOME.lat,HOME.lon),a=HOME.ang||0,c=Math.cos(a),s=Math.sin(a),u=(x-hx)*c+(z-hz)*s,v=-(x-hx)*s+(z-hz)*c;if(Math.abs(u)<Math.max(6,Math.min(18,HOME.w*.82))/2+.6&&Math.abs(v)<Math.max(6,Math.min(14,HOME.d*.82))/2+.6)return true}return false}
-function driveStart(){if(!AREA){toast("Avval xarita yuklansin");return}DRV.prev=MODE;MODE="drive";if(!DRV.built)carGeo();
- let sx=E.cam.tx,sz=E.cam.tz;if(HOME&&HOME.lat)[sx,sz]=toXZ(HOME.lat,HOME.lon);const r=nearRoadPt(sx,sz);if(r&&r.d<300){DRV.x=r.x;DRV.z=r.z;DRV.a=r.a}else{DRV.x=sx;DRV.z=sz+12;DRV.a=0}
- DRV.v=0;DRV.cy=0;DRV.cp=.3;DRV.dist=12;DRV.camA=DRV.a;E.cam.ty=1.3;carXf();SEL=null;rebuildMine();
- SH.hidden=true;$("hint").hidden=true;$("pin").hidden=true;$("drv").hidden=false;$("spd").hidden=false;$("dx").hidden=false;$("back").style.visibility="hidden";$("car").hidden=true;E.dirty=true;hap("heavy");toast("🚗 ▲ — gaz, ▼ — tormoz, ◀ ▶ — rul")}
-function driveStop(){MODE=DRV.prev;E.setLayer("car",{});DRV.built=false;E.dynL=[];E.cam.ty=0;SH.hidden=false;$("drv").hidden=true;$("spd").hidden=true;$("dx").hidden=true;$("back").style.visibility="";$("car").hidden=false;
- Object.assign(E.cam,{dist:46,pitch:.55});if(MODE==="build"&&HOME)sheetBuild();else if(MODE==="pick")sheetPick();else sheetStart();E.dirty=true}
-$("car").onclick=driveStart;$("dx").onclick=driveStop;
-for(const[id,k]of[["dL","l"],["dR","r"],["dGas","g"],["dBrk","b"]]){const el=$(id);const on=e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}DRV.keys[k]=1;el.classList.add("on");hap()},off=()=>{DRV.keys[k]=0;el.classList.remove("on")};
- el.addEventListener("pointerdown",on);el.addEventListener("pointerup",off);el.addEventListener("pointercancel",off);el.addEventListener("lostpointercapture",off);el.addEventListener("contextmenu",e=>e.preventDefault())}
-addEventListener("keydown",e=>{const m={ArrowUp:"g",ArrowDown:"b",ArrowLeft:"l",ArrowRight:"r",w:"g",s:"b",a:"l",d:"r"}[e.key];if(m&&MODE==="drive"){DRV.keys[m]=1;e.preventDefault()}});
-addEventListener("keyup",e=>{const m={ArrowUp:"g",ArrowDown:"b",ArrowLeft:"l",ArrowRight:"r",w:"g",s:"b",a:"l",d:"r"}[e.key];if(m)DRV.keys[m]=0});
-let lastT=performance.now();
-function driveStep(dt){const K=DRV.keys,MAX=17,REV=-5;
- if(K.g)DRV.v=Math.min(MAX,DRV.v+(DRV.v<0?14:6.5)*dt);else if(K.b)DRV.v=Math.max(REV,DRV.v-(DRV.v>0?14:4)*dt);else DRV.v*=Math.pow(.45,dt);if(Math.abs(DRV.v)<.05&&!K.g&&!K.b)DRV.v=0;
- const st=(K.l?1:0)-(K.r?1:0),grip=Math.min(1,Math.abs(DRV.v)/3);DRV.a+=st*1.55*dt*grip*Math.sign(DRV.v)/(1+Math.abs(DRV.v)*.035);
- const nx=DRV.x+Math.sin(DRV.a)*DRV.v*dt,nz=DRV.z+Math.cos(DRV.a)*DRV.v*dt;const fx=nx+Math.sin(DRV.a)*2*Math.sign(DRV.v||1),fz=nz+Math.cos(DRV.a)*2*Math.sign(DRV.v||1);
- if(DRV.v&&hitBld(fx,fz)){if(Math.abs(DRV.v)>6){hap("heavy");toast("💥 Ehtiyot bo'ling!")}DRV.v*=-.25}else{DRV.x=nx;DRV.z=nz}
- const lim=1400;DRV.x=Math.max(-lim,Math.min(lim,DRV.x));DRV.z=Math.max(-lim,Math.min(lim,DRV.z));carXf();
- let da=DRV.a-DRV.camA;da=Math.atan2(Math.sin(da),Math.cos(da));DRV.camA+=da*(1-Math.exp(-4*dt));
- const C=E.cam,k=1-Math.exp(-10*dt);C.tx+=(DRV.x-C.tx)*k;C.tz+=(DRV.z-C.tz)*k;C.ty=1.3;C.yaw=DRV.camA+Math.PI+DRV.cy;C.pitch+=(DRV.cp-C.pitch)*k;C.dist+=(DRV.dist+Math.abs(DRV.v)*.18-C.dist)*k;
- if(E.night){const s=Math.sin(DRV.a),c=Math.cos(DRV.a);E.dynL=[{p:[DRV.x+s*6,1,DRV.z+c*6],c:[1.6,1.45,1.15]},{p:[DRV.x+s*13,1.2,DRV.z+c*13],c:[1.1,1,.8]}]}else E.dynL=[];
- $("spd").textContent=`${Math.round(Math.abs(DRV.v)*3.6)} km/soat${DRV.v<-.1?" ⟲":""}`;E.dirty=true}
+let PREV="pick";
+const GCTX={E,RW,api,toast,hap,hit:hitBld,
+ roads:()=>AREA.r.map(([t,ll])=>[t,ll.map(([a,b])=>toXZ(a,b))]),
+ pois:()=>(AREA.p||[]).filter(p=>p[1]).map(([k,n,la,lo])=>{const[x,z]=toXZ(la,lo);return{x,z,name:n}}),
+ homeXZ:()=>HOME&&HOME.lat?toXZ(HOME.lat,HOME.lon):null,bal:()=>ME&&ME.bal,setMe:m=>{if(m){ME=m;showBal()}},confetti:()=>confetti(innerWidth/2,innerHeight*.4),
+ onExit:()=>{MODE=PREV;Object.assign(E.cam,{dist:46,pitch:.55});if(MODE==="build"&&HOME)sheetBuild();else if(MODE==="pick")sheetPick();else sheetStart();E.dirty=true}};
+$("car").onclick=()=>{if(!AREA){toast("Avval xarita yuklansin");return}PREV=MODE;MODE="drive";SEL=null;rebuildMine();if(!UY.game.start(GCTX)){MODE=PREV;return}hap("heavy")};
 // konfetti (DOM ustidagi yengil canvas)
 const fx=$("fx"),fc=fx.getContext("2d");let parts=[];function confetti(x,y){const C=["#ffd54a","#ff4d6d","#4fc3ff","#7dffb3","#b77dff","#ffffff"];for(let i=0;i<90;i++){const a=-Math.PI/2+(Math.random()-.5)*2.4,sp=4+Math.random()*7;parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:1,s:4+Math.random()*4,c:C[i%6]})}}
 function drawFx(){if(fx.width!==innerWidth){fx.width=innerWidth;fx.height=innerHeight}fc.clearRect(0,0,fx.width,fx.height);for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.l-=.018;if(p.l<=0){parts.splice(i,1);continue}fc.globalAlpha=p.l;fc.fillStyle=p.c;fc.fillRect(p.x,p.y,p.s,p.s*.6)}fc.globalAlpha=1}
 // ===================== Tsikl: faqat kerak bo'lganda chizadi =====================
-let lastPose="";function loop(){const nowT=performance.now(),dtS=Math.min(.05,(nowT-lastT)/1000);lastT=nowT;if(MODE==="drive")driveStep(dtS);if(anim){const t=Math.min(1,(performance.now()-anim.t0)/anim.ms);anim.step(t);E.dirty=true;if(t>=1){const f=anim.end;anim=null;f&&f()}}
+let lastT=performance.now(),lastPose="";function loop(){const nowT=performance.now(),dtS=Math.min(.05,(nowT-lastT)/1000);lastT=nowT;if(MODE==="drive")UY.game.step(dtS);if(anim){const t=Math.min(1,(performance.now()-anim.t0)/anim.ms);anim.step(t);E.dirty=true;if(t>=1){const f=anim.end;anim=null;f&&f()}}
  if(MODE!=="drive"&&!tp.size&&Math.abs(vel)>.0004){E.cam.yaw+=vel;vel*=.92;E.dirty=true}
  const C=E.cam,pose=[C.tx,C.tz,C.dist,C.yaw,C.pitch].map(v=>v.toFixed(3)).join();if(pose!==lastPose){lastPose=pose;E.dirty=true}
  if(E.dirty||E.snowOn||HOME&&HOME.grow){E.render();placeDom()}else if(MODE==="build")placeDom();if(parts.length||fx.dataset.c){drawFx();fx.dataset.c=parts.length?"1":""}requestAnimationFrame(loop)}
