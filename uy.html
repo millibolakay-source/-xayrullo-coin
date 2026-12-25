@@ -15,11 +15,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 .ib{width:40px;height:40px;border-radius:50%;border:0;background:linear-gradient(180deg,#3a3f6e,#1b1f3d);color:#fff;font-size:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 0 rgba(0,0,0,.45)}
 .ib:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.45)}
 .bal{padding:7px 11px;border-radius:18px;background:linear-gradient(180deg,#3b2a12,#1c1408);border:1px solid rgba(255,200,90,.45);font-size:13px;font-weight:900;color:var(--gold);white-space:nowrap}
-.drv{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));z-index:6;display:flex;justify-content:space-between;align-items:flex-end;padding:0 14px;pointer-events:none}
-.drv .g{display:flex;gap:12px;pointer-events:auto}.drv button{width:70px;height:70px;border-radius:22px;border:1px solid rgba(255,255,255,.22);background:rgba(15,20,40,.72);color:#fff;font-size:26px;font-weight:800;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);-webkit-user-select:none;user-select:none;touch-action:none;box-shadow:0 6px 18px rgba(0,0,0,.35)}
-.drv button.on{background:rgba(59,130,246,.85);transform:scale(.95)}.drv #dGas.on{background:rgba(34,197,94,.85)}.drv #dBrk.on{background:rgba(239,68,68,.85)}
-.spd{position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));z-index:6;background:rgba(15,20,40,.78);color:#fff;border-radius:999px;padding:8px 16px;font-weight:800;font-size:15px;border:1px solid rgba(255,255,255,.16)}
-.dx{position:fixed;left:12px;top:calc(64px + env(safe-area-inset-top));z-index:6;background:rgba(220,38,38,.9);color:#fff;border:0;border-radius:999px;padding:9px 14px;font-weight:800;font-size:14px}
 .side{position:fixed;right:10px;top:calc(64px + env(safe-area-inset-top));z-index:5;display:flex;flex-direction:column;gap:8px}
 .sheet{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:6;max-height:52vh;overflow-y:auto;border-radius:22px;padding:14px;background:linear-gradient(180deg,rgba(28,32,66,.96),rgba(12,15,34,.97));border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 -6px 30px rgba(0,0,0,.5);animation:up .35s cubic-bezier(.2,1.2,.4,1)}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
@@ -63,7 +58,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 <div class="osm">© OpenStreetMap hissadorlari</div>
 <div class="sheet" id="sh"></div>
 <div class="load" id="load"><div class="spin"></div><div id="loadT">Yuklanmoqda…</div></div>
-<script src="/uy3d.js?v=3"></script><script src="/uy-car.js?v=3"></script><script src="/uy-traffic.js?v=3"></script><script src="/uy-audio.js?v=3"></script><script src="/uy-hud.js?v=3"></script><script src="/uy-game.js?v=3"></script>
+<script src="/uy3d.js?v=4"></script><script src="/uy-glb.js?v=4"></script><script src="/uy-car.js?v=4"></script><script src="/uy-traffic.js?v=4"></script><script src="/uy-audio.js?v=4"></script><script src="/uy-hud.js?v=4"></script><script src="/uy-game.js?v=4"></script>
 <script>
 (function(){
 const TG=window.Telegram&&Telegram.WebApp;try{TG.ready();TG.expand();TG.disableVerticalSwipes&&TG.disableVerticalSwipes()}catch(e){}
@@ -172,6 +167,8 @@ function buildWorld(){const geos={},G=m=>geos[m]||(geos[m]=new Geo()),lights=[],
  for(const[t,ll]of AREA.r){const w=RW[t]||5,mat=(t==="footway"||t==="path"||t==="pedestrian"||t==="steps")?"paving":"asphalt";const pts=ll.map(([a,b])=>toXZ(a,b));let u=0;
   for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l*w/2,nz=dx/l*w/2;const y=mat==="paving"?.05:.04;
    G(mat).quad([a[0]-nx,y,a[1]-nz],[b[0]-nx,y,b[1]-nz],[b[0]+nx,y,b[1]+nz],[a[0]+nx,y,a[1]+nz],[1,1,1,0],[[u/6,0],[(u+l)/6,0],[(u+l)/6,w/6],[u/6,w/6]],[0,1,0]);
+   if(mat==="asphalt"&&w>=6){const ux=dx/l,uz=dz/l,px=-uz*.07,pz=ux*.07,pg=G("paint");for(let k=1;k+3<l;k+=7.5){const x0=a[0]+ux*k,z0=a[1]+uz*k,x1=x0+ux*3,z1=z0+uz*3;pg.quad([x0-px,.047,z0-pz],[x1-px,.047,z1-pz],[x1+px,.047,z1+pz],[x0+px,.047,z0+pz],[.92,.92,.88,0],null,[0,1,0])}
+    if(w>=8)for(const sd of[-1,1]){const ex=-uz*sd*(w/2-.35),ez=ux*sd*(w/2-.35);pg.quad([a[0]+ex-px,.047,a[1]+ez-pz],[b[0]+ex-px,.047,b[1]+ez-pz],[b[0]+ex+px,.047,b[1]+ez+pz],[a[0]+ex+px,.047,a[1]+ez+pz],[.92,.92,.88,0],null,[0,1,0])}}
    for(let k=0;k<l;k+=5)occ.add(Math.round((a[0]+dx*k/l)/6)+"_"+Math.round((a[1]+dz*k/l)/6));
    if(w>=5){for(let k=12;k<l;k+=38){const side=(Math.floor((u+k)/38)%2?1:-1),px=a[0]+dx*k/l-dz/l*side*(w/2+1.2),pz=a[1]+dz*k/l+dx/l*side*(w/2+1.2);if(lights.length<260)lampPost(G,px,pz,6.2,lights,glows,true)}
     if(TER<700&&l>24){const sd=hash(u*1.3+l)>.5?1:-1;for(let k=4;k<l-3&&TER<700;k+=7){const off=w/2+2.3,px=a[0]+dx*k/l-dz/l*sd*off,pz=a[1]+dz*k/l+dx/l*sd*off;if(hash(px+pz)>.12){terak(G,px,pz,13+hash(px*2)*5,px*3+pz);TER++}}}
@@ -292,7 +289,7 @@ function hitBld(x,z){const k0=Math.floor(x/40),k1=Math.floor(z/40);for(const dx 
  if(HOME&&HOME.lat&&(HOME.stage||0)>=2){const[hx,hz]=toXZ(HOME.lat,HOME.lon),a=HOME.ang||0,c=Math.cos(a),s=Math.sin(a),u=(x-hx)*c+(z-hz)*s,v=-(x-hx)*s+(z-hz)*c;if(Math.abs(u)<Math.max(6,Math.min(18,HOME.w*.82))/2+.6&&Math.abs(v)<Math.max(6,Math.min(14,HOME.d*.82))/2+.6)return true}return false}
 let PREV="pick";
 const GCTX={E,RW,api,toast,hap,hit:hitBld,
- roads:()=>AREA.r.map(([t,ll])=>[t,ll.map(([a,b])=>toXZ(a,b))]),
+ roads:()=>AREA.r.map(([t,ll,n])=>[t,ll.map(([a,b])=>toXZ(a,b)),n||""]),
  pois:()=>(AREA.p||[]).filter(p=>p[1]).map(([k,n,la,lo])=>{const[x,z]=toXZ(la,lo);return{x,z,name:n}}),
  homeXZ:()=>HOME&&HOME.lat?toXZ(HOME.lat,HOME.lon):null,bal:()=>ME&&ME.bal,setMe:m=>{if(m){ME=m;showBal()}},confetti:()=>confetti(innerWidth/2,innerHeight*.4),
  onExit:()=>{MODE=PREV;Object.assign(E.cam,{dist:46,pitch:.55});if(MODE==="build"&&HOME)sheetBuild();else if(MODE==="pick")sheetPick();else sheetStart();E.dirty=true}};

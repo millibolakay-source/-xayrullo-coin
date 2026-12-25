@@ -34,20 +34,27 @@
   // dunyo koordinatasi: mahalliy (lx, ly, lz) -> [x, y, z]
   const w = (c, lx, ly, lz) => { const co = Math.cos(c.a), si = Math.sin(c.a); return [c.x + lx * co + lz * si, c.y + ly, c.z - lx * si + lz * co]; };
   const xf = (c) => { const co = Math.cos(c.a), si = Math.sin(c.a); return new Float32Array([co, 0, -si, 0, 0, 1, 0, 0, si, 0, co, 0, c.x, c.y, c.z, 1]); };
-  // in: {thr:-1..1, steer:-1..1}; hit(x,z) -> to'siqmi. Qaytaradi: urilish kuchi (0 — yo'q)
+  // in: {gas, brk, steer:-1..1, drift, nitro, gear:"P|R|N|D"} yoki eski {thr, steer}. Qaytaradi: urilish kuchi (0 — yo'q)
   function step(c, inp, dt, hit, wet) {
-    const MAX = c.boost > 0 ? 25 : 17, REV = -5, thr = inp.thr || 0, grip = wet ? .8 : 1;
-    if (c.boost > 0) c.boost -= dt;
-    if (thr > .05) c.v = Math.min(MAX, c.v + (c.v < 0 ? 14 : (c.boost > 0 ? 11 : 6.5) * thr) * dt);
-    else if (thr < -.05) c.v = Math.max(REV, c.v - (c.v > 0 ? 14 * grip : 4) * -thr * dt);
-    else c.v *= Math.pow(wet ? .6 : .45, dt);
-    if (Math.abs(c.v) < .05 && Math.abs(thr) < .05) c.v = 0;
-    if (c.v > MAX) c.v = Math.max(MAX, c.v - 8 * dt);
-    const g = Math.min(1, Math.abs(c.v) / 3);
-    c.a += (inp.steer || 0) * 1.55 * dt * g * Math.sign(c.v) / (1 + Math.abs(c.v) * .035) * grip;
+    let gas = inp.gas || 0, brk = inp.brk || 0, gear = inp.gear || "D";
+    if (inp.thr != null && inp.gear == null) { const t = inp.thr; if (t > .05) gas = t; else if (t < -.05) { if (c.v > .5) brk = -t; else { gear = "R"; gas = -t; } } }
+    if (c.nitro == null) c.nitro = 1; if (c.h == null) c.h = c.a;
+    const boost = (inp.nitro && c.nitro > 0 && gear === "D" && gas > .1) || c.boost > 0; if (c.boost > 0) c.boost -= dt;
+    if (inp.nitro && boost) c.nitro = Math.max(0, c.nitro - dt * .3); else c.nitro = Math.min(1, c.nitro + dt * .04);
+    c.nos = boost; const MAX = boost ? 36 : 25, dir = gear === "D" ? 1 : gear === "R" ? -1 : 0, grip = wet ? .78 : 1;
+    if (gear === "P") c.v *= Math.pow(.01, dt);
+    if (dir && gas > .05) { if (c.v * dir < -.4) c.v += dir * 15 * gas * dt; else { const lim = dir > 0 ? MAX : 7, acc = (boost ? 13 : 7.5) * (1 - Math.min(.7, Math.abs(c.v) / lim * .7)); c.v += dir * acc * gas * dt; if (Math.abs(c.v) > lim) c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v) - lim, 10 * dt); } }
+    else c.v *= Math.pow(wet ? .78 : .72, dt);
+    if (brk > .05) { const d = 17 * brk * grip * dt; c.v = Math.abs(c.v) <= d ? 0 : c.v - Math.sign(c.v) * d; }
+    if (Math.abs(c.v) < .04 && gas < .05) c.v = 0;
+    const g = Math.min(1, Math.abs(c.v) / 3), drift = inp.drift && Math.abs(c.v) > 6;
+    c.a += (inp.steer || 0) * 1.5 * dt * g * Math.sign(c.v) / (1 + Math.abs(c.v) * .028) * (drift ? 1.9 : 1) * grip;
+    // tezlik yo'nalishi (c.h) burilishdan kechikadi — drift va ho'l yo'lda sirpanish
+    let sl = Math.atan2(Math.sin(c.a - c.h), Math.cos(c.a - c.h)); const rate = drift ? 1.4 : wet ? 7 : 11; c.h += sl * Math.min(1, rate * dt); c.slip = Math.abs(sl) * Math.abs(c.v);
+    if (drift) c.v *= Math.pow(.9, dt);
     if (c.y > 0 || c.vy > 0) { c.vy -= 20 * dt; c.y = Math.max(0, c.y + c.vy * dt); if (c.y === 0) c.vy = 0; }
-    const s = Math.sin(c.a), co = Math.cos(c.a), nx = c.x + s * c.v * dt, nz = c.z + co * c.v * dt, d = Math.sign(c.v || 1);
-    if (c.v && c.y < 1.2 && (hit(nx + s * 2.1 * d, nz + co * 2.1 * d) || hit(nx + s * 2.1 * d + co * .8, nz + co * 2.1 * d - s * .8) || hit(nx + s * 2.1 * d - co * .8, nz + co * 2.1 * d + s * .8))) { const k = Math.abs(c.v); c.v *= -.25; return k; }
+    const s = Math.sin(c.h), co = Math.cos(c.h), nx = c.x + s * c.v * dt, nz = c.z + co * c.v * dt, d = Math.sign(c.v || 1), fs = Math.sin(c.a), fc = Math.cos(c.a);
+    if (c.v && c.y < 1.2 && (hit(nx + fs * 2.1 * d, nz + fc * 2.1 * d) || hit(nx + fs * 2.1 * d + fc * .8, nz + fc * 2.1 * d - fs * .8) || hit(nx + fs * 2.1 * d - fc * .8, nz + fc * 2.1 * d + fs * .8))) { const k = Math.abs(c.v); c.v *= -.25; c.h = c.a; return k; }
     c.x = Math.max(-1400, Math.min(1400, nx)); c.z = Math.max(-1400, Math.min(1400, nz)); return 0;
   }
   UY.car = { build, mk, w, xf, step, PAL };
