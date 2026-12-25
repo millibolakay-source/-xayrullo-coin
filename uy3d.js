@@ -91,8 +91,8 @@ const TEX = {
 };
 
 // ---------- shaderlar ----------
-const VS = `attribute vec3 aP;attribute vec3 aN;attribute vec2 aT;attribute vec4 aC;uniform mat4 uVP;uniform mat4 uL;varying vec3 vW;varying vec3 vN;varying vec2 vT;varying vec4 vC;varying vec4 vL;
-void main(){vW=aP;vN=aN;vT=aT;vC=aC;vL=uL*vec4(aP,1.);gl_Position=uVP*vec4(aP,1.);}`;
+const VS = `attribute vec3 aP;attribute vec3 aN;attribute vec2 aT;attribute vec4 aC;uniform mat4 uVP;uniform mat4 uL;uniform mat4 uM;varying vec3 vW;varying vec3 vN;varying vec2 vT;varying vec4 vC;varying vec4 vL;
+void main(){vec4 w=uM*vec4(aP,1.);vW=w.xyz;vN=mat3(uM)*aN;vT=aT;vC=aC;vL=uL*w;gl_Position=uVP*w;}`;
 const FS = `precision highp float;varying vec3 vW;varying vec3 vN;varying vec2 vT;varying vec4 vC;varying vec4 vL;
 uniform sampler2D uTex;uniform sampler2D uSh;uniform vec3 uSun;uniform vec3 uSunC;uniform vec3 uSky;uniform vec3 uGnd;uniform vec3 uFogC;uniform float uFog;uniform vec3 uCam;
 uniform float uRough;uniform float uF0;uniform float uSnow;uniform float uGlass;uniform float uNight;uniform float uTexel;uniform float uShOn;
@@ -111,7 +111,7 @@ void main(){vec3 N=normalize(vN);if(dot(N,uCam-vW)<0.)N=-N;vec4 tx=texture2D(uTe
  col+=al*vC.a*uNight*2.4+vec3(1.,.72,.38)*vC.a*uNight*.6;
  float dist=length(uCam-vW);float f=1.-exp(-dist*uFog);col=mix(col,uFogC,clamp(f,0.,1.));
  gl_FragColor=vec4(pow(aces(col*.95),vec3(1./2.2)),1.);}`;
-const SVS = `attribute vec3 aP;uniform mat4 uL;varying float vD;void main(){vec4 p=uL*vec4(aP,1.);vD=p.z/p.w*.5+.5;gl_Position=p;}`;
+const SVS = `attribute vec3 aP;uniform mat4 uL;uniform mat4 uM;varying float vD;void main(){vec4 p=uL*(uM*vec4(aP,1.));vD=p.z/p.w*.5+.5;gl_Position=p;}`;
 const SFS = `precision highp float;varying float vD;vec4 pk(float d){vec4 e=fract(vec4(1.,255.,65025.,16581375.)*d);e-=e.yzww*vec4(1./255.,1./255.,1./255.,0.);return e;}void main(){gl_FragColor=pk(vD);}`;
 const GVS = `attribute vec3 aP;attribute vec4 aC;uniform mat4 uVP;uniform float uF;varying vec4 vC;void main(){gl_Position=uVP*vec4(aP,1.);gl_PointSize=clamp(aC.a*uF/gl_Position.w,1.,256.);vC=aC;}`;
 const GFS = `precision mediump float;uniform sampler2D uTex;uniform float uA;varying vec4 vC;void main(){float g=texture2D(uTex,gl_PointCoord).a;gl_FragColor=vec4(vC.rgb*g*uA,g*uA);}`;
@@ -143,7 +143,7 @@ U3.create = function (canvas) {
     plaster: { t: "plaster", r: .85, f0: .03, snow: 1 }, brick: { t: "brick", r: .9, f0: .03, snow: 1 }, tiles: { t: "tiles", r: .55, f0: .05, snow: .45 },
     metal: { t: "metal", r: .4, f0: .3, snow: .5 }, concrete: { t: "concrete", r: .9, f0: .03, snow: 1 }, wood: { t: "wood", r: .7, f0: .03, snow: .8 },
     bark: { t: "bark", r: .95, f0: .02, snow: .6 }, needles: { t: "needles", r: .9, f0: .02, snow: 1 }, window: { t: "window", r: .3, f0: .04, snow: 0 },
-    glass: { t: "white", r: .05, f0: .08, snow: 0, glass: 1 }, paint: { t: "white", r: .5, f0: .04, snow: .9 }, iron: { t: "white", r: .35, f0: .25, snow: .9 },
+    glass: { t: "white", r: .05, f0: .08, snow: 0, glass: 1 }, carpaint: { t: "white", r: .18, f0: .14, snow: 0 }, tire: { t: "white", r: .95, f0: .02, snow: .15 }, paint: { t: "white", r: .5, f0: .04, snow: .9 }, iron: { t: "white", r: .35, f0: .25, snow: .9 },
   };
   const E = { gl, ok: true, groups: {}, W: 0, H: 0, dpr: 1, night: 0, snowOn: 1, lights: [], glows: [], pools: null, t0: performance.now() };
   E.cam = { tx: 0, ty: 0, tz: 0, dist: 120, yaw: .7, pitch: .62, fov: 50 * Math.PI / 180 };
@@ -153,6 +153,7 @@ U3.create = function (canvas) {
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, inter, gl.STATIC_DRAW);
     const big = n > 65535; if (big && !uint) return null; const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, big ? new Uint32Array(g.i) : new Uint16Array(g.i), gl.STATIC_DRAW);
     return { vb, ib, cnt: g.i.length, type: big ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT }; }
+  const ID4 = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]); E.xf = {};
   E.setLayer = function (layer, geos) { // geos: {material: Geo}
     const old = E.groups[layer]; if (old) for (const m in old) for (const b of old[m]) { gl.deleteBuffer(b.vb); gl.deleteBuffer(b.ib); }
     const L = {}; for (const m in geos) { const g = geos[m]; if (!g || !g.vc) continue; const b = upload(g); if (b) (L[m] = L[m] || []).push(b); } E.groups[layer] = L; E.dirty = true; };
@@ -191,18 +192,18 @@ U3.create = function (canvas) {
     const useSh = shOK && !E.night; gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
     if (useSh) { gl.bindFramebuffer(gl.FRAMEBUFFER, shF); gl.viewport(0, 0, SHS, SHS); gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.CULL_FACE);
       const s = P.shad; gl.useProgram(s.p); gl.uniformMatrix4fv(s.u.uL, false, LM);
-      for (const l in E.groups) for (const m in E.groups[l]) { if (m === "glass" || m === "window") continue; for (const b of E.groups[l][m]) { gl.bindBuffer(gl.ARRAY_BUFFER, b.vb); gl.enableVertexAttribArray(s.a.aP); gl.vertexAttribPointer(s.a.aP, 3, gl.FLOAT, false, 48, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ib); gl.drawElements(gl.TRIANGLES, b.cnt, b.type, 0); } }
+      for (const l in E.groups) { gl.uniformMatrix4fv(s.u.uM, false, E.xf[l] || ID4); for (const m in E.groups[l]) { if (m === "glass" || m === "window") continue; for (const b of E.groups[l][m]) { gl.bindBuffer(gl.ARRAY_BUFFER, b.vb); gl.enableVertexAttribArray(s.a.aP); gl.vertexAttribPointer(s.a.aP, 3, gl.FLOAT, false, 48, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ib); gl.drawElements(gl.TRIANGLES, b.cnt, b.type, 0); } } }
       disable(s); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
     gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(env.clear[0], env.clear[1], env.clear[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.CULL_FACE);
     const m = P.main, u = m.u; gl.useProgram(m.p); gl.uniformMatrix4fv(u.uVP, false, vp); gl.uniformMatrix4fv(u.uL, false, LM);
     gl.uniform3fv(u.uSun, env.sun); gl.uniform3fv(u.uSunC, env.sunC); gl.uniform3fv(u.uSky, env.sky); gl.uniform3fv(u.uGnd, env.gnd); gl.uniform3fv(u.uFogC, env.fog); gl.uniform1f(u.uFog, env.fogD); gl.uniform3fv(u.uCam, E.eye);
     gl.uniform1f(u.uNight, E.night ? 1 : 0); gl.uniform1f(u.uTexel, 1 / SHS); gl.uniform1f(u.uShOn, useSh ? 1 : 0);
     // eng yaqin 8 ta chiroq — haqiqiy nuqtali yorug'lik
-    const near = E.night ? E.lights.map((l) => [(l.p[0] - c.tx) ** 2 + (l.p[2] - c.tz) ** 2, l]).sort((a, b) => a[0] - b[0]).slice(0, 8).map((x) => x[1]) : [];
+    const near = E.night ? [...(E.dynL || []), ...E.lights.map((l) => [(l.p[0] - c.tx) ** 2 + (l.p[2] - c.tz) ** 2, l]).sort((a, b) => a[0] - b[0]).slice(0, 8).map((x) => x[1])].slice(0, 8) : [];
     const lpA = new Float32Array(24), lcA = new Float32Array(24); near.forEach((l, i) => { lpA.set(l.p, i * 3); lcA.set(l.c, i * 3); }); gl.uniform3fv(u.uLP, lpA); gl.uniform3fv(u.uLC, lcA); gl.uniform1i(u.uLN, near.length);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shT); gl.uniform1i(u.uSh, 1); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uTex, 0);
-    for (const l in E.groups) for (const mn in E.groups[l]) { const M = MAT[mn] || MAT.paint; gl.bindTexture(gl.TEXTURE_2D, tex(M.t)); gl.uniform1f(u.uRough, M.r); gl.uniform1f(u.uF0, M.f0); gl.uniform1f(u.uSnow, M.snow); gl.uniform1f(u.uGlass, M.glass ? 1 : 0);
-      for (const b of E.groups[l][mn]) { gl.bindBuffer(gl.ARRAY_BUFFER, b.vb); bindMain(m); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ib); gl.drawElements(gl.TRIANGLES, b.cnt, b.type, 0); } }
+    for (const l in E.groups) { gl.uniformMatrix4fv(u.uM, false, E.xf[l] || ID4); for (const mn in E.groups[l]) { const M = MAT[mn] || MAT.paint; gl.bindTexture(gl.TEXTURE_2D, tex(M.t)); gl.uniform1f(u.uRough, M.r); gl.uniform1f(u.uF0, M.f0); gl.uniform1f(u.uSnow, M.snow); gl.uniform1f(u.uGlass, M.glass ? 1 : 0);
+      for (const b of E.groups[l][mn]) { gl.bindBuffer(gl.ARRAY_BUFFER, b.vb); bindMain(m); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ib); gl.drawElements(gl.TRIANGLES, b.cnt, b.type, 0); } } }
     disable(m);
     // yorug'lik dog'lari va nur porlashi (faqat tunda) — qo'shiluvchi aralashtirish
     if (E.night && E.glows.length) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);

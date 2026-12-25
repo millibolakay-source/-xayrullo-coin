@@ -15,6 +15,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 .ib{width:40px;height:40px;border-radius:50%;border:0;background:linear-gradient(180deg,#3a3f6e,#1b1f3d);color:#fff;font-size:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 0 rgba(0,0,0,.45)}
 .ib:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.45)}
 .bal{padding:7px 11px;border-radius:18px;background:linear-gradient(180deg,#3b2a12,#1c1408);border:1px solid rgba(255,200,90,.45);font-size:13px;font-weight:900;color:var(--gold);white-space:nowrap}
+.drv{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom));z-index:6;display:flex;justify-content:space-between;align-items:flex-end;padding:0 14px;pointer-events:none}
+.drv .g{display:flex;gap:12px;pointer-events:auto}.drv button{width:70px;height:70px;border-radius:22px;border:1px solid rgba(255,255,255,.22);background:rgba(15,20,40,.72);color:#fff;font-size:26px;font-weight:800;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);-webkit-user-select:none;user-select:none;touch-action:none;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.drv button.on{background:rgba(59,130,246,.85);transform:scale(.95)}.drv #dGas.on{background:rgba(34,197,94,.85)}.drv #dBrk.on{background:rgba(239,68,68,.85)}
+.spd{position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));z-index:6;background:rgba(15,20,40,.78);color:#fff;border-radius:999px;padding:8px 16px;font-weight:800;font-size:15px;border:1px solid rgba(255,255,255,.16)}
+.dx{position:fixed;left:12px;top:calc(64px + env(safe-area-inset-top));z-index:6;background:rgba(220,38,38,.9);color:#fff;border:0;border-radius:999px;padding:9px 14px;font-weight:800;font-size:14px}
 .side{position:fixed;right:10px;top:calc(64px + env(safe-area-inset-top));z-index:5;display:flex;flex-direction:column;gap:8px}
 .sheet{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:6;max-height:52vh;overflow-y:auto;border-radius:22px;padding:14px;background:linear-gradient(180deg,rgba(28,32,66,.96),rgba(12,15,34,.97));border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 -6px 30px rgba(0,0,0,.5);animation:up .35s cubic-bezier(.2,1.2,.4,1)}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
@@ -53,7 +58,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 <body>
 <canvas id="cv"></canvas>
 <div class="top"><button class="ib" id="back" aria-label="Orqaga">←</button><h1 id="ttl">🏡 Mening uyim</h1><span class="bal">🪙 <b id="bal">…</b></span></div>
-<div class="side" id="side" hidden><button class="ib" id="home" aria-label="Uyimga">🏠</button><button class="ib" id="night" aria-label="Kun yoki tun">🌙</button><button class="ib" id="snowb" aria-label="Qor">❄️</button></div><div id="pin" class="pin" hidden>🏠</div><canvas id="fx"></canvas>
+<div class="side" id="side" hidden><button class="ib" id="home" aria-label="Uyimga">🏠</button><button class="ib" id="night" aria-label="Kun yoki tun">🌙</button><button class="ib" id="snowb" aria-label="Qor">❄️</button><button class="ib" id="car" aria-label="Mashina">🚗</button></div><div class="drv" id="drv" hidden><div class="g"><button id="dL">◀</button><button id="dR">▶</button></div><div class="g"><button id="dBrk">▼</button><button id="dGas">▲</button></div></div><div class="spd" id="spd" hidden>0 km/soat</div><button class="dx" id="dx" hidden>✕ Chiqish</button><div id="pin" class="pin" hidden>🏠</div><canvas id="fx"></canvas>
 <div class="hint" id="hint" hidden></div>
 <div class="osm">© OpenStreetMap hissadorlari</div>
 <div class="sheet" id="sh"></div>
@@ -220,11 +225,13 @@ function placeDom(){for(const l of LBL){const q=E.project(l.p);if(!q||q[2]>E.cam
 const tp=new Map();let g0=null,moved=0,vel=0;
 cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);tp.set(e.pointerId,{x:e.clientX,y:e.clientY,b:e.button,sh:e.shiftKey});moved=0;vel=0;g0=gest()});
 cv.addEventListener("pointermove",e=>{const pr=tp.get(e.pointerId);if(!pr)return;const dx=e.clientX-pr.x,dy=e.clientY-pr.y;pr.x=e.clientX;pr.y=e.clientY;const C=E.cam;
+ if(MODE==="drive"){if(tp.size===1){DRV.cy-=dx*.006;DRV.cp=Math.min(.95,Math.max(.06,DRV.cp+dy*.004))}else if(tp.size===2&&g0){const g=gest();DRV.dist=Math.max(6,Math.min(40,DRV.d0*g0.len/g.len))}return}
  if(tp.size===1&&!(pr.b===2||pr.sh)){moved+=Math.abs(dx)+Math.abs(dy);C.yaw-=dx*.0065;vel=-dx*.0065;C.pitch=Math.min(1.45,Math.max(.16,C.pitch+dy*.0045));E.dirty=true}
  else if(tp.size===1){pan(dx,dy);moved+=99}
  else if(tp.size===2&&g0){const g=gest();C.dist=Math.max(14,Math.min(700,g0.dist*g0.len/g.len));pan(g.mx-g0.mx,g.my-g0.my);g0.mx=g.mx;g0.my=g.my;C.yaw=g0.yaw+(g.ang-g0.ang);moved+=99;E.dirty=true}});
 function pan(dx,dy){const C=E.cam,k=C.dist*.0016*(1/Math.max(.4,Math.sin(C.pitch)));const sx=Math.cos(C.yaw),sz=-Math.sin(C.yaw);const fx=-Math.sin(C.yaw),fz=-Math.cos(C.yaw);C.tx-=(dx*sx-dy*fx)*k;C.tz-=(dx*sz-dy*fz)*k;E.dirty=true}
 function gest(){const v=[...tp.values()];if(v.length<2)return{dist:E.cam.dist,yaw:E.cam.yaw};return{len:Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y)||1,ang:Math.atan2(v[1].y-v[0].y,v[1].x-v[0].x),dist:E.cam.dist,yaw:E.cam.yaw,mx:(v[0].x+v[1].x)/2,my:(v[0].y+v[1].y)/2}}
+cv.addEventListener("pointerdown",()=>{if(MODE==="drive")DRV.d0=DRV.dist});
 const up=e=>{const was=tp.has(e.pointerId);tp.delete(e.pointerId);g0=tp.size===2?gest():null;if(was&&tp.size===0&&moved<8)tap(e.clientX,e.clientY)};
 cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",e=>tp.delete(e.pointerId));cv.addEventListener("contextmenu",e=>e.preventDefault());
 cv.addEventListener("wheel",e=>{e.preventDefault();E.cam.dist=Math.max(14,Math.min(700,E.cam.dist*Math.exp(e.deltaY*.0015)));E.dirty=true},{passive:false});
@@ -278,12 +285,48 @@ function sheetBuild(){MODE="build";$("hint").hidden=true;const st=HOME.stage||0,
 function burstAtHome(){const[x,z]=toXZ(HOME.lat,HOME.lon);const q=E.project([x,4,z]);if(q)confetti(q[0],q[1])}
 function grow(r){HOME=r.home;ME=r.me;showBal();const k=HOME.stage;const[x,z]=toXZ(HOME.lat,HOME.lon);flyTo(x,z,Math.min(E.cam.dist,46),500);
  HOME.grow={k,t:0};const t0=performance.now();const tick=()=>{const t=Math.min(1,(performance.now()-t0)/1300);HOME.grow.t=1-Math.pow(1-t,3);rebuildMine();if(t<1)requestAnimationFrame(tick);else{delete HOME.grow;rebuildMine();burstAtHome();try{TG.HapticFeedback.notificationOccurred("success")}catch(e){}toast(`🎉 ${r.built} tayyor!`);sheetBuild()}};tick();hap("heavy")}
+// ===================== 🚗 Mashina: mahallada haydash =====================
+const DRV={x:0,z:0,a:0,v:0,cy:0,cp:.3,dist:12,d0:12,keys:{},prev:"pick",built:false,trail:0};
+function carGeo(){const geos={},G=m=>geos[m]||(geos[m]=new Geo());const P=[.12,.36,.78,0],D=[.06,.065,.075,0],K=[.03,.03,.035,0];
+ G("carpaint").box(0,.34,0,1.82,.62,4.3,0,P,1);G("carpaint").box(0,.96,1.55,1.74,.08,1.05,0,P,1);G("carpaint").box(0,.96,-1.75,1.74,.1,.75,0,P,1);
+ G("glass").box(0,.96,-.18,1.62,.62,2.05,0,[.09,.12,.16,0],1);G("carpaint").box(0,1.58,-.25,1.58,.07,1.75,0,P,1);
+ for(const sx of[-1,1])for(const sz of[-1,1])G("carpaint").box(sx*.79,.96,-.18+sz*1.0,.06,.62,.1,0,P,1);
+ G("iron").box(0,.2,2.18,1.86,.3,.18,0,D,1);G("iron").box(0,.2,-2.18,1.86,.3,.18,0,D,1);G("iron").box(0,.5,2.26,.9,.18,.04,0,K,1);
+ for(const sx of[-1,1]){G("glass").box(sx*.62,.62,2.16,.42,.16,.1,0,[1,.97,.85,1],1);G("glass").box(sx*.66,.66,-2.16,.36,.14,.1,0,[1,.08,.05,1],1);G("iron").box(sx*.95,1.0,.85,.18,.1,.12,0,D,1)}
+ for(const sx of[-1,1])for(const sz of[-1.38,1.38]){G("tire").cyl(sx*.72,.37,sz,.37,.37,.28,14,K,[sx,0,0]);G("metal").cyl(sx*1.0,.37,sz,.2,.2,.02,10,[.8,.82,.86,0],[sx,0,0])}
+ E.setLayer("car",geos);DRV.built=true}
+function carXf(){const c=Math.cos(DRV.a),s=Math.sin(DRV.a);E.xf.car=new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,DRV.x,0,DRV.z,1])}
+function nearRoadPt(x,z){let best=null;for(const[a,b]of segs()){const dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz||1;let t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/l2));const px=a[0]+dx*t,pz=a[1]+dz*t,d=Math.hypot(x-px,z-pz);if(!best||d<best.d)best={d,x:px,z:pz,a:Math.atan2(dx,dz)}}return best}
+function hitBld(x,z){const k0=Math.floor(x/40),k1=Math.floor(z/40);for(const dx of[-1,0,1])for(const dz of[-1,0,1])for(const i of GRID.get((k0+dx)+"_"+(k1+dz))||[]){const b=BLD[i];if(b.h>1&&inPoly(x,z,b.pts))return true}
+ if(HOME&&HOME.lat&&(HOME.stage||0)>=2){const[hx,hz]=toXZ(HOME.lat,HOME.lon),a=HOME.ang||0,c=Math.cos(a),s=Math.sin(a),u=(x-hx)*c+(z-hz)*s,v=-(x-hx)*s+(z-hz)*c;if(Math.abs(u)<Math.max(6,Math.min(18,HOME.w*.82))/2+.6&&Math.abs(v)<Math.max(6,Math.min(14,HOME.d*.82))/2+.6)return true}return false}
+function driveStart(){if(!AREA){toast("Avval xarita yuklansin");return}DRV.prev=MODE;MODE="drive";if(!DRV.built)carGeo();
+ let sx=E.cam.tx,sz=E.cam.tz;if(HOME&&HOME.lat)[sx,sz]=toXZ(HOME.lat,HOME.lon);const r=nearRoadPt(sx,sz);if(r&&r.d<300){DRV.x=r.x;DRV.z=r.z;DRV.a=r.a}else{DRV.x=sx;DRV.z=sz+12;DRV.a=0}
+ DRV.v=0;DRV.cy=0;DRV.cp=.3;DRV.dist=12;DRV.camA=DRV.a;E.cam.ty=1.3;carXf();SEL=null;rebuildMine();
+ SH.hidden=true;$("hint").hidden=true;$("pin").hidden=true;$("drv").hidden=false;$("spd").hidden=false;$("dx").hidden=false;$("back").style.visibility="hidden";$("car").hidden=true;E.dirty=true;hap("heavy");toast("🚗 ▲ — gaz, ▼ — tormoz, ◀ ▶ — rul")}
+function driveStop(){MODE=DRV.prev;E.setLayer("car",{});DRV.built=false;E.dynL=[];E.cam.ty=0;SH.hidden=false;$("drv").hidden=true;$("spd").hidden=true;$("dx").hidden=true;$("back").style.visibility="";$("car").hidden=false;
+ Object.assign(E.cam,{dist:46,pitch:.55});if(MODE==="build"&&HOME)sheetBuild();else if(MODE==="pick")sheetPick();else sheetStart();E.dirty=true}
+$("car").onclick=driveStart;$("dx").onclick=driveStop;
+for(const[id,k]of[["dL","l"],["dR","r"],["dGas","g"],["dBrk","b"]]){const el=$(id);const on=e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}DRV.keys[k]=1;el.classList.add("on");hap()},off=()=>{DRV.keys[k]=0;el.classList.remove("on")};
+ el.addEventListener("pointerdown",on);el.addEventListener("pointerup",off);el.addEventListener("pointercancel",off);el.addEventListener("lostpointercapture",off);el.addEventListener("contextmenu",e=>e.preventDefault())}
+addEventListener("keydown",e=>{const m={ArrowUp:"g",ArrowDown:"b",ArrowLeft:"l",ArrowRight:"r",w:"g",s:"b",a:"l",d:"r"}[e.key];if(m&&MODE==="drive"){DRV.keys[m]=1;e.preventDefault()}});
+addEventListener("keyup",e=>{const m={ArrowUp:"g",ArrowDown:"b",ArrowLeft:"l",ArrowRight:"r",w:"g",s:"b",a:"l",d:"r"}[e.key];if(m)DRV.keys[m]=0});
+let lastT=performance.now();
+function driveStep(dt){const K=DRV.keys,MAX=17,REV=-5;
+ if(K.g)DRV.v=Math.min(MAX,DRV.v+(DRV.v<0?14:6.5)*dt);else if(K.b)DRV.v=Math.max(REV,DRV.v-(DRV.v>0?14:4)*dt);else DRV.v*=Math.pow(.45,dt);if(Math.abs(DRV.v)<.05&&!K.g&&!K.b)DRV.v=0;
+ const st=(K.l?1:0)-(K.r?1:0),grip=Math.min(1,Math.abs(DRV.v)/3);DRV.a+=st*1.55*dt*grip*Math.sign(DRV.v)/(1+Math.abs(DRV.v)*.035);
+ const nx=DRV.x+Math.sin(DRV.a)*DRV.v*dt,nz=DRV.z+Math.cos(DRV.a)*DRV.v*dt;const fx=nx+Math.sin(DRV.a)*2*Math.sign(DRV.v||1),fz=nz+Math.cos(DRV.a)*2*Math.sign(DRV.v||1);
+ if(DRV.v&&hitBld(fx,fz)){if(Math.abs(DRV.v)>6){hap("heavy");toast("💥 Ehtiyot bo'ling!")}DRV.v*=-.25}else{DRV.x=nx;DRV.z=nz}
+ const lim=1400;DRV.x=Math.max(-lim,Math.min(lim,DRV.x));DRV.z=Math.max(-lim,Math.min(lim,DRV.z));carXf();
+ let da=DRV.a-DRV.camA;da=Math.atan2(Math.sin(da),Math.cos(da));DRV.camA+=da*(1-Math.exp(-4*dt));
+ const C=E.cam,k=1-Math.exp(-10*dt);C.tx+=(DRV.x-C.tx)*k;C.tz+=(DRV.z-C.tz)*k;C.ty=1.3;C.yaw=DRV.camA+Math.PI+DRV.cy;C.pitch+=(DRV.cp-C.pitch)*k;C.dist+=(DRV.dist+Math.abs(DRV.v)*.18-C.dist)*k;
+ if(E.night){const s=Math.sin(DRV.a),c=Math.cos(DRV.a);E.dynL=[{p:[DRV.x+s*6,1,DRV.z+c*6],c:[1.6,1.45,1.15]},{p:[DRV.x+s*13,1.2,DRV.z+c*13],c:[1.1,1,.8]}]}else E.dynL=[];
+ $("spd").textContent=`${Math.round(Math.abs(DRV.v)*3.6)} km/soat${DRV.v<-.1?" ⟲":""}`;E.dirty=true}
 // konfetti (DOM ustidagi yengil canvas)
 const fx=$("fx"),fc=fx.getContext("2d");let parts=[];function confetti(x,y){const C=["#ffd54a","#ff4d6d","#4fc3ff","#7dffb3","#b77dff","#ffffff"];for(let i=0;i<90;i++){const a=-Math.PI/2+(Math.random()-.5)*2.4,sp=4+Math.random()*7;parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:1,s:4+Math.random()*4,c:C[i%6]})}}
 function drawFx(){if(fx.width!==innerWidth){fx.width=innerWidth;fx.height=innerHeight}fc.clearRect(0,0,fx.width,fx.height);for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.l-=.018;if(p.l<=0){parts.splice(i,1);continue}fc.globalAlpha=p.l;fc.fillStyle=p.c;fc.fillRect(p.x,p.y,p.s,p.s*.6)}fc.globalAlpha=1}
 // ===================== Tsikl: faqat kerak bo'lganda chizadi =====================
-let lastPose="";function loop(){if(anim){const t=Math.min(1,(performance.now()-anim.t0)/anim.ms);anim.step(t);E.dirty=true;if(t>=1){const f=anim.end;anim=null;f&&f()}}
- if(!tp.size&&Math.abs(vel)>.0004){E.cam.yaw+=vel;vel*=.92;E.dirty=true}
+let lastPose="";function loop(){const nowT=performance.now(),dtS=Math.min(.05,(nowT-lastT)/1000);lastT=nowT;if(MODE==="drive")driveStep(dtS);if(anim){const t=Math.min(1,(performance.now()-anim.t0)/anim.ms);anim.step(t);E.dirty=true;if(t>=1){const f=anim.end;anim=null;f&&f()}}
+ if(MODE!=="drive"&&!tp.size&&Math.abs(vel)>.0004){E.cam.yaw+=vel;vel*=.92;E.dirty=true}
  const C=E.cam,pose=[C.tx,C.tz,C.dist,C.yaw,C.pitch].map(v=>v.toFixed(3)).join();if(pose!==lastPose){lastPose=pose;E.dirty=true}
  if(E.dirty||E.snowOn||HOME&&HOME.grow){E.render();placeDom()}else if(MODE==="build")placeDom();if(parts.length||fx.dataset.c){drawFx();fx.dataset.c=parts.length?"1":""}requestAnimationFrame(loop)}
 // ===================== Boshlash =====================
