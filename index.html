@@ -361,6 +361,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
     <div class="gmc duel"><span class="gi">⚔️</span><b>Duel</b><small>1 ga 1 · 10 soniya bosish bellashuvi</small><button data-gm="duel">O'ynash</button></div>
     <div class="gmc arena"><span class="gi">🏆</span><b>Omon qolish</b><small>5–10 kishi · bitta g'olib hammasini oladi</small><button data-gm="arena">O'ynash</button></div>
     <div class="gmc bash"><span class="gi">⚽</span><b>Bashorat</b><small>Bepul · futbol hisobini toping</small><button data-gm="bash">O'ynash</button></div>
+    <div class="gmc" style="border-color:#7dffb0"><span class="tag" style="background:#1fae5c">YANGI</span><span class="gi">🏡</span><b>Mening uyim</b><small>Xaritadan uyingizni tanlab quring · 3D</small><button data-gm="uy">O'ynash</button></div>
     <div class="gmc laz"><span class="tag">SINOV</span><span class="gi">🔫</span><b>Lazer jang</b><small>Kamera bilan · nishonni odamga qarating</small><button data-gm="lazer">O'ynash</button></div>
     <div class="gmc" style="border-color:#7fd6ff"><span class="tag" style="background:#2ecc71">YANGI</span><span class="gi">💎</span><b>Uchtalik</b><small>3 ta bir xil toshni tering · tanga yuting</small><button data-gm="uch">O'ynash</button></div>
     <div class="gmc" style="border-color:#ff9de2"><span class="tag" style="background:#2ecc71">YANGI</span><span class="gi">🔀</span><b>Birlashtir</b><small>2 ta bir xilini qo'shib kattarog'ini oling</small><button data-gm="merge">O'ynash</button></div>
@@ -2167,7 +2168,7 @@ $("casX").onclick=()=>{if(busy)return;if(G){toLobby();info()}else{V.hidden=true;
 $("casGrid").addEventListener("click",e=>{const b=e.target.closest("[data-cg]");if(!b)return;try{haptic()}catch(x){}window.openCas&&openCas(b.dataset.cg)});
 $("tyGrid").addEventListener("click",e=>{const b=e.target.closest("[data-ty]");if(b){try{haptic()}catch(x){}openTy(b.dataset.ty)}});
 $("gmGrid").addEventListener("click",e=>{const b=e.target.closest("[data-gm]");if(!b)return;const g=b.dataset.gm;try{haptic()}catch(x){}
- if(g==="duel")window.openDuelV&&openDuelV();else if(g==="arena")window.openArenaV&&openArenaV();else if(g==="bash")window.openBashV&&openBashV();else if(g==="lazer")location.href="/lazer.html";else if(g==="uch")openUch();else if(g==="auc")window.openAuc&&openAuc();else if(g==="jet")window.openJet&&openJet();else openMg(g)});
+ if(g==="duel")window.openDuelV&&openDuelV();else if(g==="arena")window.openArenaV&&openArenaV();else if(g==="bash")window.openBashV&&openBashV();else if(g==="lazer")location.href="/lazer.html";else if(g==="uy")location.href="/uy.html";else if(g==="uch")openUch();else if(g==="auc")window.openAuc&&openAuc();else if(g==="jet")window.openJet&&openJet();else openMg(g)});
 
 // ---- 🪙 Do'kon: tanga dizaynlari ----
 const SKINS=[

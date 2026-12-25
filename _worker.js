@@ -346,6 +346,55 @@ async function jetFeed(db, crash) {
   f.unshift(crash); await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES ('jr_feed', ?)`).bind(JSON.stringify(f.slice(0, 14))).run();
 }
 
+// ---- 🏡 Mening uyim: haqiqiy xarita (OpenStreetMap) ustida o'z uyini tanlab qurish ----
+const UY = {
+  stages: [
+    { n: "Poydevor (beton)", e: "🧱", c: 1000000 },
+    { n: "G'isht devorlar", e: "🧱", c: 3000000 },
+    { n: "Tom", e: "🏠", c: 2500000 },
+    { n: "Eshik va derazalar", e: "🚪", c: 2000000 },
+    { n: "Suvoq va bo'yoq", e: "🎨", c: 2000000 },
+    { n: "Ikkinchi qavat", e: "🏢", c: 6000000 },
+  ],
+  decor: {
+    darvoza: { n: "Darvoza", e: "⛩", c: 1500000, max: 1, need: 2 },
+    yolak: { n: "Tosh yo'lak", e: "🪨", c: 800000, max: 1, need: 1 },
+    daraxt: { n: "Daraxt", e: "🌳", c: 300000, max: 8, need: 0 },
+    gul: { n: "Gulzor", e: "🌷", c: 200000, max: 6, need: 0 },
+    chiroq: { n: "Chiroq", e: "💡", c: 500000, max: 4, need: 2 },
+    sori: { n: "So'ri", e: "🛏", c: 1200000, max: 1, need: 3 },
+  },
+  walls: ["#e9dcc4", "#f4f1ea", "#f2d7a6", "#cfe3f2", "#d9ead3", "#f6c9c9", "#e7d3f0", "#c8b29a"],
+  roofs: ["#3b6db5", "#2f8f5b", "#a8432f", "#5b5f66"],
+  oqoltin: [40.7128, 72.0570], // aniq markaz admin /oqoltin bilan qo'yiladi
+};
+const OSM_UA = { "User-Agent": "XayrulloCoinGame/1.0 (Telegram mini app; t.me/Xayrullo_akhmadjonov_bot)" };
+async function osmArea(db, lat, lon) { // ko'chalar, binolar va muhim joylar; D1'da keshlanadi
+  await db.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
+  const g = 0.004, clat = Math.round(lat / g) * g, clon = Math.round(lon / g) * g, key = `osm_${clat.toFixed(3)}_${clon.toFixed(3)}`;
+  const hit = (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(key).first())?.v;
+  if (hit) return JSON.parse(hit);
+  const R = 650, q = `[out:json][timeout:25];(way["building"](around:${R},${clat},${clon});way["highway"](around:${R},${clat},${clon});node["amenity"~"place_of_worship|school|marketplace|kindergarten|hospital|clinic|cafe|restaurant"](around:${R},${clat},${clon});node["shop"](around:${R},${clat},${clon}););out geom;`;
+  let data = null;
+  for (const host of ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]) {
+    try { const r = await fetch(host, { method: "POST", headers: { ...OSM_UA, "content-type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q) }); if (r.ok) { data = await r.json(); break; } console.log("overpass", host, r.status); } catch (e) { console.log("overpass xato", host, String(e)); }
+  }
+  if (!data) return null;
+  const rd = (v) => Math.round(v * 1e6) / 1e6, b = [], r = [], p = [];
+  for (const el of data.elements || []) {
+    if (el.type === "way" && el.geometry?.length > 2 && el.tags?.building) b.push([el.id, el.geometry.map((x) => [rd(x.lat), rd(x.lon)]), Number(el.tags["building:levels"]) || 0]);
+    else if (el.type === "way" && el.geometry?.length > 1 && el.tags?.highway) r.push([el.tags.highway, el.geometry.map((x) => [rd(x.lat), rd(x.lon)]), (el.tags.name || "").slice(0, 40)]);
+    else if (el.type === "node" && el.tags) p.push([el.tags.amenity || "shop", (el.tags.name || "").slice(0, 40), rd(el.lat), rd(el.lon)]);
+  }
+  const out = { c: [clat, clon], b: b.slice(0, 2500), r: r.slice(0, 1500), p: p.slice(0, 200), t: Date.now() };
+  await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES (?, ?)`).bind(key, JSON.stringify(out)).run();
+  return out;
+}
+async function osmGeo(q) {
+  try { const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=uz&q=${encodeURIComponent(q)}`, { headers: OSM_UA }); if (!r.ok) return []; return (await r.json()).map((x) => ({ name: String(x.display_name || "").split(",").slice(0, 3).join(","), lat: Number(x.lat), lon: Number(x.lon) })); } catch (e) { console.log("nominatim xato", String(e)); return []; }
+}
+async function uyHomes(db) { await db.prepare(`CREATE TABLE IF NOT EXISTS homes (uid INTEGER PRIMARY KEY, osm TEXT, lat REAL, lon REAL, w REAL, d REAL, ang REAL, place TEXT, stage INTEGER NOT NULL DEFAULT 0, decor TEXT NOT NULL DEFAULT '{}', wall TEXT, roof TEXT, created INTEGER)`).run(); }
+
 // ---- 🎁 Tanga → Telegram sovg'asi: haftalik fond, cheklovlar, admin tasdiqlaydi ----
 const GX_DEF = { weekly: 10, price: 50000000, stars: 15, age: 14, refs: 3, on: true };
 const gxWeek = () => Math.floor((Date.now() + 5 * 3600e3 - 4 * 86400e3) / (7 * 86400e3)); // dushanbadan boshlanadigan hafta (Toshkent)
@@ -1467,6 +1516,60 @@ async function onRequest({ request, env, params }) {
     return json({ top: top.results, rank: rank.r, total: total.n, milestone: MILESTONE, prize: MILESTONE_PRIZE, me: publicState(u) });
   }
 
+  if (path.startsWith("uy_")) {
+    await uyHomes(db);
+    const mine = async () => await db.prepare(`SELECT * FROM homes WHERE uid=?`).bind(u.id).first();
+    const pub = (h) => h && { osm: h.osm, lat: h.lat, lon: h.lon, w: h.w, d: h.d, ang: h.ang, stage: h.stage, decor: JSON.parse(h.decor || "{}"), wall: h.wall, roof: h.roof };
+    const spend = async (c) => { await save(db, u); const r = await db.prepare(`UPDATE users SET bal = bal - ?, spent = COALESCE(spent, 0) + ? WHERE id=? AND bal >= ?`).bind(c, c, u.id, c).run(); return r.meta?.changes > 0; };
+    const done = async (extra) => { const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return json({ ...extra, home: { ...pub(await mine()), place: (await mine())?.place || "" }, me: publicState(f) }); };
+    if (path === "uy_info") {
+      const c = (await db.prepare(`SELECT v FROM kv WHERE k='oqoltin'`).first().catch(() => null))?.v;
+      const h = await mine();
+      return json({ cat: { stages: UY.stages, decor: UY.decor, walls: UY.walls, roofs: UY.roofs }, oqoltin: c ? JSON.parse(c) : UY.oqoltin, home: h ? { ...pub(h), place: h.place || "" } : null, me: publicState(u) });
+    }
+    if (path === "uy_geo") { const q = String(body.q || "").trim().slice(0, 80); if (q.length < 2) return json({ list: [] }); return json({ list: await osmGeo(q) }); }
+    if (path === "uy_area") {
+      const lat = Number(body.lat), lon = Number(body.lon);
+      if (!(Math.abs(lat) <= 85 && Math.abs(lon) <= 180)) return json({ msg: "Joy noto'g'ri" });
+      const a = await osmArea(db, lat, lon);
+      if (!a) return json({ msg: "Xaritani yuklab bo'lmadi, birozdan keyin qayta urinib ko'ring" });
+      const hs = (await db.prepare(`SELECT uid, osm, lat, lon, w, d, ang, stage, decor, wall, roof FROM homes WHERE lat BETWEEN ? AND ? AND lon BETWEEN ? AND ? AND stage > 0 LIMIT 400`).bind(a.c[0] - 0.009, a.c[0] + 0.009, a.c[1] - 0.012, a.c[1] + 0.012).all()).results || [];
+      return json({ ...a, homes: hs.filter((h) => h.uid !== u.id).map(pub) }); // egasining ismi yoki ID'si yuborilmaydi
+    }
+    if (path === "uy_claim") {
+      const lat = Number(body.lat), lon = Number(body.lon), w = Number(body.w), d = Number(body.d), ang = Number(body.ang) || 0;
+      if (!(Math.abs(lat) <= 85 && Math.abs(lon) <= 180) || !(w >= 4 && w <= 60 && d >= 4 && d <= 60)) return json({ msg: "Bu binoni tanlab bo'lmaydi" });
+      const osm = String(body.osm || "").replace(/[^0-9a-z_-]/gi, "").slice(0, 24), place = String(body.place || "").slice(0, 60);
+      const h = await mine();
+      if (h) await db.prepare(`UPDATE homes SET osm=?, lat=?, lon=?, w=?, d=?, ang=?, place=? WHERE uid=?`).bind(osm, lat, lon, w, d, ang, place, u.id).run();
+      else await db.prepare(`INSERT INTO homes (uid, osm, lat, lon, w, d, ang, place, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(u.id, osm, lat, lon, w, d, ang, place, now).run();
+      return done({ ok: true });
+    }
+    const h = await mine(); if (!h) return json({ msg: "Avval uyingizni tanlang" });
+    if (path === "uy_build") {
+      const st = UY.stages[h.stage]; if (!st) return json({ msg: "Uyingiz to'liq qurilgan 🎉" });
+      if (!(await spend(st.c))) return json({ msg: "Tanga yetmaydi 🙂" });
+      const r = await db.prepare(`UPDATE homes SET stage = stage + 1 WHERE uid=? AND stage=?`).bind(u.id, h.stage).run();
+      if (!r.meta?.changes) { await db.prepare(`UPDATE users SET bal = bal + ?, spent = COALESCE(spent, 0) - ? WHERE id=?`).bind(st.c, st.c, u.id).run(); return json({ msg: "Qayta urinib ko'ring" }); }
+      return done({ ok: true, built: st.n });
+    }
+    if (path === "uy_decor") {
+      const k = String(body.k || ""), it = UY.decor[k]; if (!it) return json({ msg: "Topilmadi" });
+      const dc = JSON.parse(h.decor || "{}"); if ((dc[k] || 0) >= it.max) return json({ msg: `${it.n}: ko'pi bilan ${it.max} ta` });
+      if (h.stage < it.need) return json({ msg: `Avval «${UY.stages[it.need - 1].n}» bosqichini quring` });
+      if (!(await spend(it.c))) return json({ msg: "Tanga yetmaydi 🙂" });
+      dc[k] = (dc[k] || 0) + 1;
+      await db.prepare(`UPDATE homes SET decor=? WHERE uid=?`).bind(JSON.stringify(dc), u.id).run();
+      return done({ ok: true });
+    }
+    if (path === "uy_color") {
+      if (h.stage < 5) return json({ msg: "Avval «Suvoq va bo'yoq» bosqichini quring" });
+      const wall = UY.walls.includes(body.wall) ? body.wall : h.wall, roof = UY.roofs.includes(body.roof) ? body.roof : h.roof;
+      await db.prepare(`UPDATE homes SET wall=?, roof=? WHERE uid=?`).bind(wall, roof, u.id).run();
+      return done({ ok: true });
+    }
+    return json({ msg: "?" });
+  }
   if (path === "gx_info" || path === "gx_req") {
     const C = await gxCfg(db), wk = gxWeek();
     const usedW = Number((await db.prepare(`SELECT v FROM kv WHERE k=?`).bind("gxw_" + wk).first())?.v || 0);
@@ -3102,7 +3205,7 @@ async function onTelegram(request, env, origin) {
 
   // ---- 🎬 Kod bilan video: admin video yuboradi → kod beriladi; odamlar kodni yozib videoni oladi ----
   const vStart = text.match(/^\/start\s+v_(\d{1,7})/);
-  if (!isAdmin && /^\/(almashuv|stars|koef|reyting|tangahammaga|tilla|del|kodlar|upload|obuna|obunaoff|lot|lotlar|lotnamuna|lotbekor|sovgalar|karta|kartaoff|tolovlar|match|natija|bekor|matchlar|ailimit|aitest|bctest)\b/.test(text)) {
+  if (!isAdmin && /^\/(oqoltin|almashuv|stars|koef|reyting|tangahammaga|tilla|del|kodlar|upload|obuna|obunaoff|lot|lotlar|lotnamuna|lotbekor|sovgalar|karta|kartaoff|tolovlar|match|natija|bekor|matchlar|ailimit|aitest|bctest)\b/.test(text)) {
     await tg(env, "sendMessage", { chat_id: chat, text: "🔒 Bu buyruq faqat admin uchun." });
     return new Response("ok");
   }
@@ -3140,6 +3243,14 @@ async function onTelegram(request, env, origin) {
     const c = Number(text.match(/\d+/)[0]);
     const r = await env.DB.prepare(`DELETE FROM vids WHERE code=?`).bind(c).run();
     await tg(env, "sendMessage", { chat_id: chat, text: r.meta?.changes ? `🗑 ${c}-kod o'chirildi` : `${c}-kod topilmadi` });
+    return new Response("ok");
+  }
+  if (isAdmin && /^\/oqoltin\b/.test(text) && env.DB) { // Oqoltin markazini aniq qo'yish: /oqoltin 40.71 72.06
+    const m = text.match(/(-?\d+(?:\.\d+)?)[,\s]+(-?\d+(?:\.\d+)?)/);
+    if (!m) { await tg(env, "sendMessage", { chat_id: chat, text: "Masalan: /oqoltin 40.7128 72.0570\n(Google Maps'da mahalla o'rtasini bosib turib, raqamlarni nusxalang)" }); return new Response("ok"); }
+    await env.DB.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
+    await env.DB.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES ('oqoltin', ?)`).bind(JSON.stringify([Number(m[1]), Number(m[2])])).run();
+    await tg(env, "sendMessage", { chat_id: chat, text: `✅ Oqoltin markazi saqlandi: ${m[1]}, ${m[2]}` });
     return new Response("ok");
   }
   if (isAdmin && /^\/almashuv\b/.test(text) && env.DB) {
