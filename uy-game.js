@@ -6,14 +6,14 @@
   const S = { on: false, gear: "D", fara: true, stars: 0, starT: 0, style: 0, glb: undefined, cam: "out", cy: 0, cp: .3, dist: 12, fd: 60, fy: 0, fp: .6, lastDrag: 0, clock: 720, q: "orta", t: 0, shake: 0 };
   let G = null, me = null, park = null, cars = [], pol = null, taxi = null, job = null, radars = [], segs2d = [], frame = 0, bubbles = [], rcool = 0, chase = null, boostCd = 0, flashT = 0, msgT = 0;
   const fmt = (n) => Math.round(n || 0).toLocaleString("ru-RU");
-  const Q = { past: { dpr: 1, sh: false, n: 3, snow: 700 }, orta: { dpr: 1.5, sh: true, n: 6, snow: 2400 } };
+  const Q = { past: { dpr: 1, sh: false, n: 3, snow: 700, post: false }, orta: { dpr: 1.5, sh: true, n: 6, snow: 2400, post: true } };
   try { S.q = localStorage.getItem("uy_q") || (Math.min(screen.width, screen.height) * (devicePixelRatio || 1) < 900 ? "past" : "orta"); } catch (e) {}
 
   function setLayer(name, kind, inside) { const g = CAR.build(kind); X.E.setLayer(name, kind === "player" && S.glb && S.glb.body ? S.glb.body : g.body); if (inside) X.E.setLayer(name + "_in", g.inside); }
   async function loadGlb() { if (S.glb !== undefined) return; S.glb = null; let flip = false; try { flip = localStorage.getItem("uy_flip") === "1"; } catch (e) {}
     const r = await UY.glb.load("/models/cobalt.glb?v=1", { flip }); if (!r) return; if (r.err) { X.toast("🚗 Model: " + r.err); return; } S.glb = r;
     if (S.on && me && me.kind === "player") setLayer(me.layer, "player", true); X.toast(`🚗 3D model ulandi (${fmt(r.tris)} uchburchak)`); }
-  function applyQ() { const q = Q[S.q] || Q.orta; const E = X.E; E.maxDpr = q.dpr; E.shadows = q.sh; E.nnDraw = q.snow; E.resize(); HUD.set("hQ", S.q === "past" ? "Past" : "O'rta"); }
+  function applyQ() { const q = Q[S.q] || Q.orta; const E = X.E; E.maxDpr = q.dpr; E.shadows = q.sh; E.post = q.post; E.nnDraw = q.snow; E.resize(); HUD.set("hQ", S.q === "past" ? "Past" : "O'rta"); }
   function tod(t) { const E = X.E; E.tod = t; E.night = t ? 1 : 0; E.dirty = true; }
   function phase() { const h = S.clock / 60; return h >= 7 && h < 17.5 ? 0 : h >= 17.5 && h < 20 ? 1 : 2; }
 
