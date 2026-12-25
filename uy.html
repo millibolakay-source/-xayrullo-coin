@@ -169,9 +169,10 @@ function buildWorld(){const geos={},G=m=>geos[m]||(geos[m]=new Geo()),lights=[],
    if(w>=5){for(let k=12;k<l;k+=38){const side=(Math.floor((u+k)/38)%2?1:-1),px=a[0]+dx*k/l-dz/l*side*(w/2+1.2),pz=a[1]+dz*k/l+dx/l*side*(w/2+1.2);if(lights.length<260)lampPost(G,px,pz,6.2,lights,glows,true)}
     for(let k=8;k<l;k+=15){const side=(Math.floor((u+k)/15)%2?1:-1),off=w/2+3.4+hash(u+k)*2,px=a[0]+dx*k/l-dz/l*side*off,pz=a[1]+dz*k/l+dx/l*side*off;if(hash(px*3+pz)>.5)(hash(px+pz*7)>.45?spruce:bareTree)(G,px,pz,6+hash(px)*4,px+pz)}}
    u+=l}}
- // binolar
- for(const[id,ll,lv]of AREA.b){let pts=ll.map(([a,b])=>toXZ(a,b));if(pts.length>3&&pts[0][0]===pts[pts.length-1][0]&&pts[0][1]===pts[pts.length-1][1])pts.pop();if(pts.length<3)continue;
-  let mx=0,mz=0;for(const p of pts){mx+=p[0];mz+=p[1]}mx/=pts.length;mz/=pts.length;const sid=String(id);const lvl=lv||1,h=lvl*3+hash(id)*.8+.3;BLD.push({id:sid,pts,cx:mx,cz:mz,h});
+ // binolar (+ xaritada chizilmagan joylarga ko'cha bo'ylab avtomatik uylar)
+ const SRC=AREA.b.slice();if(AREA.b.length<60)SRC.push(...synth(occ));
+ for(let[id,ll,lv]of SRC){let pts=ll.map(([a,b])=>toXZ(a,b));if(pts.length>3&&pts[0][0]===pts[pts.length-1][0]&&pts[0][1]===pts[pts.length-1][1])pts.pop();if(pts.length<3)continue;
+  let mx=0,mz=0;for(const p of pts){mx+=p[0];mz+=p[1]}mx/=pts.length;mz/=pts.length;const sid=String(id);if(typeof id!=="number")id=Math.abs(Math.round(mx*7.3+mz*13.1));const lvl=lv||1,h=lvl*3+hash(id)*.8+.3;BLD.push({id:sid,pts,cx:mx,cz:mz,h});
   const gk=Math.floor(mx/40)+"_"+Math.floor(mz/40);if(!GRID.has(gk))GRID.set(gk,[]);GRID.get(gk).push(BLD.length-1);
   if(sid===homeOsm||other.has(sid))continue;
   for(const p of pts)occ.add(Math.round(p[0]/6)+"_"+Math.round(p[1]/6));occ.add(Math.round(mx/6)+"_"+Math.round(mz/6));
@@ -190,6 +191,17 @@ function buildWorld(){const geos={},G=m=>geos[m]||(geos[m]=new Geo()),lights=[],
  for(const h of AREA.homes||[])houseGeo(G,h,null,lights,glows);
  E.setLayer("world",geos);WORLD_L=lights;WORLD_G=glows;rebuildMine()}
 let WORLD_L=[],WORLD_G=[];
+function synth(occ){const out=[],taken=new Set(),RES={residential:1,unclassified:1,living_street:1,service:1,track:1,tertiary:1};
+ for(const[id,ll]of AREA.b)for(const[a,b]of ll){const[x,z]=toXZ(a,b);taken.add(Math.round(x/8)+"_"+Math.round(z/8))}
+ const roadCells=new Set();for(const[t,ll]of AREA.r){const pts=ll.map(([a,b])=>toXZ(a,b));for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let k=0;k<=l;k+=3)roadCells.add(Math.round((a[0]+(b[0]-a[0])*k/l)/5)+"_"+Math.round((a[1]+(b[1]-a[1])*k/l)/5))}}
+ const nearRoad=(x,z)=>{for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)if(roadCells.has((Math.round(x/5)+dx)+"_"+(Math.round(z/5)+dz)))return true;return false};
+ for(const[t,ll]of AREA.r){if(!RES[t])continue;const pts=ll.map(([a,b])=>toXZ(a,b));const w=RW[t]||5;
+  for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);if(l<14)continue;const ux=dx/l,uz=dz/l,nx=-uz,nz=ux;
+   for(let k=9;k<l-6;k+=21)for(const sd of[-1,1]){const off=w/2+11,cx=a[0]+ux*k+nx*off*sd,cz=a[1]+uz*k+nz*off*sd;const key=Math.round(cx/8)+"_"+Math.round(cz/8);
+    if(taken.has(key)||nearRoad(cx,cz))continue;let bad=false;for(let ex=-1;ex<=1&&!bad;ex++)for(let ez=-1;ez<=1;ez++)if(taken.has((Math.round(cx/8)+ex)+"_"+(Math.round(cz/8)+ez))){bad=true;break}if(bad)continue;
+    const[la,lo]=toLL(cx,cz);const sid="g"+la.toFixed(5).replace(/[.-]/g,"")+"_"+lo.toFixed(5).replace(/[.-]/g,"");const hw=5+rnd(cx+cz)*2,hd=4+rnd(cx-cz)*1.2,an=Math.atan2(uz,ux);const c=Math.cos(an),s=Math.sin(an);
+    const fp=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([u,v])=>toLL(cx+u*c-v*s,cz+u*s+v*c));for(let ex=-1;ex<=1;ex++)for(let ez=-1;ez<=1;ez++)taken.add((Math.round(cx/8)+ex)+"_"+(Math.round(cz/8)+ez));out.push([sid,fp,1])}}}
+ return out}
 function rebuildMine(){const geos={},G=m=>geos[m]||(geos[m]=new Geo()),lights=[],glows=[];
  if(HOME&&HOME.lat){if((HOME.stage||0)===0){const[x0,z0]=toXZ(HOME.lat,HOME.lon);const a=HOME.ang||0,W0=Math.max(6,Math.min(18,HOME.w*.82))+4,D0=Math.max(6,Math.min(14,HOME.d*.82))+4,c=Math.cos(a),s=Math.sin(a);
    const P=[[-W0/2,-D0/2],[W0/2,-D0/2],[W0/2,D0/2],[-W0/2,D0/2]].map(([u,v])=>[x0+u*c-v*s,z0+u*s+v*c]);for(let k=0;k<4;k++){const p=P[k],q=P[(k+1)%4],L=Math.hypot(q[0]-p[0],q[1]-p[1]);for(let t=0;t<L;t+=1.2){const x=p[0]+(q[0]-p[0])*t/L,z=p[1]+(q[1]-p[1])*t/L;G("wood").box(x,0,z,.08,.9,.08,0,[1,.85,.6,0],1)}G("paint").wall(p,q,.75,.06,[1,.55,.1,.6],1)}}
@@ -223,7 +235,12 @@ $("snowb").onclick=()=>{E.snowOn=E.snowOn?0:1;$("snowb").style.opacity=E.snowOn?
 function inPoly(x,z,pp){let c=false;for(let i=0,j=pp.length-1;i<pp.length;j=i++){const a=pp[i],b=pp[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
 function tap(sx,sy){if(MODE!=="pick")return;let hit=null;for(const y of[12,9,6,3,.5]){const p=E.groundAt(sx,sy,y);if(!p)continue;const gk=Math.floor(p[0]/40)+"_"+Math.floor(p[2]/40);
   for(const dxg of[-1,0,1])for(const dzg of[-1,0,1]){const k=(Math.floor(p[0]/40)+dxg)+"_"+(Math.floor(p[2]/40)+dzg);for(const i of GRID.get(k)||[]){const b=BLD[i];if(b.h>=y-.2&&inPoly(p[0],p[2],b.pts)){hit=b;break}}if(hit)break}if(hit)break}
+ if(!hit){const p=E.groundAt(sx,sy,0);if(p&&!onRoad(p[0],p[2])){const an=roadAngle(p[0],p[2]),hw=6,hd=4.5,c=Math.cos(an),s=Math.sin(an);hit={id:"p"+Date.now().toString(36),pts:[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([u,v])=>[p[0]+u*c-v*s,p[2]+u*s+v*c]),cx:p[0],cz:p[2],h:.3,plot:1}}}
  SEL=hit;rebuildMine();if(!hit){sheetPick();return}hap("medium");sheetSel()}
+function segs(){const S=[];for(const[t,ll]of AREA.r){const pts=ll.map(([a,b])=>toXZ(a,b));for(let i=0;i<pts.length-1;i++)S.push([pts[i],pts[i+1],RW[t]||5])}return S}
+function segDist(x,z,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz||1;let t=((x-a[0])*dx+(z-a[1])*dz)/l2;t=Math.max(0,Math.min(1,t));return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)}
+function onRoad(x,z){for(const[a,b,w]of segs())if(segDist(x,z,a,b)<w/2+5)return true;return false}
+function roadAngle(x,z){let best=null;for(const[a,b]of segs()){const d=segDist(x,z,a,b);if(!best||d<best[0])best=[d,Math.atan2(b[1]-a[1],b[0]-a[0])]}return best&&best[0]<60?best[1]:0}
 
 // ===================== Panellar =====================
 const SH=$("sh");SH.addEventListener("click",e=>{if(e.target.closest("h3")){SH.classList.toggle("mini");hap()}});
@@ -238,9 +255,10 @@ function sheetStart(){MODE="start";$("hint").hidden=true;SH.classList.remove("mi
  $("pS").onclick=()=>{$("sBox").hidden=false;$("sQ").focus()};
  $("sGo").onclick=async()=>{const q=$("sQ").value.trim();if(q.length<2)return;$("sRes").innerHTML="<p>Qidirilmoqda…</p>";const r=await api("uy_geo",{q});$("sRes").innerHTML=(r.list||[]).length?r.list.map((x,i)=>`<button data-i="${i}">📍 ${esc(x.name)}</button>`).join(""):"<p>Hech narsa topilmadi</p>";
   $("sRes").onclick=async e=>{const bt=e.target.closest("[data-i]");if(!bt)return;const x=r.list[Number(bt.dataset.i)];if(await loadArea(x.lat,x.lon,x.name.split(",")[0]))sheetPick()}}}
-function sheetPick(){MODE="pick";$("hint").hidden=false;$("hint").textContent="👆 Uyingiz ustiga bosing";SH.classList.remove("mini");SH.innerHTML=`<h3>👆 Uyingizni tanlang</h3><p>1 barmoq bilan aylantiring, 2 barmoq bilan suring va yaqinlashtiring. O'z uyingiz ustiga bosing.</p><button class="go2" id="chg">🔁 Boshqa joyni tanlash</button>`;$("chg").onclick=sheetStart}
+function sheetPick(){MODE="pick";$("hint").hidden=false;$("hint").textContent="👆 Uyingiz yoki bo'sh joyga bosing";SH.classList.remove("mini");SH.innerHTML=`<h3>👆 Uyingizni tanlang</h3><p>1 barmoq bilan aylantiring, 2 barmoq bilan suring va yaqinlashtiring. O'z uyingiz ustiga bosing. Uyingiz xaritada bo'lmasa — o'sha joydagi bo'sh qor ustiga bosing.</p><button class="go2" id="chg">🔁 Boshqa joyni tanlash</button>`;$("chg").onclick=sheetStart}
 function sheetSel(){const o=SEL;const bb=bboxOf(o.pts);const ok=bb.w>=4&&bb.d>=4&&bb.w<=60&&bb.d<=60;
- SH.innerHTML=`<h3>🏠 Shu uymi?</h3><p>${ok?`O'lchami taxminan ${Math.round(bb.w)} × ${Math.round(bb.d)} m. Tanlasangiz, shu joyda o'z uyingizni qurasiz.`:"Bu bino juda kichik yoki juda katta, boshqasini tanlang."}</p>${ok?`<button class="go" id="cl">✅ Shu uy meniki</button>`:""}<button class="go2" id="cn">Bekor qilish</button>`;
+ SH.innerHTML=o.plot?`<h3>📍 Bo'sh joy</h3><p>Uyingiz xaritada yo'qmi? Shu joyga uchastka olib, uyingizni noldan qurasiz.</p><button class="go" id="cl">🏗 Shu yerga uy quraman</button><button class="go2" id="cn">Bekor qilish</button>`
+ :`<h3>🏠 Shu uymi?</h3><p>${ok?`O'lchami taxminan ${Math.round(bb.w)} × ${Math.round(bb.d)} m. Tanlasangiz, shu joyda o'z uyingizni qurasiz.`:"Bu bino juda kichik yoki juda katta, boshqasini tanlang."}</p>${ok?`<button class="go" id="cl">✅ Shu uy meniki</button>`:""}<button class="go2" id="cn">Bekor qilish</button>`;
  $("cn").onclick=()=>{SEL=null;rebuildMine();sheetPick()};
  if(ok)$("cl").onclick=async()=>{const[la,lo]=toLL(bb.x,bb.z);$("cl").disabled=true;const r=await api("uy_claim",{osm:o.id,lat:la,lon:lo,w:bb.w,d:bb.d,ang:bb.ang,place:PLACE});if(r.msg){toast(r.msg);$("cl").disabled=false;return}
   HOME=r.home;ME=r.me;showBal();SEL=null;buildWorld();const[x,z]=toXZ(HOME.lat,HOME.lon);flyTo(x,z,42,1300,.5);hap("heavy");toast("🎉 Bu endi sizning uyingiz!");sheetBuild()}}
