@@ -32,7 +32,7 @@
     let J = null, bin = null, o = 12; while (o < ab.byteLength) { const len = dv.getUint32(o, true), ty = dv.getUint32(o + 4, true); const ch = new Uint8Array(ab, o + 8, len); if (ty === 0x4e4f534a) J = JSON.parse(new TextDecoder().decode(ch)); else if (ty === 0x004e4942) bin = ch; o += 8 + len; }
     if (!J) return { err: "Fayl buzilgan" }; const ext = J.extensionsRequired || []; if (ext.some((e) => /draco|meshopt/i.test(e))) return { err: "Model siqilgan (Draco). Siqilmagan .glb kerak" };
     let est = 0; for (const m of J.meshes || []) for (const pr of m.primitives) est += (pr.indices != null ? J.accessors[pr.indices].count : J.accessors[pr.attributes.POSITION].count) / 3;
-    if (est > (opt.maxTris || 120000)) return { err: `Model juda og'ir (${Math.round(est / 1000)} ming uchburchak). iPhone uchun 100 mingdan kam bo'lsin` };
+    if (est > (opt.maxTris || 400000)) return { err: `Model juda og'ir (${Math.round(est / 1000)} ming uchburchak). 400 mingdan kam bo'lsin yoki menga yuboring — yengillashtirib beraman` };
     const texCache = {}; const P = []; // {k, pos:[], nrm:[], col:[]}
     async function prim(pr, M) {
       if ((pr.mode != null && pr.mode !== 4) || pr.attributes.POSITION == null) return;
@@ -43,28 +43,33 @@
       let px = null; const ti = pb.baseColorTexture && pb.baseColorTexture.index; if (ti != null && uv) px = texCache[ti] !== undefined ? texCache[ti] : (texCache[ti] = await pixels(J, bin, ti));
       const emis = (mat.emissiveFactor || [0, 0, 0]).some((v) => v > .3);
       let k = kindOf((mat.name || "") + " " + (pr._n || ""), bc[3] * (mat.alphaMode === "BLEND" ? .9 : 1)); if (emis) k = "lamp";
-      const g = { k, pos: [], nrm: [], col: [] }; P.push(g);
+      const g = { k }; P.push(g);
       const tp = (i) => { const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; return [M[0] * x + M[4] * y + M[8] * z + M[12], M[1] * x + M[5] * y + M[9] * z + M[13], M[2] * x + M[6] * y + M[10] * z + M[14]]; };
       const tn = (i) => { const x = nr[i * 3], y = nr[i * 3 + 1], z = nr[i * 3 + 2]; const v = [M[0] * x + M[4] * y + M[8] * z, M[1] * x + M[5] * y + M[9] * z, M[2] * x + M[6] * y + M[10] * z], l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
       const cl = (i) => { let c = [Math.pow(bc[0], 1 / 2.2), Math.pow(bc[1], 1 / 2.2), Math.pow(bc[2], 1 / 2.2)];
         if (px) { let u = uv[i * 2] % 1, v = uv[i * 2 + 1] % 1; if (u < 0) u += 1; if (v < 0) v += 1; const S = px.S, q = (Math.min(S - 1, Math.floor(v * S)) * S + Math.min(S - 1, Math.floor(u * S))) * 4; c = [c[0] * px.d[q] / 255, c[1] * px.d[q + 1] / 255, c[2] * px.d[q + 2] / 255]; }
         if (vc) c = [c[0] * Math.pow(vc[i * vcn], 1 / 2.2), c[1] * Math.pow(vc[i * vcn + 1], 1 / 2.2), c[2] * Math.pow(vc[i * vcn + 2], 1 / 2.2)]; return c; };
-      for (let t = 0; t + 2 < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2]; const A = tp(a), B = tp(b), C = tp(c);
-        let fn = null; if (!nr) { const u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], w = [C[0] - A[0], C[1] - A[1], C[2] - A[2]]; const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...n) || 1; fn = [n[0] / l, n[1] / l, n[2] / l]; }
-        for (const [p, i] of [[A, a], [B, b], [C, c]]) { g.pos.push(p); g.nrm.push(fn || tn(i)); g.col.push(cl(i)); } }
+      // indeksli: har bir uch bir marta o'zgartiriladi (xotira 6 baravar kam)
+      const nv = pos.length / 3; let NN = null; if (!nr) { NN = new Float32Array(nv * 3); for (let t = 0; t + 2 < idx.length; t += 3) { const a = idx[t], b = idx[t + 1], c = idx[t + 2];
+        const ux = pos[b * 3] - pos[a * 3], uy = pos[b * 3 + 1] - pos[a * 3 + 1], uz = pos[b * 3 + 2] - pos[a * 3 + 2], wx = pos[c * 3] - pos[a * 3], wy = pos[c * 3 + 1] - pos[a * 3 + 1], wz = pos[c * 3 + 2] - pos[a * 3 + 2];
+        const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; for (const i of [a, b, c]) { NN[i * 3] += nx; NN[i * 3 + 1] += ny; NN[i * 3 + 2] += nz; } } }
+      g.P = new Float32Array(nv * 3); g.N = new Float32Array(nv * 3); g.C = new Float32Array(nv * 3);
+      for (let i = 0; i < nv; i++) { const p = tp(i); g.P.set(p, i * 3); let n; if (nr) n = tn(i); else { const x = NN[i * 3], y = NN[i * 3 + 1], z = NN[i * 3 + 2], m = [M[0] * x + M[4] * y + M[8] * z, M[1] * x + M[5] * y + M[9] * z, M[2] * x + M[6] * y + M[10] * z], l = Math.hypot(...m) || 1; n = [m[0] / l, m[1] / l, m[2] / l]; }
+        g.N.set(n, i * 3); g.C.set(cl(i), i * 3); }
+      g.I = idx; g.flipW = (M[0] * (M[5] * M[10] - M[6] * M[9]) - M[4] * (M[1] * M[10] - M[2] * M[9]) + M[8] * (M[1] * M[6] - M[2] * M[5])) < 0;
     }
     async function walk(ni, PM) { const n = J.nodes[ni], M = mul(PM, trs(n)); if (n.mesh != null) for (const pr of J.meshes[n.mesh].primitives) { pr._n = (J.meshes[n.mesh].name || "") + " " + (n.name || ""); await prim(pr, M); } for (const c of n.children || []) await walk(c, M); }
     const sc = J.scenes ? J.scenes[J.scene || 0] : { nodes: J.nodes.map((_, i) => i) }; const I = Float64Array.from([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
     for (const n of sc.nodes) await walk(n, I);
     // o'lcham va yo'nalish: uzunligi 4.4 m, oldi +z, g'ildirak yerda
-    let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9], tris = 0; for (const g of P) { tris += g.pos.length / 3; for (const p of g.pos) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], p[k]); mx[k] = Math.max(mx[k], p[k]); } }
+    let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9], tris = 0; for (const g of P) { tris += g.I.length / 3; for (let i = 0; i < g.P.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], g.P[i + k]); mx[k] = Math.max(mx[k], g.P[i + k]); } }
     if (!tris) return { err: "Modelda geometriya yo'q" };
     const ex = mx[0] - mn[0], ez = mx[2] - mn[2], rot = ex > ez * 1.1, L = Math.max(ex, ez), s = (opt.len || 4.4) / L, cx = (mx[0] + mn[0]) / 2, cz = (mx[2] + mn[2]) / 2, flip = opt.flip ? -1 : 1;
-    const fix = (p) => { let x = (p[0] - cx) * s, y = (p[1] - mn[1]) * s, z = (p[2] - cz) * s; if (rot) [x, z] = [-z, x]; return [x * flip, y, z * flip]; };
-    const fixN = (n) => { let [x, y, z] = n; if (rot) [x, z] = [-z, x]; return [x * flip, y, z * flip]; };
     const geos = {}, G = (m) => geos[m] || (geos[m] = new Geo());
-    for (const g of P) { const m = g.k === "lamp" ? "glass" : g.k, geo = G(m);
-      for (let t = 0; t < g.pos.length; t += 3) { const i0 = geo.vc; for (let q = 0; q < 3; q++) { const c = g.col[t + q]; geo.v(fix(g.pos[t + q]), fixN(g.nrm[t + q]), [0, 0], [c[0], c[1], c[2], g.k === "lamp" ? 1 : 0]); } geo.i.push(i0, i0 + 1, i0 + 2); } }
+    for (const g of P) { const geo = G(g.k === "lamp" ? "glass" : g.k), base = geo.vc, em = g.k === "lamp" ? 1 : 0;
+      for (let i = 0; i < g.P.length; i += 3) { let x = (g.P[i] - cx) * s, y = (g.P[i + 1] - mn[1]) * s, z = (g.P[i + 2] - cz) * s, nx = g.N[i], ny = g.N[i + 1], nz = g.N[i + 2];
+        if (rot) { [x, z] = [-z, x]; [nx, nz] = [-nz, nx]; } geo.v([x * flip, y, z * flip], [nx * flip, ny, nz * flip], [0, 0], [g.C[i], g.C[i + 1], g.C[i + 2], em]); }
+      for (let t = 0; t + 2 < g.I.length; t += 3) geo.i.push(base + g.I[t], base + g.I[t + 1], base + g.I[t + 2]); }
     return { body: geos, tris: Math.round(tris), size: [ex * s, (mx[1] - mn[1]) * s, ez * s] };
   }
   UY.glb = { load };
