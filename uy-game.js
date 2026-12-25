@@ -218,5 +218,5 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
   function drag(dx, dy) { S.lastDrag = performance.now(); if (S.cam === "free") { S.fy -= dx * .006; S.fp = Math.min(1.45, Math.max(.08, S.fp + dy * .004)); } else { S.cy -= dx * .006; S.cp = Math.min(.95, Math.max(.06, S.cp + dy * .004)); } }
   function pinch(f) { if (S.cam === "free") S.fd = Math.max(8, Math.min(220, S.fd * f)); else S.dist = Math.max(6, Math.min(40, S.dist * f)); }
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  UY.game = { start, stop, step, drag, pinch, get on() { return S.on; }, get dbg() { return { me, taxi, cars, G, job, S }; } };
+  UY.game = { start, stop, step, drag, pinch, get on() { return S.on; }, get dbg() { return { me, taxi, cars, G, job, S, X }; } };
 })();

@@ -145,7 +145,7 @@ U3.create = function (canvas) {
     plaster: { t: "plaster", r: .85, f0: .03, snow: 1 }, brick: { t: "brick", r: .9, f0: .03, snow: 1 }, tiles: { t: "tiles", r: .55, f0: .05, snow: .45, wet: .4 },
     metal: { t: "metal", r: .4, f0: .3, snow: .5 }, concrete: { t: "concrete", r: .9, f0: .03, snow: 1, wet: .5 }, wood: { t: "wood", r: .7, f0: .03, snow: .8 },
     bark: { t: "bark", r: .95, f0: .02, snow: .6 }, needles: { t: "needles", r: .9, f0: .02, snow: 1 }, window: { t: "window", r: .3, f0: .04, snow: 0 },
-    glass: { t: "white", r: .05, f0: .08, snow: 0, glass: 1 }, carpaint: { t: "white", r: .18, f0: .14, snow: 0 }, tire: { t: "white", r: .95, f0: .02, snow: .15 }, paint: { t: "white", r: .5, f0: .04, snow: .9 }, iron: { t: "white", r: .35, f0: .25, snow: .9 },
+    glass: { t: "white", r: .05, f0: .08, snow: 0, glass: 1 }, carpaint: { t: "white", r: .18, f0: .14, snow: 0 }, tint: { t: "white", r: .08, f0: .06, snow: 0 }, tire: { t: "white", r: .95, f0: .02, snow: .15 }, paint: { t: "white", r: .5, f0: .04, snow: .9 }, iron: { t: "white", r: .35, f0: .25, snow: .9 },
   };
   const E = { gl, ok: true, groups: {}, W: 0, H: 0, dpr: 1, night: 0, snowOn: 1, lights: [], glows: [], pools: null, t0: performance.now() };
   E.cam = { tx: 0, ty: 0, tz: 0, dist: 120, yaw: .7, pitch: .62, fov: 50 * Math.PI / 180 };
