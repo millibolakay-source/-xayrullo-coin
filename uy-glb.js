@@ -31,6 +31,8 @@
     const dv = new DataView(ab); if (ab.byteLength < 20 || dv.getUint32(0, true) !== 0x46546c67) return null; // fayl yo'q (sahifa qaytgan) — o'z modelimiz
     let J = null, bin = null, o = 12; while (o < ab.byteLength) { const len = dv.getUint32(o, true), ty = dv.getUint32(o + 4, true); const ch = new Uint8Array(ab, o + 8, len); if (ty === 0x4e4f534a) J = JSON.parse(new TextDecoder().decode(ch)); else if (ty === 0x004e4942) bin = ch; o += 8 + len; }
     if (!J) return { err: "Fayl buzilgan" }; const ext = J.extensionsRequired || []; if (ext.some((e) => /draco|meshopt/i.test(e))) return { err: "Model siqilgan (Draco). Siqilmagan .glb kerak" };
+    let est = 0; for (const m of J.meshes || []) for (const pr of m.primitives) est += (pr.indices != null ? J.accessors[pr.indices].count : J.accessors[pr.attributes.POSITION].count) / 3;
+    if (est > (opt.maxTris || 120000)) return { err: `Model juda og'ir (${Math.round(est / 1000)} ming uchburchak). iPhone uchun 100 mingdan kam bo'lsin` };
     const texCache = {}; const P = []; // {k, pos:[], nrm:[], col:[]}
     async function prim(pr, M) {
       if ((pr.mode != null && pr.mode !== 4) || pr.attributes.POSITION == null) return;
