@@ -46,16 +46,19 @@
   }
   // bo'laklar matritsalari
   function pose(p) {
-    if (!E) return; hide(false);
     const sw = Math.sin(p.ph) * Math.min(1, p.v / 1.6) * (p.run ? .95 : .55), bob = Math.abs(Math.sin(p.ph)) * Math.min(.06, p.v * .02), air = p.y > 0 ? .5 : 0;
     const base = mul(T(p.x, .95 + p.y + bob, p.z), RY(p.a)), body = p.run ? mul(base, RX(.12)) : base;
     // J — o'ng tomon bo'g'imlari (o'ng tomon -X da), chap tomon ko'zgu
     const [sx, sy, sz] = J.shoulder, [hx, hy, hz] = J.hip;
-    E.inst.pb = [body];
-    const armR = mul(body, mul(T(sx, sy, sz), p.wave > 0 ? RZ(-2.5 - Math.sin(p.wave * 14) * .35) : RX(sw * 1.1 - air)));
+    const out = { b: [body] };
+    const armR = mul(body, mul(T(sx, sy, sz), p.wave > 0 ? RZ(-2.85 - Math.sin(p.wave * 14) * .25) : RX(sw * 1.1 - air)));
     const armL = mul(body, mul(T(-sx, sy, sz), mul(RX(-sw * 1.1 - air), MX)));
-    E.inst.pa = [armL, armR];
-    E.inst.pl = [mul(base, mul(T(hx, hy, hz), RX(-sw + air * .3))), mul(base, mul(T(-hx, hy, hz), mul(RX(sw + air * .6), MX)))];
+    out.a = [armL, armR];
+    out.l = [mul(base, mul(T(hx, hy, hz), RX(-sw + air * .3))), mul(base, mul(T(-hx, hy, hz), mul(RX(sw + air * .6), MX)))];
+    return out;
   }
-  UY.ped = { load, mk, step, pose, hide, get glb() { return glb; } };
+  // bir nechta odamni bir vaqtda chizish (instancing)
+  function draw(list) { if (!E) return; const b = [], a = [], l = [], tb = [], ta = [], tl = []; for (const p of list) { const o = pose(p); b.push(...o.b); a.push(...o.a); l.push(...o.l); const t = p.tint || null; tb.push(t); ta.push(t, t); tl.push(p.tint2 || t, p.tint2 || t); }
+    const h = !list.length; for (const k of ["pb", "pa", "pl"]) E.hidden[k] = h; E.inst.pb = b; E.inst.pa = a; E.inst.pl = l; E.tint.pb = tb; E.tint.pa = ta; E.tint.pl = tl; }
+  UY.ped = { load, mk, step, pose, draw, hide, get glb() { return glb; } };
 })();

@@ -35,6 +35,7 @@
 .hud .pedal.on{transform:translateY(4px);box-shadow:none;filter:brightness(1.15)}
 .hud .nb{position:absolute;left:8px;right:8px;bottom:7px;height:3px;border-radius:2px;background:rgba(255,255,255,.15);overflow:hidden}.hud .nb u{display:block;height:100%;background:#38bdf8}
 .hud .ctx{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(190px + env(safe-area-inset-bottom));background:rgba(22,163,74,.88);border:1px solid rgba(255,255,255,.3);border-radius:16px;padding:12px 18px;font-weight:900;font-size:15px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.hud .bub.say{font-size:14px;font-weight:700;background:#fff;color:#111;padding:6px 11px;border-radius:14px;white-space:nowrap;filter:none;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .hud .bub{position:absolute;font-size:30px;transform:translate(-50%,-100%);filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))}
 .hud .sheet{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));border-radius:20px;padding:14px;pointer-events:auto;max-height:72vh;overflow:auto;background:rgba(14,18,28,.82);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .hud .sheet h3{margin:0 0 10px;font-size:17px}.hud .sheet .g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
@@ -99,7 +100,7 @@
     c.save(); c.translate(S / 2, S / 2); c.rotate(Math.PI - a); c.fillStyle = "#3b82f6"; c.strokeStyle = "#fff"; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -16); c.lineTo(12, 12); c.lineTo(0, 6); c.lineTo(-12, 12); c.closePath(); c.fill(); c.stroke(); c.restore();
   }
   function sheet(html) { let s = root.querySelector(".sheet"); if (!html) { s && s.remove(); return null; } if (!s) { s = document.createElement("div"); s.className = "sheet"; root.appendChild(s); } s.innerHTML = html; return s; }
-  function bubble(txt) { const b = document.createElement("div"); b.className = "bub"; b.textContent = txt; b.style.left = "-99px"; root.appendChild(b); return b; }
+  function bubble(txt) { const b = document.createElement("div"); b.className = [...txt].length > 2 ? "bub say" : "bub"; b.textContent = txt; b.style.left = "-99px"; root.appendChild(b); return b; }
   UY.hud = {
     mount, mini, sheet, bubble, setGear,
     get joy() { return joyV; }, get held() { return held; },
