@@ -1546,18 +1546,28 @@ async function onRequest({ request, env, params }) {
       else await db.prepare(`INSERT INTO homes (uid, osm, lat, lon, w, d, ang, place, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(u.id, osm, lat, lon, w, d, ang, place, now).run();
       return done({ ok: true });
     }
-    if (path === "uy_job") { // 🚕 taksi ishi: boshlash va tugatish (kuniga 15 marta, masofa va vaqt tekshiriladi)
-      const K = `job_${u.id}`, day = new Date(Date.now() + 18e6).toISOString().slice(0, 10), DK = `jobd_${u.id}_${day}`;
+    if (path === "uy_garage" || path === "uy_job") { // 🚗 garaj (faqat o'yin tangalari) va 🚕 taksi/yetkazish ishi
       const getk = async (k) => { const v = (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(k).first())?.v; return v ? JSON.parse(v) : null; };
       const putk = (k, v) => db.prepare(`INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k, JSON.stringify(v)).run();
-      const cnt = (await getk(DK)) || 0;
+      const GAR = { s0: { c: 0, t: 0 }, s1: { c: 5000, t: 1 }, s2: { c: 15000, t: 2 }, s3: { c: 30000, t: 2 } }, GK = `gar_${u.id}`, gar = (await getk(GK)) || { own: ["s0"], sel: "s0" };
+      if (path === "uy_garage") {
+        const id = String(body.id || "");
+        if (body.act === "buy") { const it = GAR[id]; if (!it) return json({ msg: "Topilmadi" }); if (gar.own.includes(id)) return json({ msg: "Bu mashina sizda bor" });
+          if (!(await spend(it.c))) return json({ msg: "Tanga yetmaydi 🙂 Taksi va yetkazishda ishlang" }); gar.own.push(id); gar.sel = id; await putk(GK, gar);
+          const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return json({ ok: true, gar, me: publicState(f) }); }
+        if (body.act === "sel") { if (!gar.own.includes(id)) return json({ msg: "Avval sotib oling" }); gar.sel = id; await putk(GK, gar); }
+        return json({ ok: true, gar });
+      }
+      const K = `job_${u.id}`, day = new Date(Date.now() + 18e6).toISOString().slice(0, 10), DK = `jobd_${u.id}_${day}`;
+      const cnt = (await getk(DK)) || 0, TAR = { eco: [1, 0], kom: [1.3, 1], prem: [1.7, 2], food: [1.2, 0] };
       if (body.act === "start") { if (cnt >= 15) return json({ msg: "Bugungi 15 ta buyurtma bajarildi 🙂 Ertaga davom etamiz" });
-        const dist = Math.max(100, Math.min(1500, Math.round(Number(body.dist) || 0))); await putk(K, { t: Date.now(), dist }); return json({ ok: true, left: 15 - cnt }); }
+        const tr = TAR[body.tar] ? String(body.tar) : "eco"; if ((GAR[gar.sel] || GAR.s0).t < TAR[tr][1]) return json({ msg: "Bu tarif uchun boshqa mashina kerak — 🚗 Garajga qarang" });
+        const dist = Math.max(100, Math.min(1500, Math.round(Number(body.dist) || 0))); await putk(K, { t: Date.now(), dist, m: TAR[tr][0] }); return json({ ok: true, left: 15 - cnt }); }
       if (body.act === "done") { const j = await getk(K); if (!j) return json({ msg: "Faol buyurtma yo'q" });
         const el = (Date.now() - j.t) / 1000; await db.prepare(`DELETE FROM kv WHERE k=?`).bind(K).run();
         if (el < Math.max(15, j.dist / 22)) return json({ msg: "Juda tez — buyurtma hisoblanmadi" }); if (el > 1500) return json({ msg: "Buyurtma muddati o'tdi" });
         if (cnt >= 15) return json({ msg: "Bugungi limit tugadi" });
-        const r = Math.min(4000, 400 + Math.round(j.dist * 3)); await save(db, u); await db.prepare(`UPDATE users SET bal = bal + ? WHERE id=?`).bind(r, u.id).run(); await putk(DK, cnt + 1);
+        const r = Math.round(Math.min(4000, 400 + Math.round(j.dist * 3)) * (j.m || 1)); await save(db, u); await db.prepare(`UPDATE users SET bal = bal + ? WHERE id=?`).bind(r, u.id).run(); await putk(DK, cnt + 1);
         const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return json({ ok: true, reward: r, left: 14 - cnt, me: publicState(f) }); }
       if (body.act === "cancel") { await db.prepare(`DELETE FROM kv WHERE k=?`).bind(K).run(); return json({ ok: true }); }
       return json({ msg: "?" });
@@ -3128,6 +3138,14 @@ async function onTelegram(request, env, origin) {
     if (r?.ok) { await env.DB.prepare(`UPDATE orders SET status='refunded' WHERE id=?`).bind(oid).run(); await tg(env, "sendMessage", { chat_id: o.user, text: `↩️ Buyurtma #${oid} uchun ${o.price} ⭐ qaytarildi.` }); }
     await tg(env, "sendMessage", { chat_id: chat, text: r?.ok ? `✅ #${oid} uchun pul qaytarildi` : "❌ Qaytarilmadi: " + (r?.description || "") }); return new Response("ok");
   }
+  // 💡 /taklif: foydalanuvchi g'oyasini yozadi, admin'ga boradi (admin javob qaytarsa — odamga yetadi)
+  if (/^\/taklif\b/.test(text)) { const rest = text.replace(/^\/taklif(@\w+)?/, "").trim();
+    if (!rest) { await tg(env, "sendMessage", { chat_id: chat, text: "💡 Taklifingizni shu xabarga javoban yozing.\nMasalan: «O'yinga qor ko'proq yog'sin ❄️»", reply_markup: { force_reply: true, input_field_placeholder: "Taklifingiz…" } }); return new Response("ok"); }
+    msg._taklif = rest; }
+  if (msg._taklif || (msg.reply_to_message && msg.reply_to_message.from?.is_bot && /^💡 Taklifingizni/.test(msg.reply_to_message.text || "") && text)) {
+    const t = (msg._taklif || text).slice(0, 1500), who = [msg.from?.first_name, msg.from?.username && "@" + msg.from.username].filter(Boolean).join(" ");
+    if (admin) await tg(env, "sendMessage", { chat_id: admin, text: `💡 Yangi taklif\nid:${msg.from?.id || chat} · ${who}\n\n${t}\n\n(Javob berish uchun shu xabarga reply qiling)` });
+    await tg(env, "sendMessage", { chat_id: chat, reply_to_message_id: msg.message_id, text: "✅ Rahmat! Taklifingiz yetib bordi, albatta o'qiymiz 🙌" }); return new Response("ok"); }
   if (isAdmin && msg.reply_to_message) {
     const src = msg.reply_to_message.text || msg.reply_to_message.caption || "";
     const m = src.match(/id:(\d+)/);
