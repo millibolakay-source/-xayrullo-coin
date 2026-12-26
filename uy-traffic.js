@@ -46,7 +46,7 @@
     const dx = tx - c.x, dz = tz - c.z, d = Math.hypot(dx, dz);
     if (d < 3.2) { if (!nextNode(G, c)) { c.v *= .8; c.arrived = true; return; } }
     let want = Math.atan2(dx, dz), da = want - c.a; da = Math.atan2(Math.sin(da), Math.cos(da)); c.a += Math.max(-2.2 * dt, Math.min(2.2 * dt, da * 3 * dt * 2));
-    let vmax = c.maxV * (Math.abs(da) > .6 ? .45 : 1);
+    let vmax = c.maxV * (Math.abs(da) > .6 ? .45 : 1); if (c.stopL != null) vmax = Math.min(vmax, c.stopL); // svetofor
     const s = Math.sin(c.a), co = Math.cos(c.a);
     if (c.ghost > 0) c.ghost -= dt; else for (const o of others) { if (o === c) continue; const ox = o.x - c.x, oz = o.z - c.z, f = ox * s + oz * co, side = Math.abs(ox * co - oz * s); if (f > 0 && f < 11 && side < 2.6) vmax = Math.min(vmax, Math.max(0, (f - 5) * .9)); }
     if (vmax < 1 && c.maxV > 1) { c.wait = (c.wait || 0) + dt; if (c.wait > 3) { c.ghost = 2.5; c.wait = 0; } } else c.wait = 0; // tiqilib qolsa — aylanib o'tadi
