@@ -58,7 +58,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 <div class="osm">© OpenStreetMap hissadorlari</div>
 <div class="sheet" id="sh"></div>
 <div class="load" id="load"><div class="spin"></div><div id="loadT">Yuklanmoqda…</div></div>
-<script src="/uy3d.js?v=10"></script><script src="/uy-glb.js?v=10"></script><script src="/uy-car.js?v=10"></script><script src="/uy-ped.js?v=10"></script><script src="/uy-traffic.js?v=10"></script><script src="/uy-audio.js?v=10"></script><script src="/uy-hud.js?v=10"></script><script src="/uy-game.js?v=10"></script>
+<script src="/uy3d.js?v=11"></script><script src="/uy-glb.js?v=11"></script><script src="/uy-car.js?v=11"></script><script src="/uy-ped.js?v=11"></script><script src="/uy-traffic.js?v=11"></script><script src="/uy-audio.js?v=11"></script><script src="/uy-hud.js?v=11"></script><script src="/uy-game.js?v=11"></script>
 <script>
 (function(){
 const TG=window.Telegram&&Telegram.WebApp;try{TG.ready();TG.expand();TG.disableVerticalSwipes&&TG.disableVerticalSwipes()}catch(e){}
@@ -161,12 +161,19 @@ function hash(n){return rnd(n)}
 // 🏡 Blender'da yasalgan hovli modeli (models/house1.glb): yaqindagi uchastkalarda haqiqiy model, uzoqda oddiy quti uy
 async function loadH1(){if(H1!==null)return;H1=0;H2=0;const r=await UY.glb.load("/models/house1.glb?v=1",{tex:"h1_",E,keepScale:true,maxTris:200000});if(!r||r.err)return;H1=r;E.setLayer("h1",r.body);E.inst.h1=[];h1Last="";E.dirty=true;
  const r2=await UY.glb.load("/models/house2.glb?v=1",{tex:"h2_",E,keepScale:true,maxTris:200000});if(r2&&!r2.err){H2=r2;E.setLayer("h2",r2.body);E.inst.h2=[];h1Last=""}
- const r3=await UY.glb.load("/models/tree.glb?v=1",{tex:"tr_",E,keepScale:true,maxTris:200000});if(r3&&!r3.err){TR=r3;E.setLayer("tr",r3.body);E.inst.tr=[];h1Last=""}}
-function nearH1(){E.skipMat=E.weather==="rain"?null:{tr_0:1};if(!H1||!PLOTS.length){E.inst.h1=[];E.hideN=0;return}const cx=E.cam.tx,cz=E.cam.tz,key=Math.round(cx/8)+"_"+Math.round(cz/8)+(HOME&&HOME.lat?HOME.lat:"");if(key===h1Last)return;h1Last=key;
- const hm=HOME&&HOME.lat?toXZ(HOME.lat,HOME.lon):null,L=[];for(const p of PLOTS){const d=Math.hypot(p.x-cx,p.z-cz);if(d<300&&!(hm&&Math.hypot(p.x-hm[0],p.z-hm[1])<13))L.push([d,p])}
- L.sort((a,b)=>a[0]-b[0]);const N=Math.min(10,L.length),M=[],M2=[],MT=[],lowQ=E.maxDpr===1&&E.shadows===false;E.hideLayer="world";E.hideN=N;for(let i=0;i<N;i++){const p=L[i][1],c=Math.cos(p.a),s=Math.sin(p.a);(H2&&PLOTS.indexOf(p)%2?M2:M).push(new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,p.x,0,p.z,1]));E.hideV.set([p.x,p.z,p.a,11],i*4);
-  if(TR&&!lowQ){const k=PLOTS.indexOf(p),sx=k%2?5.6:-5.6,tx=p.x+sx*c+10.4*s,tz=p.z-sx*s+10.4*c,r=k*1.7,cr=Math.cos(r),sr=Math.sin(r);MT.push(new Float32Array([cr,0,-sr,0,0,1,0,0,sr,0,cr,0,tx,0,tz,1]))}}E.inst.h1=M;E.inst.h2=M2;E.inst.tr=MT;E.dirty=true}
-function buildWorld(){const geos={},G=m=>geos[m]||(geos[m]=new Geo()),lights=[],glows=[];BLD=[];GRID=new Map();
+ const r3=await UY.glb.load("/models/tree.glb?v=1",{tex:"tr_",E,keepScale:true,maxTris:200000});if(r3&&!r3.err){TR=r3;E.setLayer("tr",r3.body);E.inst.tr=[];h1Last=""}
+ const o={E,keepScale:true,maxTris:200000};const[m,sh,lp]=await Promise.all([UY.glb.load("/models/mosque.glb?v=1",{...o,tex:"mq_"}),UY.glb.load("/models/shop.glb?v=1",{...o,tex:"sh_"}),UY.glb.load("/models/lamp.glb?v=1",{...o,tex:"lp_",pivot:true})]);
+ if(m&&!m.err){MQ=m;E.setLayer("mq",m.body);E.inst.mq=[]}if(sh&&!sh.err){SHOP=sh;E.setLayer("sh",sh.body);E.inst.sh=[]}
+ if(lp&&!lp.err){LAMPM=lp;E.setLayer("lp",lp.body);E.inst.lp=[];buildWorld();if(HOME&&HOME.lat)rebuildMine()}h1Last="";E.dirty=true}
+function nearH1(){E.skipMat=E.weather==="rain"?null:{tr_0:1};if(!H1||!PLOTS.length){E.inst.h1=[];E.hideN=0;return}
+ if(MQ&&MQP==null){let mp=null;for(const q of AREA.p||[])if(/mosque|masjid|place_of_worship/i.test(q[0]+" "+q[1])){mp=toXZ(q[2],q[3]);break}const tg=mp||[90,-70];let bd=1e9;PLOTS.forEach((q,i)=>{const d=Math.hypot(q.x-tg[0],q.z-tg[1]);if(d<bd){bd=d;MQP=i}})}const cx=E.cam.tx,cz=E.cam.tz,key=Math.round(cx/8)+"_"+Math.round(cz/8)+(HOME&&HOME.lat?HOME.lat:"");if(key===h1Last)return;h1Last=key;
+ const hm=HOME&&HOME.lat?toXZ(HOME.lat,HOME.lon):null,L=[],mqP=MQ&&MQP!=null?PLOTS[MQP]:null;for(const p of PLOTS){const d=Math.hypot(p.x-cx,p.z-cz);if(d<300&&p!==mqP&&!(hm&&Math.hypot(p.x-hm[0],p.z-hm[1])<13))L.push([d,p])}
+ L.sort((a,b)=>a[0]-b[0]);const off0=mqP?1:0,N=Math.min(10-off0,L.length),M=[],M2=[],MT=[],MS=[],lowQ=E.maxDpr===1&&E.shadows===false;
+ if(mqP){const c=Math.cos(mqP.a),s=Math.sin(mqP.a),x=mqP.x-s*1.5,z=mqP.z-c*1.5;E.inst.mq=[new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,x,0,z,1])];E.hideV.set([mqP.x,mqP.z,mqP.a,12.5],0)}E.hideLayer="world";E.hideN=N+off0;for(let i=0;i<N;i++){const p=L[i][1],c=Math.cos(p.a),s=Math.sin(p.a),pi=PLOTS.indexOf(p);if(SHOP&&pi%7===3)MS.push(new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,p.x+s*6.2,0,p.z+c*6.2,1]));else (H2&&pi%2?M2:M).push(new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,p.x,0,p.z,1]));E.hideV.set([p.x,p.z,p.a,11],(i+off0)*4);
+  if(TR&&!lowQ&&!(SHOP&&pi%7===3)){const k=pi,sx=k%2?5.6:-5.6,tx=p.x+sx*c+10.4*s,tz=p.z-sx*s+10.4*c,r=k*1.7,cr=Math.cos(r),sr=Math.sin(r);MT.push(new Float32Array([cr,0,-sr,0,0,1,0,0,sr,0,cr,0,tx,0,tz,1]))}}E.inst.h1=M;E.inst.h2=M2;E.inst.tr=MT;E.inst.sh=MS;
+ if(LAMPM){const LL=LAMPS.map(q=>[Math.hypot(q.x-cx,q.z-cz),q]).filter(q=>q[0]<220).sort((a,b)=>a[0]-b[0]).slice(0,lowQ?16:36);E.inst.lp=LL.map(([d,q])=>{const c=Math.cos(q.a),s=Math.sin(q.a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,q.x,0,q.z,1])})}
+ E.dirty=true}
+function buildWorld(){LAMPS=[];const geos={},G=m=>geos[m]||(geos[m]=new Geo()),lights=[],glows=[];BLD=[];GRID=new Map();
  // yer: qor
  const R=1500;G("snow").quad([-R,0,R],[R,0,R],[R,0,-R],[-R,0,-R],[1,1,1,0],[[0,0],[2*R/9,0],[2*R/9,2*R/9],[0,2*R/9]],[0,1,0]);
  const homeOsm=HOME&&String(HOME.osm),other=new Map((AREA.homes||[]).map(h=>[String(h.osm),h]));
@@ -178,7 +185,7 @@ function buildWorld(){const geos={},G=m=>geos[m]||(geos[m]=new Geo()),lights=[],
    if(mat==="asphalt"&&w>=6){const ux=dx/l,uz=dz/l,px=-uz*.07,pz=ux*.07,pg=G("paint");for(let k=1;k+3<l;k+=7.5){const x0=a[0]+ux*k,z0=a[1]+uz*k,x1=x0+ux*3,z1=z0+uz*3;pg.quad([x0-px,.047,z0-pz],[x1-px,.047,z1-pz],[x1+px,.047,z1+pz],[x0+px,.047,z0+pz],[.92,.92,.88,0],null,[0,1,0])}
     if(w>=8)for(const sd of[-1,1]){const ex=-uz*sd*(w/2-.35),ez=ux*sd*(w/2-.35);pg.quad([a[0]+ex-px,.047,a[1]+ez-pz],[b[0]+ex-px,.047,b[1]+ez-pz],[b[0]+ex+px,.047,b[1]+ez+pz],[a[0]+ex+px,.047,a[1]+ez+pz],[.92,.92,.88,0],null,[0,1,0])}}
    for(let k=0;k<l;k+=5)occ.add(Math.round((a[0]+dx*k/l)/6)+"_"+Math.round((a[1]+dz*k/l)/6));
-   if(w>=5){for(let k=12;k<l;k+=38){const side=(Math.floor((u+k)/38)%2?1:-1),px=a[0]+dx*k/l-dz/l*side*(w/2+1.2),pz=a[1]+dz*k/l+dx/l*side*(w/2+1.2);if(lights.length<260)lampPost(G,px,pz,6.2,lights,glows,true)}
+   if(w>=5){for(let k=12;k<l;k+=38){const side=(Math.floor((u+k)/38)%2?1:-1),px=a[0]+dx*k/l-dz/l*side*(w/2+1.2),pz=a[1]+dz*k/l+dx/l*side*(w/2+1.2);if(lights.length<260){const dr=[dz/l*side,-dx/l*side];LAMPS.push({x:px,z:pz,a:Math.atan2(dr[0],dr[1])});if(LAMPM){const hx=px+dr[0]*1.75,hz=pz+dr[1]*1.75,lc=[1,.72,.42];lights.push({p:[hx,6.4,hz],c:lc});glows.push({p:[hx,6.4,hz],c:lc,s:2.6,pool:7})}else lampPost(G,px,pz,6.2,lights,glows,true)}}
     if(TER<700&&l>24){const sd=hash(u*1.3+l)>.5?1:-1;for(let k=4;k<l-3&&TER<700;k+=7){const off=w/2+2.3,px=a[0]+dx*k/l-dz/l*sd*off,pz=a[1]+dz*k/l+dx/l*sd*off;if(hash(px+pz)>.12){terak(G,px,pz,13+hash(px*2)*5,px*3+pz);TER++}}}
     for(let k=8;k<l;k+=15){const side=(Math.floor((u+k)/15)%2?1:-1),off=w/2+3.4+hash(u+k)*2,px=a[0]+dx*k/l-dz/l*side*off,pz=a[1]+dz*k/l+dx/l*side*off;if(hash(px*3+pz)>.5)(hash(px+pz*7)>.45?spruce:bareTree)(G,px,pz,6+hash(px)*4,px+pz)}}
    u+=l}}
@@ -204,8 +211,8 @@ function buildWorld(){const geos={},G=m=>geos[m]||(geos[m]=new Geo()),lights=[],
  for(const h of AREA.homes||[])houseGeo(G,h,null,lights,glows);
  E.setLayer("world",geos);WORLD_L=lights;WORLD_G=glows;rebuildMine()}
 let WORLD_L=[],WORLD_G=[];
-let PLOTS=[],H1=null,H2=null,TR=null,h1Last="";window.__h1=()=>({H1,P:PLOTS.length,I:(E.inst.h1||[]).length,E});
-function synth(occ){PLOTS=[];const out=[],taken=new Set(),RES={residential:1,unclassified:1,living_street:1,service:1,track:1,tertiary:1};
+let PLOTS=[],LAMPS=[],LAMPM=null,MQ=null,SHOP=null,MQP=null,H1=null,H2=null,TR=null,h1Last="";window.__h1=()=>({H1,MQ:!!MQ,SHOP:!!SHOP,LAMPM:!!LAMPM,MQP,P:PLOTS.length,I:(E.inst.h1||[]).length,E});
+function synth(occ){PLOTS=[];MQP=null;const out=[],taken=new Set(),RES={residential:1,unclassified:1,living_street:1,service:1,track:1,tertiary:1};
  for(const[id,ll]of AREA.b)for(const[a,b]of ll){const[x,z]=toXZ(a,b);taken.add(Math.round(x/8)+"_"+Math.round(z/8))}
  const roadCells=new Set();for(const[t,ll]of AREA.r){const pts=ll.map(([a,b])=>toXZ(a,b));for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let k=0;k<=l;k+=3)roadCells.add(Math.round((a[0]+(b[0]-a[0])*k/l)/5)+"_"+Math.round((a[1]+(b[1]-a[1])*k/l)/5))}}
  const nearRoad=(x,z)=>{for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)if(roadCells.has((Math.round(x/5)+dx)+"_"+(Math.round(z/5)+dz)))return true;return false};
