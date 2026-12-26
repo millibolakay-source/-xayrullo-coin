@@ -22,6 +22,9 @@
       const blob = new Blob([bin.slice(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength)], { type: img.mimeType || "image/png" }); const bm = await createImageBitmap(blob);
       const S = 128, cv = document.createElement("canvas"); cv.width = cv.height = S; const g = cv.getContext("2d"); g.drawImage(bm, 0, 0, S, S); return { S, d: g.getImageData(0, 0, S, S).data }; } catch (e) { return null; }
   }
+  async function bitmap(J, bin, ti) { try { const tex = J.textures[ti], img = J.images[tex.source]; if (img.bufferView == null) return null; const bv = J.bufferViews[img.bufferView];
+      return await createImageBitmap(new Blob([bin.slice(bv.byteOffset || 0, (bv.byteOffset || 0) + bv.byteLength)], { type: img.mimeType || "image/png" })); } catch (e) { return null; } }
+  let WHITE = null; const white = () => { if (!WHITE) { WHITE = document.createElement("canvas"); WHITE.width = WHITE.height = 4; const g = WHITE.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, 4, 4); } return WHITE; };
   function kindOf(name, a) { name = (name || "").toLowerCase();
     if (a < .95 || /glass|window|windshield|oyna|steklo|стекл/.test(name)) return "glass"; if (/tire|tyre|rubber|shina|шин|wheel_r|tread/.test(name)) return "tire";
     if (/chrome|metal|rim|disk|alloy|steel/.test(name)) return "metal"; if (/light|lamp|fara|headl|tail|фар/.test(name)) return "lamp"; return "carpaint"; }
@@ -43,6 +46,10 @@
       let px = null; const ti = pb.baseColorTexture && pb.baseColorTexture.index; if (ti != null && uv) px = texCache[ti] !== undefined ? texCache[ti] : (texCache[ti] = await pixels(J, bin, ti));
       const emis = (mat.emissiveFactor || [0, 0, 0]).some((v) => v > .3);
       let k = kindOf((mat.name || "") + " " + (pr._n || ""), bc[3] * (mat.alphaMode === "BLEND" ? .9 : 1)); if (emis) k = "lamp";
+      if (opt.tex && opt.E && k !== "glass" && k !== "lamp") { const key = opt.tex + (pr.material || 0), nm = (mat.name || "").toLowerCase();
+        if (!texCache["b" + key]) { texCache["b" + key] = 1; const bm = ti != null ? await bitmap(J, bin, ti) : null;
+          opt.E.addMat(key, bm || white(), { r: Math.max(.25, pb.roughnessFactor == null ? .85 : pb.roughnessFactor), f0: .04 + (pb.metallicFactor || 0) * .4, snow: /shifer|tom|roof|tile|cherepit/.test(nm) ? .55 : /plita|beton|yo.?l|asfalt|hovli/.test(nm) ? .3 : .05, cut: mat.alphaMode === "MASK" || /barg|leaf|leaves|tok/.test(nm) ? 1 : 0 }); }
+        k = key; px = null; }
       const g = { k }; P.push(g);
       const tp = (i) => { const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; return [M[0] * x + M[4] * y + M[8] * z + M[12], M[1] * x + M[5] * y + M[9] * z + M[13], M[2] * x + M[6] * y + M[10] * z + M[14]]; };
       const tn = (i) => { const x = nr[i * 3], y = nr[i * 3 + 1], z = nr[i * 3 + 2]; const v = [M[0] * x + M[4] * y + M[8] * z, M[1] * x + M[5] * y + M[9] * z, M[2] * x + M[6] * y + M[10] * z], l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
@@ -56,7 +63,7 @@
       g.P = new Float32Array(nv * 3); g.N = new Float32Array(nv * 3); g.C = new Float32Array(nv * 3);
       for (let i = 0; i < nv; i++) { const p = tp(i); g.P.set(p, i * 3); let n; if (nr) n = tn(i); else { const x = NN[i * 3], y = NN[i * 3 + 1], z = NN[i * 3 + 2], m = [M[0] * x + M[4] * y + M[8] * z, M[1] * x + M[5] * y + M[9] * z, M[2] * x + M[6] * y + M[10] * z], l = Math.hypot(...m) || 1; n = [m[0] / l, m[1] / l, m[2] / l]; }
         g.N.set(n, i * 3); g.C.set(cl(i), i * 3); }
-      g.I = idx; g.flipW = (M[0] * (M[5] * M[10] - M[6] * M[9]) - M[4] * (M[1] * M[10] - M[2] * M[9]) + M[8] * (M[1] * M[6] - M[2] * M[5])) < 0;
+      g.T = uv; g.I = idx; g.flipW = (M[0] * (M[5] * M[10] - M[6] * M[9]) - M[4] * (M[1] * M[10] - M[2] * M[9]) + M[8] * (M[1] * M[6] - M[2] * M[5])) < 0;
     }
     async function walk(ni, PM) { const n = J.nodes[ni], M = mul(PM, trs(n)); if (n.mesh != null) for (const pr of J.meshes[n.mesh].primitives) { pr._n = (J.meshes[n.mesh].name || "") + " " + (n.name || ""); await prim(pr, M); } for (const c of n.children || []) await walk(c, M); }
     const sc = J.scenes ? J.scenes[J.scene || 0] : { nodes: J.nodes.map((_, i) => i) }; const I = Float64Array.from([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
@@ -64,11 +71,11 @@
     // o'lcham va yo'nalish: uzunligi 4.4 m, oldi +z, g'ildirak yerda
     let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9], tris = 0; for (const g of P) { tris += g.I.length / 3; for (let i = 0; i < g.P.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], g.P[i + k]); mx[k] = Math.max(mx[k], g.P[i + k]); } }
     if (!tris) return { err: "Modelda geometriya yo'q" };
-    const ex = mx[0] - mn[0], ez = mx[2] - mn[2], rot = ex > ez * 1.1, L = Math.max(ex, ez), s = (opt.len || 4.4) / L, cx = (mx[0] + mn[0]) / 2, cz = (mx[2] + mn[2]) / 2, flip = opt.flip ? -1 : 1;
+    const ex = mx[0] - mn[0], ez = mx[2] - mn[2], rot = !opt.keepScale && ex > ez * 1.1, L = Math.max(ex, ez), s = opt.keepScale ? 1 : (opt.len || 4.4) / L, cx = (mx[0] + mn[0]) / 2, cz = (mx[2] + mn[2]) / 2, flip = opt.flip ? -1 : 1;
     const geos = {}, G = (m) => geos[m] || (geos[m] = new Geo());
     for (const g of P) { const geo = G(g.k === "lamp" ? "glass" : g.k), base = geo.vc, em = g.k === "lamp" ? 1 : 0;
       for (let i = 0; i < g.P.length; i += 3) { let x = (g.P[i] - cx) * s, y = (g.P[i + 1] - mn[1]) * s, z = (g.P[i + 2] - cz) * s, nx = g.N[i], ny = g.N[i + 1], nz = g.N[i + 2];
-        if (rot) { [x, z] = [-z, x]; [nx, nz] = [-nz, nx]; } geo.v([x * flip, y, z * flip], [nx * flip, ny, nz * flip], [0, 0], [g.C[i], g.C[i + 1], g.C[i + 2], em]); }
+        if (rot) { [x, z] = [-z, x]; [nx, nz] = [-nz, nx]; } const vi = i / 3; geo.v([x * flip, y, z * flip], [nx * flip, ny, nz * flip], g.T && opt.tex ? [g.T[vi * 2], g.T[vi * 2 + 1]] : [0, 0], [g.C[i], g.C[i + 1], g.C[i + 2], em]); }
       for (let t = 0; t + 2 < g.I.length; t += 3) geo.i.push(base + g.I[t], base + g.I[t + 1], base + g.I[t + 2]); }
     return { body: geos, tris: Math.round(tris), size: [ex * s, (mx[1] - mn[1]) * s, ez * s] };
   }

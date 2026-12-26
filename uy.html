@@ -58,7 +58,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 <div class="osm">© OpenStreetMap hissadorlari</div>
 <div class="sheet" id="sh"></div>
 <div class="load" id="load"><div class="spin"></div><div id="loadT">Yuklanmoqda…</div></div>
-<script src="/uy3d.js?v=6"></script><script src="/uy-glb.js?v=6"></script><script src="/uy-car.js?v=6"></script><script src="/uy-traffic.js?v=6"></script><script src="/uy-audio.js?v=6"></script><script src="/uy-hud.js?v=6"></script><script src="/uy-game.js?v=6"></script>
+<script src="/uy3d.js?v=7"></script><script src="/uy-glb.js?v=7"></script><script src="/uy-car.js?v=7"></script><script src="/uy-traffic.js?v=7"></script><script src="/uy-audio.js?v=7"></script><script src="/uy-hud.js?v=7"></script><script src="/uy-game.js?v=7"></script>
 <script>
 (function(){
 const TG=window.Telegram&&Telegram.WebApp;try{TG.ready();TG.expand();TG.disableVerticalSwipes&&TG.disableVerticalSwipes()}catch(e){}
@@ -158,6 +158,11 @@ function houseGeo(G,h,grow,lights,glows){const[x0,z0]=toXZ(h.lat,h.lon);const W0
 }
 // --- butun dunyo ---
 function hash(n){return rnd(n)}
+// 🏡 Blender'da yasalgan hovli modeli (models/house1.glb): yaqindagi uchastkalarda haqiqiy model, uzoqda oddiy quti uy
+async function loadH1(){if(H1!==null)return;H1=0;const r=await UY.glb.load("/models/house1.glb?v=1",{tex:"h1_",E,keepScale:true,maxTris:200000});if(!r||r.err)return;H1=r;E.setLayer("h1",r.body);E.inst.h1=[];h1Last="";E.dirty=true}
+function nearH1(){if(!H1||!PLOTS.length){E.inst.h1=[];E.hideN=0;return}const cx=E.cam.tx,cz=E.cam.tz,key=Math.round(cx/8)+"_"+Math.round(cz/8)+(HOME&&HOME.lat?HOME.lat:"");if(key===h1Last)return;h1Last=key;
+ const hm=HOME&&HOME.lat?toXZ(HOME.lat,HOME.lon):null,L=[];for(const p of PLOTS){const d=Math.hypot(p.x-cx,p.z-cz);if(d<300&&!(hm&&Math.hypot(p.x-hm[0],p.z-hm[1])<13))L.push([d,p])}
+ L.sort((a,b)=>a[0]-b[0]);const N=Math.min(10,L.length),M=[];E.hideLayer="world";E.hideN=N;for(let i=0;i<N;i++){const p=L[i][1],c=Math.cos(p.a),s=Math.sin(p.a);M.push(new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,p.x,0,p.z,1]));E.hideV.set([p.x,p.z,p.a,9.4],i*4)}E.inst.h1=M;E.dirty=true}
 function buildWorld(){const geos={},G=m=>geos[m]||(geos[m]=new Geo()),lights=[],glows=[];BLD=[];GRID=new Map();
  // yer: qor
  const R=1500;G("snow").quad([-R,0,R],[R,0,R],[R,0,-R],[-R,0,-R],[1,1,1,0],[[0,0],[2*R/9,0],[2*R/9,2*R/9],[0,2*R/9]],[0,1,0]);
@@ -196,16 +201,17 @@ function buildWorld(){const geos={},G=m=>geos[m]||(geos[m]=new Geo()),lights=[],
  for(const h of AREA.homes||[])houseGeo(G,h,null,lights,glows);
  E.setLayer("world",geos);WORLD_L=lights;WORLD_G=glows;rebuildMine()}
 let WORLD_L=[],WORLD_G=[];
-function synth(occ){const out=[],taken=new Set(),RES={residential:1,unclassified:1,living_street:1,service:1,track:1,tertiary:1};
+let PLOTS=[],H1=null,h1Last="";window.__h1=()=>({H1,P:PLOTS.length,I:(E.inst.h1||[]).length,E});
+function synth(occ){PLOTS=[];const out=[],taken=new Set(),RES={residential:1,unclassified:1,living_street:1,service:1,track:1,tertiary:1};
  for(const[id,ll]of AREA.b)for(const[a,b]of ll){const[x,z]=toXZ(a,b);taken.add(Math.round(x/8)+"_"+Math.round(z/8))}
  const roadCells=new Set();for(const[t,ll]of AREA.r){const pts=ll.map(([a,b])=>toXZ(a,b));for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let k=0;k<=l;k+=3)roadCells.add(Math.round((a[0]+(b[0]-a[0])*k/l)/5)+"_"+Math.round((a[1]+(b[1]-a[1])*k/l)/5))}}
  const nearRoad=(x,z)=>{for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)if(roadCells.has((Math.round(x/5)+dx)+"_"+(Math.round(z/5)+dz)))return true;return false};
  for(const[t,ll]of AREA.r){if(!RES[t])continue;const pts=ll.map(([a,b])=>toXZ(a,b));const w=RW[t]||5;
   for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);if(l<14)continue;const ux=dx/l,uz=dz/l,nx=-uz,nz=ux;
-   for(let k=9;k<l-6;k+=21)for(const sd of[-1,1]){const off=w/2+11,cx=a[0]+ux*k+nx*off*sd,cz=a[1]+uz*k+nz*off*sd;const key=Math.round(cx/8)+"_"+Math.round(cz/8);
+   for(let k=9;k<l-6;k+=21)for(const sd of[-1,1]){const off=w/2+12,cx=a[0]+ux*k+nx*off*sd,cz=a[1]+uz*k+nz*off*sd;const key=Math.round(cx/8)+"_"+Math.round(cz/8);
     if(taken.has(key)||nearRoad(cx,cz))continue;let bad=false;for(let ex=-1;ex<=1&&!bad;ex++)for(let ez=-1;ez<=1;ez++)if(taken.has((Math.round(cx/8)+ex)+"_"+(Math.round(cz/8)+ez))){bad=true;break}if(bad)continue;
     const[la,lo]=toLL(cx,cz);const sid="g"+la.toFixed(5).replace(/[.-]/g,"")+"_"+lo.toFixed(5).replace(/[.-]/g,"");const hw=5+rnd(cx+cz)*2,hd=4+rnd(cx-cz)*1.2,an=Math.atan2(uz,ux);const c=Math.cos(an),s=Math.sin(an);
-    const fp=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([u,v])=>toLL(cx+u*c-v*s,cz+u*s+v*c));for(let ex=-1;ex<=1;ex++)for(let ez=-1;ez<=1;ez++)taken.add((Math.round(cx/8)+ex)+"_"+(Math.round(cz/8)+ez));out.push([sid,fp,1])}}}
+    const fp=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([u,v])=>toLL(cx+u*c-v*s,cz+u*s+v*c));for(let ex=-1;ex<=1;ex++)for(let ez=-1;ez<=1;ez++)taken.add((Math.round(cx/8)+ex)+"_"+(Math.round(cz/8)+ez));out.push([sid,fp,1]);PLOTS.push({x:cx,z:cz,a:Math.atan2(-nx*sd,-nz*sd)})}}}
  return out}
 function rebuildMine(){const geos={},G=m=>geos[m]||(geos[m]=new Geo()),lights=[],glows=[];
  if(HOME&&HOME.lat){if((HOME.stage||0)===0){const[x0,z0]=toXZ(HOME.lat,HOME.lon);const a=HOME.ang||0,W0=Math.max(6,Math.min(18,HOME.w*.82))+4,D0=Math.max(6,Math.min(14,HOME.d*.82))+4,c=Math.cos(a),s=Math.sin(a);
@@ -215,7 +221,7 @@ function rebuildMine(){const geos={},G=m=>geos[m]||(geos[m]=new Geo()),lights=[]
  E.setLayer("mine",geos);E.lights=[...WORLD_L,...lights];E.setGlows([...WORLD_G,...glows])}
 async function loadArea(lat,lon,label){loading(true,"🗺 Xarita yuklanmoqda…");O={lat,lon,k1:111320*Math.cos(lat*Math.PI/180),k2:110540};const a=await api("uy_area",{lat,lon});
  if(a.msg){loading(false);toast(a.msg);return false}AREA=a;PLACE=label||PLACE;loading(true,"🏗 3D sahna qurilmoqda…");await new Promise(r=>setTimeout(r,30));
- buildWorld();Object.assign(E.cam,{tx:0,tz:0,dist:150,pitch:.62});loading(false);$("side").hidden=false;labels();return true}
+ buildWorld();loadH1();h1Last="";Object.assign(E.cam,{tx:0,tz:0,dist:150,pitch:.62});loading(false);$("side").hidden=false;labels();return true}
 // --- muhim joy yozuvlari (DOM) ---
 let LBL=[];function labels(){for(const l of LBL)l.el.remove();LBL=[];for(const[k,n,a,b]of AREA.p.slice(0,40)){const[x,z]=toXZ(a,b);const el=document.createElement("div");el.className="poi";el.innerHTML=`<i>${PE[k]||"📍"}</i>${n?`<span>${esc(n)}</span>`:""}`;document.body.appendChild(el);LBL.push({el,p:[x,14,z]})}}
 function placeDom(){for(const l of LBL){const q=E.project(l.p);if(!q||q[2]>E.cam.dist*3.5){l.el.style.display="none";continue}l.el.style.display="";l.el.style.transform=`translate(${q[0]|0}px,${q[1]|0}px) translate(-50%,-100%)`}
@@ -298,7 +304,7 @@ $("car").onclick=()=>{if(!AREA){toast("Avval xarita yuklansin");return}PREV=MODE
 const fx=$("fx"),fc=fx.getContext("2d");let parts=[];function confetti(x,y){const C=["#ffd54a","#ff4d6d","#4fc3ff","#7dffb3","#b77dff","#ffffff"];for(let i=0;i<90;i++){const a=-Math.PI/2+(Math.random()-.5)*2.4,sp=4+Math.random()*7;parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:1,s:4+Math.random()*4,c:C[i%6]})}}
 function drawFx(){if(fx.width!==innerWidth){fx.width=innerWidth;fx.height=innerHeight}fc.clearRect(0,0,fx.width,fx.height);for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.25;p.l-=.018;if(p.l<=0){parts.splice(i,1);continue}fc.globalAlpha=p.l;fc.fillStyle=p.c;fc.fillRect(p.x,p.y,p.s,p.s*.6)}fc.globalAlpha=1}
 // ===================== Tsikl: faqat kerak bo'lganda chizadi =====================
-let lastT=performance.now(),lastPose="";function loop(){const nowT=performance.now(),dtS=Math.min(.05,(nowT-lastT)/1000);lastT=nowT;if(MODE==="drive")UY.game.step(dtS);if(anim){const t=Math.min(1,(performance.now()-anim.t0)/anim.ms);anim.step(t);E.dirty=true;if(t>=1){const f=anim.end;anim=null;f&&f()}}
+let lastT=performance.now(),lastPose="";function loop(){const nowT=performance.now(),dtS=Math.min(.05,(nowT-lastT)/1000);lastT=nowT;nearH1();if(MODE==="drive")UY.game.step(dtS);if(anim){const t=Math.min(1,(performance.now()-anim.t0)/anim.ms);anim.step(t);E.dirty=true;if(t>=1){const f=anim.end;anim=null;f&&f()}}
  if(MODE!=="drive"&&!tp.size&&Math.abs(vel)>.0004){E.cam.yaw+=vel;vel*=.92;E.dirty=true}
  const C=E.cam,pose=[C.tx,C.tz,C.dist,C.yaw,C.pitch].map(v=>v.toFixed(3)).join();if(pose!==lastPose){lastPose=pose;E.dirty=true}
  if(E.dirty||E.snowOn||HOME&&HOME.grow){E.render();placeDom()}else if(MODE==="build")placeDom();if(parts.length||fx.dataset.c){drawFx();fx.dataset.c=parts.length?"1":""}requestAnimationFrame(loop)}
