@@ -58,7 +58,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 <div class="osm">© OpenStreetMap hissadorlari</div>
 <div class="sheet" id="sh"></div>
 <div class="load" id="load"><div class="spin"></div><div id="loadT">Yuklanmoqda…</div></div>
-<script src="/uy3d.js?v=13"></script><script src="/uy-glb.js?v=13"></script><script src="/uy-car.js?v=13"></script><script src="/uy-ped.js?v=13"></script><script src="/uy-traffic.js?v=13"></script><script src="/uy-audio.js?v=13"></script><script src="/uy-hud.js?v=13"></script><script src="/uy-game.js?v=13"></script>
+<script src="/uy3d.js?v=14"></script><script src="/uy-glb.js?v=14"></script><script src="/uy-car.js?v=14"></script><script src="/uy-ped.js?v=14"></script><script src="/uy-traffic.js?v=14"></script><script src="/uy-audio.js?v=14"></script><script src="/uy-hud.js?v=14"></script><script src="/uy-game.js?v=14"></script>
 <script>
 (function(){
 const TG=window.Telegram&&Telegram.WebApp;try{TG.ready();TG.expand();TG.disableVerticalSwipes&&TG.disableVerticalSwipes()}catch(e){}
@@ -305,7 +305,7 @@ function hitBld(x,z){const k0=Math.floor(x/40),k1=Math.floor(z/40);for(const dx 
  if(HOME&&HOME.lat&&(HOME.stage||0)>=2){const[hx,hz]=toXZ(HOME.lat,HOME.lon),a=HOME.ang||0,c=Math.cos(a),s=Math.sin(a),u=(x-hx)*c+(z-hz)*s,v=-(x-hx)*s+(z-hz)*c;if(Math.abs(u)<Math.max(6,Math.min(18,HOME.w*.82))/2+.6&&Math.abs(v)<Math.max(6,Math.min(14,HOME.d*.82))/2+.6)return true}return false}
 let PREV="pick";
 const GCTX={E,RW,api,toast,hap,hit:hitBld,
- roads:()=>AREA.r.map(([t,ll,n])=>[t,ll.map(([a,b])=>toXZ(a,b)),n||""]),
+ roads:()=>AREA.r.map(([t,ll,n,ow,mx])=>[t,ll.map(([a,b])=>toXZ(a,b)),n||"",ow||0,mx||0]),
  pois:()=>(AREA.p||[]).filter(p=>p[1]).map(([k,n,la,lo])=>{const[x,z]=toXZ(la,lo);return{x,z,name:n}}),
  homeXZ:()=>HOME&&HOME.lat?toXZ(HOME.lat,HOME.lon):null,bal:()=>ME&&ME.bal,setMe:m=>{if(m){ME=m;showBal()}},confetti:()=>confetti(innerWidth/2,innerHeight*.4),
  onExit:()=>{MODE=PREV;Object.assign(E.cam,{dist:46,pitch:.55});if(MODE==="build"&&HOME)sheetBuild();else if(MODE==="pick")sheetPick();else sheetStart();E.dirty=true}};

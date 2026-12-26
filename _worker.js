@@ -372,7 +372,7 @@ const UY = {
 const OSM_UA = { "User-Agent": "XayrulloCoinGame/1.0 (Telegram mini app; t.me/Xayrullo_akhmadjonov_bot)" };
 async function osmArea(db, lat, lon) { // ko'chalar, binolar va muhim joylar; D1'da keshlanadi
   await db.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
-  const g = 0.004, clat = Math.round(lat / g) * g, clon = Math.round(lon / g) * g, key = `osm_${clat.toFixed(3)}_${clon.toFixed(3)}`;
+  const g = 0.004, clat = Math.round(lat / g) * g, clon = Math.round(lon / g) * g, key = `osm2_${clat.toFixed(3)}_${clon.toFixed(3)}`;
   const hit = (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(key).first())?.v;
   if (hit) return JSON.parse(hit);
   const R = 650, q = `[out:json][timeout:25];(way["building"](around:${R},${clat},${clon});way["highway"](around:${R},${clat},${clon});node["amenity"~"place_of_worship|school|marketplace|kindergarten|hospital|clinic|cafe|restaurant"](around:${R},${clat},${clon});node["shop"](around:${R},${clat},${clon}););out geom;`;
@@ -384,7 +384,7 @@ async function osmArea(db, lat, lon) { // ko'chalar, binolar va muhim joylar; D1
   const rd = (v) => Math.round(v * 1e6) / 1e6, b = [], r = [], p = [];
   for (const el of data.elements || []) {
     if (el.type === "way" && el.geometry?.length > 2 && el.tags?.building) b.push([el.id, el.geometry.map((x) => [rd(x.lat), rd(x.lon)]), Number(el.tags["building:levels"]) || 0]);
-    else if (el.type === "way" && el.geometry?.length > 1 && el.tags?.highway) r.push([el.tags.highway, el.geometry.map((x) => [rd(x.lat), rd(x.lon)]), (el.tags.name || "").slice(0, 40)]);
+    else if (el.type === "way" && el.geometry?.length > 1 && el.tags?.highway) { const ow = el.tags.oneway, mx = parseInt(el.tags.maxspeed) || 0; r.push([el.tags.highway, el.geometry.map((x) => [rd(x.lat), rd(x.lon)]), (el.tags.name || "").slice(0, 40), ow === "yes" || ow === "1" || el.tags.junction === "roundabout" ? 1 : ow === "-1" ? -1 : 0, mx]); }
     else if (el.type === "node" && el.tags) p.push([el.tags.amenity || "shop", (el.tags.name || "").slice(0, 40), rd(el.lat), rd(el.lon)]);
   }
   const out = { c: [clat, clon], b: b.slice(0, 2500), r: r.slice(0, 1500), p: p.slice(0, 200), t: Date.now() };

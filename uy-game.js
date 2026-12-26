@@ -3,7 +3,7 @@
   const UY = (window.UY = window.UY || {});
   const { car: CAR, traffic: TR, hud: HUD, audio: AU } = UY;
   let X = null; // kontekst (uy.html beradi)
-  const S = { on: false, mode: "car", fd2: 4.8, gear: "D", fara: true, stars: 0, starT: 0, style: 0, glb: undefined, cam: "out", cy: 0, cp: .3, dist: 12, fd: 60, fy: 0, fp: .6, lastDrag: 0, clock: 720, q: "orta", t: 0, shake: 0 };
+  const S = { on: false, ctrl: "joy", fines: 0, fineN: 0, fineCd: 0, owCd: 0, overT: 0, lim: 0, mode: "car", fd2: 4.8, gear: "D", fara: true, stars: 0, starT: 0, style: 0, glb: undefined, cam: "out", cy: 0, cp: .3, dist: 12, fd: 60, fy: 0, fp: .6, lastDrag: 0, clock: 720, q: "orta", t: 0, shake: 0 };
   let ped = null, npcs = [], G = null, me = null, park = null, cars = [], pol = null, taxi = null, job = null, radars = [], segs2d = [], frame = 0, bubbles = [], rcool = 0, chase = null, boostCd = 0, flashT = 0, msgT = 0;
   const fmt = (n) => Math.round(n || 0).toLocaleString("ru-RU");
   const Q = { past: { dpr: 1, sh: false, n: 3, snow: 700, post: false }, orta: { dpr: 1.5, sh: true, n: 6, snow: 2400, post: true } };
@@ -21,10 +21,11 @@
     X = ctx; const E = X.E;
     HUD.mount({ act });
     if (!G) { G = TR.graph(X.roads()); segs2d = []; let ki = 0; const MAJ = { motorway: 1, trunk: 1, primary: 1, secondary: 1, tertiary: 1 };
-      for (const [t, pts, nm] of X.roads()) { if (t === "footway" || t === "path" || t === "steps") continue; ki++; const name = nm || (MAJ[t] ? "Katta yo'l" : `${(ki * 7) % 29 + 1}-ko'cha`);
-        for (let i = 0; i < pts.length - 1; i++) segs2d.push([pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], (X.RW[t] || 5) * .9, MAJ[t] ? 1 : 0, name]); } }
+      for (const [t, pts, nm, ow, mx] of X.roads()) { if (t === "footway" || t === "path" || t === "steps") continue; ki++; const name = nm || (MAJ[t] ? "Katta yo'l" : `${(ki * 7) % 29 + 1}-ko'cha`);
+        const lim = mx || ({ motorway: 90, trunk: 70, primary: 70, secondary: 60, tertiary: 60 }[t] || 40);
+        for (let i = 0; i < pts.length - 1; i++) segs2d.push([pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], (X.RW[t] || 5) * .9, MAJ[t] ? 1 : 0, name, ow || 0, lim]); } }
     if (!G.N.length) { X.toast("Bu hududda yo'l topilmadi"); return false; }
-    S.on = true; AU.init(); applyQ();
+    S.on = true; AU.init(); applyQ(); try { S.ctrl = localStorage.getItem("uy_ctrl") || "joy"; } catch (_) {} HUD.btn(S.ctrl === "btn"); S.fines = 0; S.fineN = 0; HUD.set("hFine", "", false);
     if (!S.style) { S.style = 1; E.weather = "rain"; S.clock = 1110; } else S.clock = [720, 1110, 1320][E.tod || 0]; tod(phase()); E.snowOn = 1; AU.weather(E.weather === "rain");
     let [sx, sz] = X.homeXZ() || [E.cam.tx, E.cam.tz]; const n0 = G.near(sx, sz), nb = G.adj[n0][0]; const A = G.N[n0], B = G.N[nb ? nb[0] : n0];
     S.mode = "car"; ped = null; UY.ped.load(E); me = CAR.mk("player", A[0], A[1], Math.atan2(B[0] - A[0], B[1] - A[1]) || 0); me.layer = "car"; setLayer("car", "player", true); X.E.hidden.car_in = true; loadGlb();
@@ -103,19 +104,30 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
 <div class="it"><div style="font-size:28px">📸</div><div><b>Radarlar</b><small>Chegara 60 km/soat. Oshirsangiz ⭐ qo'shiladi va militsiya quvadi</small></div></div>
 <div class="g2"><button data-s="tod">${["☀️ Kunduz", "🌆 Kechqurun", "🌙 Tun"][E.tod || 0]}</button><button data-s="wx">${E.weather === "rain" ? "🌧 Yomg'ir" : "❄️ Qor"}</button>
 <button data-s="q">⚙️ Sifat: ${S.q === "past" ? "Past" : "O'rta"}</button><button data-s="snd">${AU.on ? "🔊 Tovush" : "🔇 Tovush"}</button>
-<button data-s="flip">🔄 Modelni burish</button><button data-s="exit" class="ex">🚪 O'yindan chiqish</button></div><button class="cl">Yopish</button>`).onclick = (e) => {
+<button data-s="ctrl">🎮 ${S.ctrl === "btn" ? "Tugmalar" : "Joystik"}</button><button data-s="flip">🔄 Modelni burish</button><button data-s="exit" class="ex">🚪 O'yindan chiqish</button></div><button class="cl">Yopish</button>`).onclick = (e) => {
       const b = e.target.closest("button"); if (!b) return; const k = b.dataset.s; if (!k) return HUD.sheet(null);
       if (k === "taxi") { HUD.sheet(null); return taxiBtn(); } if (k === "back") { HUD.sheet(null); return backToMine(); } if (k === "exit") { HUD.sheet(null); return stop(); }
       if (k === "tod") { const t = ((E.tod || 0) + 1) % 3; S.clock = [720, 1110, 1320][t]; tod(t); }
       if (k === "wx") { E.weather = E.weather === "rain" ? "snow" : "rain"; AU.weather(E.weather === "rain"); E.dirty = true; }
       if (k === "q") { S.q = S.q === "past" ? "orta" : "past"; try { localStorage.setItem("uy_q", S.q); } catch (_) {} applyQ(); spawnTraffic(); }
       if (k === "snd") AU.toggle();
+      if (k === "ctrl") { S.ctrl = S.ctrl === "btn" ? "joy" : "btn"; try { localStorage.setItem("uy_ctrl", S.ctrl); } catch (_) {} HUD.btn(S.ctrl === "btn"); }
       if (k === "flip") { let f = false; try { f = localStorage.getItem("uy_flip") !== "1"; localStorage.setItem("uy_flip", f ? "1" : "0"); } catch (_) {} if (S.glb) { S.glb = undefined; loadGlb(); } else X.toast("🔄 Model fayli yuklanganda qo'llanadi"); }
       settings(); };
   }
   function street() { let b = null, bd = 1e9; for (const g of segs2d) { if (Math.min(g[0], g[2]) > me.x + 40 || Math.max(g[0], g[2]) < me.x - 40 || Math.min(g[1], g[3]) > me.z + 40 || Math.max(g[1], g[3]) < me.z - 40) continue;
       const dx = g[2] - g[0], dz = g[3] - g[1], l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((me.x - g[0]) * dx + (me.z - g[1]) * dz) / l2)), d = Math.hypot(g[0] + dx * t - me.x, g[1] + dz * t - me.z); if (d < bd) { bd = d; b = g; } }
-    HUD.set("hSt", "📍 " + (b && bd < 30 ? esc(b[6]) : "Mahalla ichi")); }
+    HUD.set("hSt", "📍 " + (b && bd < 30 ? esc(b[6]) : "Mahalla ichi") + (b && bd < 30 && b[7] ? " · ⛔ bir tomonlama" : ""));
+    const on = b && bd < 12 && S.mode === "car", L = HUD.el("hLim"); if (L) { L.style.display = on ? "" : "none"; if (on) L.textContent = b[8]; }
+    if (!on) { S.overT = 0; return; } const now = S.t * 1000, kmh = Math.abs(me.v) * 3.6;
+    // tezlik chegarasi: 10 km/soatdan ko'p oshsa 2 soniyadan keyin jarima
+    if (kmh > b[8] + 10) { if (!S.overT) S.overT = now; L.classList.add("over"); if (now - S.overT > 2000 && now > S.fineCd) { S.fineCd = now + 9000; fine(`🚦 Tezlik oshirildi: ${Math.round(kmh)} km/soat (chegara ${b[8]})`, 250000 + Math.round((kmh - b[8]) / 10) * 70000); } }
+    else { S.overT = 0; L.classList.remove("over"); }
+    // bir tomonlama yo'lda qarama-qarshi yurish
+    if (b[7] && Math.abs(me.v) > 2) { const dx = (b[2] - b[0]) * b[7], dz = (b[3] - b[1]) * b[7], l = Math.hypot(dx, dz) || 1, sg = Math.sign(me.v), dot = (Math.sin(me.h || me.a) * dx + Math.cos(me.h || me.a) * dz) / l * sg;
+      if (dot < -.35) { HUD.set("hWarn", "⛔ Bir tomonlama yo'l<br><small>Qarama-qarshi ketyapsiz</small>", true); msgT = 2; if (now > S.owCd) { S.owCd = now + 12000; fine("⛔ Bir tomonlama yo'lda qarama-qarshi harakat", 410000); } } } }
+  // virtual jarima: faqat o'yin ichidagi hisob, tangalar yechilmaydi
+  function fine(why, sum) { S.fines += sum; S.fineN++; HUD.set("hFine", `🧾 −${fmt(S.fines)} so'm · ${S.fineN}`, true); HUD.set("hWarn", why, true); msgT = 3.5; AU.radar(); X.hap("heavy"); }
   function stars() { HUD.set("hStars", "★".repeat(S.stars) + `<i>${"★".repeat(5 - S.stars)}</i>`); }
   function bub(t, o) { const el = HUD.bubble(t, -99, -99); bubbles.push({ el, t: 2.2, o }); }
   function find() {
@@ -172,7 +184,7 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
     if (frame % 15 === 0) { HUD.set("hClk", `🕘 ${String(Math.floor(S.clock / 60)).padStart(2, "0")}:${String(Math.floor(S.clock % 60)).padStart(2, "0")}`); street(); }
     const hd = HUD.held, jy = j.y; let gear = S.gear, gas = Math.max(hd.gas || 0, jy > .15 ? jy : 0), brk = Math.max(hd.brk || 0, jy < -.15 && gear !== "R" ? -jy : 0);
     if (gear === "D" && jy < -.15 && me.v < .5 && !hd.brk) { gear = "R"; gas = -jy; brk = 0; } if (gear === "R" && jy < -.15) gas = Math.max(gas, -jy);
-    const inp = { gas, brk, gear, drift: !!hd.drift, nitro: !!hd.nitro, steer: -j.x * (1 - Math.min(.4, Math.abs(me.v) / 70)) };
+    const inp = { gas, brk, gear, drift: !!hd.drift, nitro: !!hd.nitro, steer: (S.ctrl === "btn" ? (hd.left ? 1 : 0) - (hd.right ? 1 : 0) : -j.x) * (1 - Math.min(.4, Math.abs(me.v) / 70)) };
     if (frame % 6 === 0) { const nb = HUD.el("hNit"); if (nb) nb.style.width = Math.round((me.nitro == null ? 1 : me.nitro) * 100) + "%"; }
     if (S.mode === "foot") { me.v = 0; UY.ped.step(ped, j, S.camA + Math.PI + S.cy, !!hd.run, dt, (x, z) => X.hit(x, z) || carHit(me, x, z) || cars.some((c) => carHit(c, x, z)) || (taxi && !taxi.mine && carHit(taxi, x, z)) || (park && carHit(park, x, z))); }
     else { const k = CAR.step(me, inp, dt, hitAll, wet); if (k > 4) { S.shake = .35; AU.hit(k); X.hap("heavy"); } }
@@ -192,7 +204,8 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
     const near = taxi && !taxi.mine && taxi.arrived && Math.hypot(taxi.x - me.x, taxi.z - me.z) < 20 && Math.abs(me.v) < 3;
     if (S.mode === "foot") HUD.set("hCtx", "🚗 Mashinaga o'tirish", Math.hypot(me.x - ped.x, me.z - ped.z) < 3.4); else HUD.set("hCtx", "🚕 Taksiga o'tirish", near);
     if (job && Math.hypot(job.dest[0] - me.x, job.dest[1] - me.z) < 15 && Math.abs(me.v) < 3.5) arrive();
-    HUD.set("hSpd", String(Math.round(Math.abs(me.v) * 3.6)));
+    { const kmh = Math.abs(me.v) * 3.6; HUD.set("hSpd", String(Math.round(kmh))); if (frame % 3 === 0) { const G5 = [0, 18, 34, 52, 74, 999]; let g = 1; while (g < 5 && kmh >= G5[g]) g++; const gl = me.v < -.3 ? "R" : S.gear === "P" || S.gear === "N" ? S.gear : "A" + g, rp = me.v < -.3 || g === 0 ? .3 : (kmh - G5[g - 1]) / (G5[g] === 999 ? 60 : G5[g] - G5[g - 1]);
+      HUD.set("hGear", gl); const r = HUD.el("hRpm"); if (r) r.style.width = Math.round(Math.max(.12, Math.min(1, .15 + rp * .85)) * 100) + "%"; } }
     if (frame % 4 === 0) { const marks = []; for (const r of radars) marks.push({ x: r.x, z: r.z, c: "#dc2626", r: 7 }); for (const c of cars) marks.push({ x: c.x, z: c.z, c: c === pol ? (chase && frame % 8 < 4 ? "#ff1744" : "#2962ff") : "#cfd8dc", r: 5 });
       if (taxi && !taxi.mine) marks.push({ x: taxi.x, z: taxi.z, c: "#ffd54a", r: 10 }); if (park) marks.push({ x: park.x, z: park.z, c: "#4fc3ff", r: 8 }); const h = X.homeXZ(); if (h) marks.push({ x: h[0], z: h[1], c: "#7dffb0", r: 9 });
       if (job) marks.push({ x: job.dest[0], z: job.dest[1], c: flashT > 0 && frame % 8 < 4 ? "#fff" : "#ffc107", r: 14 }); { const P = ped || me; HUD.mini(P.x, P.z, P.a, segs2d, marks, job && job.route); } }

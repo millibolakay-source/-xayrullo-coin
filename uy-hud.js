@@ -45,6 +45,12 @@
 .hud .sheet .cl{width:100%;background:rgba(255,255,255,.1);border:0;border-radius:12px;padding:11px;font-weight:800;margin-top:4px}.hud .sheet .ex{background:rgba(220,38,38,.85)!important}
 .hud .fc{position:absolute;right:12px;bottom:calc(22px + env(safe-area-inset-bottom));width:170px;height:170px}.hud .fc .big2{width:78px;height:78px;font-size:26px}
 .hud:not(.foot) .fc,.hud.foot .rc,.hud.foot .spd{display:none}
+.hud .fine{color:#fca5a5;font-size:13px!important}
+.hud .lim{position:absolute;left:-58px;top:2px;width:46px;height:46px;border-radius:50%;background:#fff;border:5px solid #dc2626;color:#111;font-weight:900;font-size:17px;display:flex;align-items:center;justify-content:center;text-shadow:none;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.hud .lim.over{animation:hb .35s infinite alternate;box-shadow:0 0 18px rgba(239,68,68,.9)}
+.hud .rpm{width:96px;height:5px;margin:4px auto 0;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}.hud .rpm u{display:block;height:100%;width:0;background:linear-gradient(90deg,#4ade80,#facc15,#ef4444)}
+.hud .lr{position:absolute;left:14px;bottom:calc(24px + env(safe-area-inset-bottom));display:none;gap:10px}.hud .lrb{width:76px;height:84px;border-radius:16px;font-size:26px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center}.hud .lrb span{font-size:11px;font-weight:800}.hud .lrb.on{background:rgba(59,130,246,.75)}
+.hud.btn .lr{display:flex}.hud.btn .spd{bottom:calc(128px + env(safe-area-inset-bottom));transform:translateX(-50%);left:36%}.hud.btn .joy{display:none}.hud.foot .lr{display:none!important}.hud.foot .joy{display:block!important}
 .drive .top,.drive .side,.drive #sh,.drive #hint,.drive #pin{display:none!important}`;
   let root = null, mctx = null, joyV = { x: 0, y: 0 }, H = {}, held = {};
   const $ = (s) => root.querySelector(s);
@@ -53,11 +59,12 @@
     const st = document.createElement("style"); st.textContent = CSS; document.head.appendChild(st);
     root = document.createElement("div"); root.className = "hud"; root.hidden = true;
     root.innerHTML = `<div class="tl"><div class="mmw"><canvas class="mm" width="232" height="232"></canvas><span class="cp" style="left:59px;top:-6px">N</span><span class="cp" style="left:59px;bottom:-8px">S</span><span class="cp" style="left:-4px;top:58px">W</span><span class="cp" style="right:-4px;top:58px">E</span></div>
-<div class="info"><b id="hClk">🕘 18:30</b><b class="m" id="hBal">🪙 0</b></div></div>
+<div class="info"><b id="hClk">🕘 18:30</b><b class="m" id="hBal">🪙 0</b><b class="fine" id="hFine" hidden></b></div></div>
 <div class="tr"><button class="sq gl" id="hCam" aria-label="Kamera">🎥</button><button class="sq gl" id="hSet" aria-label="Sozlamalar">⚙️</button></div>
 <div class="rb"><div class="stars gl" id="hStars"><i>★★★★★</i></div><div class="ban red gl" id="hWarn" hidden></div><div class="ban job gl" id="hJob" hidden></div><div class="street gl" id="hSt">📍 …</div></div>
 <div class="joy gl" id="hJoy"><s style="left:63px;top:8px">▲</s><s style="left:63px;bottom:8px">▼</s><s style="left:10px;top:60px">◀</s><s style="right:10px;top:60px">▶</s><i></i></div>
-<div class="spd"><b id="hSpd">0</b><small>km/soat</small></div>
+<div class="spd"><div class="lim" id="hLim">60</div><b id="hSpd">0</b><small>km/soat · <span id="hGear">A1</span></small><div class="rpm"><u id="hRpm"></u></div></div>
+<div class="lr"><button class="lrb gl" data-h="left" aria-label="Chapga">◀<span>Chapga</span></button><button class="lrb gl" data-h="right" aria-label="O'ngga">▶<span>O'ngga</span></button></div>
 <div class="rc">
  <button class="rnd gl" data-a="out" style="right:4px;top:0">🚪<span>Tushish</span></button>
  <div class="prnd" style="right:70px;top:84px"><button data-g="P">P</button><button data-g="R">R</button><button data-g="N">N</button><button data-g="D" class="on">D</button></div>
@@ -104,6 +111,7 @@
   UY.hud = {
     mount, mini, sheet, bubble, setGear,
     get joy() { return joyV; }, get held() { return held; },
+    btn(v) { if (root) root.classList.toggle("btn", !!v); },
     foot(v) { if (root) root.classList.toggle("foot", !!v); },
     show(v) { if (root) root.hidden = !v; document.body.classList.toggle("drive", !!v); },
     set(id, txt, show) { const el = root && root.querySelector("#" + id); if (!el) return; if (txt != null && el.innerHTML !== String(txt)) el.innerHTML = txt; if (show != null) el.hidden = !show; },

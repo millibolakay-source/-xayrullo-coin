@@ -7,7 +7,7 @@
     const N = [], idx = new Map(), adj = [];
     const node = (x, z) => { const k = Math.round(x) + "_" + Math.round(z); let i = idx.get(k); if (i == null) { i = N.length; idx.set(k, i); N.push([x, z]); adj.push([]); } return i; };
     // kesishmalar va T-chorrahalar: xaritada umumiy nuqta bo'lmasa ham yo'llarni ulaymiz
-    const SG = []; for (const [t, pts] of roads) { if (NOCAR[t]) continue; for (let i = 0; i < pts.length - 1; i++) SG.push({ a: pts[i], b: pts[i + 1], cut: [0, 1] }); }
+    const SG = []; for (const [t, pts, , ow] of roads) { if (NOCAR[t]) continue; for (let i = 0; i < pts.length - 1; i++) SG.push({ a: pts[i], b: pts[i + 1], cut: [0, 1], ow: ow || 0 }); }
     const cell = new Map(), CS = 40, key = (x, z) => Math.floor(x / CS) + "_" + Math.floor(z / CS);
     SG.forEach((g, i) => { const x0 = Math.min(g.a[0], g.b[0]) - 5, x1 = Math.max(g.a[0], g.b[0]) + 5, z0 = Math.min(g.a[1], g.b[1]) - 5, z1 = Math.max(g.a[1], g.b[1]) + 5;
       for (let x = Math.floor(x0 / CS); x <= Math.floor(x1 / CS); x++) for (let z = Math.floor(z0 / CS); z <= Math.floor(z1 / CS); z++) { const k = x + "_" + z; if (!cell.has(k)) cell.set(k, []); cell.get(k).push(i); } });
@@ -18,7 +18,7 @@
       if (Math.abs(den) > 1e-6) { const w = [B.a[0] - A.a[0], B.a[1] - A.a[1]], t = (w[0] * q[1] - w[1] * q[0]) / den, u = (w[0] * r[1] - w[1] * r[0]) / den; if (t > 0 && t < 1 && u > 0 && u < 1) { A.cut.push(t); B.cut.push(u); continue; } }
       for (const [G1, G2] of [[A, B], [B, A]]) for (const e of [G1.a, G1.b]) { const [t, d] = proj(G2, e); if (d < 6 && t > 0 && t < 1) G2.cut.push(t); } }
     for (const g of SG) { const cs = [...new Set(g.cut)].sort((m, n) => m - n); let p = null;
-      for (const t of cs) { const i = node(g.a[0] + (g.b[0] - g.a[0]) * t, g.a[1] + (g.b[1] - g.a[1]) * t); if (p != null && p !== i) { const L = Math.hypot(N[i][0] - N[p][0], N[i][1] - N[p][1]); adj[p].push([i, L]); adj[i].push([p, L]); } p = i; } }
+      for (const t of cs) { const i = node(g.a[0] + (g.b[0] - g.a[0]) * t, g.a[1] + (g.b[1] - g.a[1]) * t); if (p != null && p !== i) { const L = Math.hypot(N[i][0] - N[p][0], N[i][1] - N[p][1]); if (g.ow >= 0) adj[p].push([i, L]); if (g.ow <= 0) adj[i].push([p, L]); } p = i; } }
     const near = (x, z) => { let b = -1, bd = 1e18; for (let i = 0; i < N.length; i++) { if (!adj[i].length) continue; const d = (N[i][0] - x) ** 2 + (N[i][1] - z) ** 2; if (d < bd) { bd = d; b = i; } } return b; };
     // Dijkstra (oddiy, tugunlar ko'p emas)
     function route(a, b) { const n = N.length, D = new Float64Array(n).fill(1e18), Pv = new Int32Array(n).fill(-1), done = new Uint8Array(n); D[a] = 0; const H = [[0, a]];
