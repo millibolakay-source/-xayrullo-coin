@@ -58,7 +58,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 <div class="osm">© OpenStreetMap hissadorlari</div>
 <div class="sheet" id="sh"></div>
 <div class="load" id="load"><div class="spin"></div><div id="loadT">Yuklanmoqda…</div></div>
-<script src="/uy3d.js?v=7"></script><script src="/uy-glb.js?v=7"></script><script src="/uy-car.js?v=7"></script><script src="/uy-traffic.js?v=7"></script><script src="/uy-audio.js?v=7"></script><script src="/uy-hud.js?v=7"></script><script src="/uy-game.js?v=7"></script>
+<script src="/uy3d.js?v=8"></script><script src="/uy-glb.js?v=8"></script><script src="/uy-car.js?v=8"></script><script src="/uy-traffic.js?v=8"></script><script src="/uy-audio.js?v=8"></script><script src="/uy-hud.js?v=8"></script><script src="/uy-game.js?v=8"></script>
 <script>
 (function(){
 const TG=window.Telegram&&Telegram.WebApp;try{TG.ready();TG.expand();TG.disableVerticalSwipes&&TG.disableVerticalSwipes()}catch(e){}
@@ -159,10 +159,11 @@ function houseGeo(G,h,grow,lights,glows){const[x0,z0]=toXZ(h.lat,h.lon);const W0
 // --- butun dunyo ---
 function hash(n){return rnd(n)}
 // 🏡 Blender'da yasalgan hovli modeli (models/house1.glb): yaqindagi uchastkalarda haqiqiy model, uzoqda oddiy quti uy
-async function loadH1(){if(H1!==null)return;H1=0;const r=await UY.glb.load("/models/house1.glb?v=1",{tex:"h1_",E,keepScale:true,maxTris:200000});if(!r||r.err)return;H1=r;E.setLayer("h1",r.body);E.inst.h1=[];h1Last="";E.dirty=true}
+async function loadH1(){if(H1!==null)return;H1=0;H2=0;const r=await UY.glb.load("/models/house1.glb?v=1",{tex:"h1_",E,keepScale:true,maxTris:200000});if(!r||r.err)return;H1=r;E.setLayer("h1",r.body);E.inst.h1=[];h1Last="";E.dirty=true;
+ const r2=await UY.glb.load("/models/house2.glb?v=1",{tex:"h2_",E,keepScale:true,maxTris:200000});if(r2&&!r2.err){H2=r2;E.setLayer("h2",r2.body);E.inst.h2=[];h1Last=""}}
 function nearH1(){if(!H1||!PLOTS.length){E.inst.h1=[];E.hideN=0;return}const cx=E.cam.tx,cz=E.cam.tz,key=Math.round(cx/8)+"_"+Math.round(cz/8)+(HOME&&HOME.lat?HOME.lat:"");if(key===h1Last)return;h1Last=key;
  const hm=HOME&&HOME.lat?toXZ(HOME.lat,HOME.lon):null,L=[];for(const p of PLOTS){const d=Math.hypot(p.x-cx,p.z-cz);if(d<300&&!(hm&&Math.hypot(p.x-hm[0],p.z-hm[1])<13))L.push([d,p])}
- L.sort((a,b)=>a[0]-b[0]);const N=Math.min(10,L.length),M=[];E.hideLayer="world";E.hideN=N;for(let i=0;i<N;i++){const p=L[i][1],c=Math.cos(p.a),s=Math.sin(p.a);M.push(new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,p.x,0,p.z,1]));E.hideV.set([p.x,p.z,p.a,9.4],i*4)}E.inst.h1=M;E.dirty=true}
+ L.sort((a,b)=>a[0]-b[0]);const N=Math.min(10,L.length),M=[],M2=[];E.hideLayer="world";E.hideN=N;for(let i=0;i<N;i++){const p=L[i][1],c=Math.cos(p.a),s=Math.sin(p.a);(H2&&PLOTS.indexOf(p)%2?M2:M).push(new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,p.x,0,p.z,1]));E.hideV.set([p.x,p.z,p.a,9.4],i*4)}E.inst.h1=M;E.inst.h2=M2;E.dirty=true}
 function buildWorld(){const geos={},G=m=>geos[m]||(geos[m]=new Geo()),lights=[],glows=[];BLD=[];GRID=new Map();
  // yer: qor
  const R=1500;G("snow").quad([-R,0,R],[R,0,R],[R,0,-R],[-R,0,-R],[1,1,1,0],[[0,0],[2*R/9,0],[2*R/9,2*R/9],[0,2*R/9]],[0,1,0]);
@@ -201,7 +202,7 @@ function buildWorld(){const geos={},G=m=>geos[m]||(geos[m]=new Geo()),lights=[],
  for(const h of AREA.homes||[])houseGeo(G,h,null,lights,glows);
  E.setLayer("world",geos);WORLD_L=lights;WORLD_G=glows;rebuildMine()}
 let WORLD_L=[],WORLD_G=[];
-let PLOTS=[],H1=null,h1Last="";window.__h1=()=>({H1,P:PLOTS.length,I:(E.inst.h1||[]).length,E});
+let PLOTS=[],H1=null,H2=null,h1Last="";window.__h1=()=>({H1,P:PLOTS.length,I:(E.inst.h1||[]).length,E});
 function synth(occ){PLOTS=[];const out=[],taken=new Set(),RES={residential:1,unclassified:1,living_street:1,service:1,track:1,tertiary:1};
  for(const[id,ll]of AREA.b)for(const[a,b]of ll){const[x,z]=toXZ(a,b);taken.add(Math.round(x/8)+"_"+Math.round(z/8))}
  const roadCells=new Set();for(const[t,ll]of AREA.r){const pts=ll.map(([a,b])=>toXZ(a,b));for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let k=0;k<=l;k+=3)roadCells.add(Math.round((a[0]+(b[0]-a[0])*k/l)/5)+"_"+Math.round((a[1]+(b[1]-a[1])*k/l)/5))}}
