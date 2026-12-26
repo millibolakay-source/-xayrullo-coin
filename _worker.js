@@ -378,9 +378,10 @@ async function osmArea(db, lat, lon) { // ko'chalar, binolar va muhim joylar; D1
   const R = 650, q = `[out:json][timeout:25];(way["building"](around:${R},${clat},${clon});way["highway"](around:${R},${clat},${clon});node["amenity"~"place_of_worship|school|marketplace|kindergarten|hospital|clinic|cafe|restaurant"](around:${R},${clat},${clon});node["shop"](around:${R},${clat},${clon}););out geom;`;
   let data = null;
   for (const host of ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]) {
-    try { const r = await fetch(host, { method: "POST", headers: { ...OSM_UA, "content-type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q) }); if (r.ok) { data = await r.json(); break; } console.log("overpass", host, r.status); } catch (e) { console.log("overpass xato", host, String(e)); }
+    try { const r = await fetch(host, { signal: AbortSignal.timeout(9000), method: "POST", headers: { ...OSM_UA, "content-type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q) }); if (r.ok) { data = await r.json(); break; } console.log("overpass", host, r.status); } catch (e) { console.log("overpass xato", host, String(e)); }
   }
-  if (!data) return null;
+  if (!data) { // Overpass javob bermasa — eski keshdagi xarita (bir tomonlama yo'l ma'lumotisiz)
+    const old = (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(key.replace("osm2_", "osm_")).first())?.v; return old ? JSON.parse(old) : null; }
   const rd = (v) => Math.round(v * 1e6) / 1e6, b = [], r = [], p = [];
   for (const el of data.elements || []) {
     if (el.type === "way" && el.geometry?.length > 2 && el.tags?.building) b.push([el.id, el.geometry.map((x) => [rd(x.lat), rd(x.lon)]), Number(el.tags["building:levels"]) || 0]);
