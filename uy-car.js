@@ -2,7 +2,7 @@
 (function () {
   const UY = (window.UY = window.UY || {});
   const { Geo, V } = U3;
-  const PAL = { player: [.94, .95, .96], taxi: [1, .76, .06], police: [.93, .94, .96], c1: [.62, .08, .08], c2: [.82, .83, .85], c3: [.16, .17, .19], c4: [.12, .42, .28], c5: [.55, .5, .42], s1: [.1, .28, .72], s2: [.05, .055, .065], s3: [.78, .05, .05] };
+  const PAL = { player: [.94, .95, .96], taxi: [1, .76, .06], police: [.93, .94, .96], c1: [.62, .08, .08], c2: [.82, .83, .85], c3: [.16, .17, .19], c4: [.12, .42, .28], c5: [.55, .5, .42], s1: [.1, .28, .72], s2: [.05, .055, .065], s3: [.78, .05, .05], s4: [.2, .24, .2] };
   // profilni (z, y) x o'qi bo'ylab cho'zish; hw(y) — yarim kenglik (tepaga torayadi)
   function extrude(g, prof, hw, col) {
     let cz = 0, cy = 0; for (const [z, y] of prof) { cz += z; cy += y; } cz /= prof.length; cy /= prof.length;

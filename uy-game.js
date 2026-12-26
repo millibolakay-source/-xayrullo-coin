@@ -6,13 +6,13 @@
   const S = { gar: { own: ["s0"], sel: "s0" }, on: false, viol: true, rev: false, revArm: false, stopB: false, hand: false, sig: 0, sigT: 0, beam: 0, stuckT: 0, ctrl: "joy", fines: 0, fineN: 0, fineCd: 0, owCd: 0, overT: 0, lim: 0, mode: "car", fd2: 4.8, gear: "D", fara: true, stars: 0, starT: 0, style: 0, glb: undefined, cam: "out", cy: 0, cp: .3, dist: 12, fd: 60, fy: 0, fp: .6, lastDrag: 0, clock: 720, q: "orta", t: 0, shake: 0 };
   let lights = [], nav = null, und = null, mapV = null, ped = null, npcs = [], G = null, me = null, park = null, cars = [], pol = null, taxi = null, job = null, radars = [], segs2d = [], frame = 0, bubbles = [], rcool = 0, chase = null, boostCd = 0, flashT = 0, msgT = 0;
   // 🚗 garaj: faqat o'yin tangalari bilan (pulga sotilmaydi)
-  const GARC = [{ id: "s0", n: "Oq sedan", c: 0, t: 0, spd: 1, acc: 1, col: "#eef0f2" }, { id: "s1", n: "Ko'k sedan", c: 5000, t: 1, spd: 1.06, acc: 1.12, col: "#1a47b8" }, { id: "s2", n: "Qora sedan", c: 15000, t: 2, spd: 1.12, acc: 1.22, col: "#16171a" }, { id: "s3", n: "Qizil sport", c: 30000, t: 2, spd: 1.3, acc: 1.45, col: "#c40d0d" }];
+  const GARC = [{ id: "s0", n: "Oq sedan", c: 0, t: 0, spd: 1, acc: 1, col: "#eef0f2" }, { id: "s1", n: "Ko'k sedan", c: 5000, t: 1, spd: 1.06, acc: 1.12, col: "#1a47b8" }, { id: "s2", n: "Qora sedan", c: 15000, t: 2, spd: 1.12, acc: 1.22, col: "#16171a" }, { id: "s3", n: "Qizil sport", c: 30000, t: 2, spd: 1.3, acc: 1.45, col: "#c40d0d" }, { id: "s4", n: "Jip (3D model)", c: 50000, t: 2, spd: 1.15, acc: 1.3, col: "#ffffff" }];
   const TIER = ["Tejamkor", "Komfort", "Premium"], TAR = { eco: { n: "🚕 Tejamkor", m: 1, t: 0, d: "Har qanday mashina" }, kom: { n: "🚘 Komfort", m: 1.3, t: 1, d: "Ko'k sedan va undan yuqori" }, prem: { n: "🖤 Premium", m: 1.7, t: 2, d: "Qora sedan yoki Qizil sport" }, food: { n: "🍲 Ovqat yetkazish", m: 1.2, t: 0, d: "Oshxonadan olib, mijozga eltasiz" } };
   const fmt = (n) => Math.round(n || 0).toLocaleString("ru-RU");
   const Q = { past: { dpr: 1, sh: false, n: 3, snow: 700, post: false }, orta: { dpr: 1.5, sh: true, n: 6, snow: 2400, post: true } };
   try { S.q = localStorage.getItem("uy_q") || (Math.min(screen.width, screen.height) * (devicePixelRatio || 1) < 900 ? "past" : "orta"); } catch (e) {}
 
-  function setLayer(name, kind, inside) { const g = CAR.build(kind); X.E.setLayer(name, kind === "player" && S.glb && S.glb.body ? S.glb.body : g.body); if (inside) X.E.setLayer(name + "_in", g.inside); }
+  function setLayer(name, kind, inside) { const g = CAR.build(kind); X.E.setLayer(name, kind === "player" && S.glb && S.glb.body ? S.glb.body : kind === "s4" && S.glbG && S.glbG.body ? S.glbG.body : g.body); if (inside) X.E.setLayer(name + "_in", g.inside); }
   async function loadGlb() { if (S.glb !== undefined) return; S.glb = null; let flip = false; try { flip = localStorage.getItem("uy_flip") === "1"; } catch (e) {}
     let r = await UY.glb.load("/models/car.glb?v=1", { flip, tex: "car_", E: X.E }); if (!r) r = await UY.glb.load("/models/cobalt.glb?v=1", { flip }); if (!r) return; if (r.err) { X.toast("🚗 Model: " + r.err); return; } S.glb = r;
     if (S.on && me && me.layer === "car") applyCar(); X.toast(`🚗 3D model ulandi (${fmt(r.tris)} uchburchak)`); }
@@ -44,7 +44,8 @@
     if (job) X.api("uy_job", { act: "cancel" }); job = null; X.onExit && X.onExit(me);
   }
   const curCar = () => GARC.find((g) => g.id === S.gar.sel) || GARC[0];
-  function applyCar() { const g = curCar(); me.spd = g.spd; me.acc = g.acc; setLayer("car", g.id === "s0" ? "player" : g.id, true); }
+  async function loadGelik() { if (S.glbG !== undefined) return; S.glbG = null; const r = await UY.glb.load("/models/gelik.glb?v=1", { tex: "gel_", E: X.E, len: 4.75 }); if (r && !r.err) { S.glbG = r; if (S.on && me && me.layer === "car" && S.gar.sel === "s4") applyCar(); } }
+  function applyCar() { const g = curCar(); if (g.id === "s4") loadGelik(); me.spd = g.spd; me.acc = g.acc; setLayer("car", g.id === "s0" ? "player" : g.id, true); }
   function garage() {
     const own = S.gar.own, row = (g) => `<div class="it"><div style="width:44px;height:26px;border-radius:8px;background:${g.col};border:1px solid rgba(255,255,255,.3);flex:none"></div><div><b>${g.n}</b><small>${TIER[g.t]} · tezlik ${Math.round(90 * g.spd)} · tezlanish ${Math.round(g.acc * 100)}%</small></div>
 ${S.gar.sel === g.id ? `<button style="background:#16a34a">✓ Tanlangan</button>` : own.includes(g.id) ? `<button data-g="${g.id}" data-a="sel">Tanlash</button>` : `<button data-g="${g.id}" data-a="buy">🪙 ${fmt(g.c)}</button>`}</div>`;

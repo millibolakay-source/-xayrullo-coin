@@ -1549,7 +1549,7 @@ async function onRequest({ request, env, params }) {
     if (path === "uy_garage" || path === "uy_job") { // 🚗 garaj (faqat o'yin tangalari) va 🚕 taksi/yetkazish ishi
       const getk = async (k) => { const v = (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(k).first())?.v; return v ? JSON.parse(v) : null; };
       const putk = (k, v) => db.prepare(`INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k, JSON.stringify(v)).run();
-      const GAR = { s0: { c: 0, t: 0 }, s1: { c: 5000, t: 1 }, s2: { c: 15000, t: 2 }, s3: { c: 30000, t: 2 } }, GK = `gar_${u.id}`, gar = (await getk(GK)) || { own: ["s0"], sel: "s0" };
+      const GAR = { s0: { c: 0, t: 0 }, s1: { c: 5000, t: 1 }, s2: { c: 15000, t: 2 }, s3: { c: 30000, t: 2 }, s4: { c: 50000, t: 2 } }, GK = `gar_${u.id}`, gar = (await getk(GK)) || { own: ["s0"], sel: "s0" };
       if (path === "uy_garage") {
         const id = String(body.id || "");
         if (body.act === "buy") { const it = GAR[id]; if (!it) return json({ msg: "Topilmadi" }); if (gar.own.includes(id)) return json({ msg: "Bu mashina sizda bor" });
