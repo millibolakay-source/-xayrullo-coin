@@ -11,7 +11,7 @@
 
   function setLayer(name, kind, inside) { const g = CAR.build(kind); X.E.setLayer(name, kind === "player" && S.glb && S.glb.body ? S.glb.body : g.body); if (inside) X.E.setLayer(name + "_in", g.inside); }
   async function loadGlb() { if (S.glb !== undefined) return; S.glb = null; let flip = false; try { flip = localStorage.getItem("uy_flip") === "1"; } catch (e) {}
-    let r = await UY.glb.load("/models/car.glb?v=1", { flip }); if (!r) r = await UY.glb.load("/models/cobalt.glb?v=1", { flip }); if (!r) return; if (r.err) { X.toast("🚗 Model: " + r.err); return; } S.glb = r;
+    let r = await UY.glb.load("/models/car.glb?v=1", { flip, tex: "car_", E: X.E }); if (!r) r = await UY.glb.load("/models/cobalt.glb?v=1", { flip }); if (!r) return; if (r.err) { X.toast("🚗 Model: " + r.err); return; } S.glb = r;
     if (S.on && me && me.kind === "player") setLayer(me.layer, "player", true); X.toast(`🚗 3D model ulandi (${fmt(r.tris)} uchburchak)`); }
   function applyQ() { const q = Q[S.q] || Q.orta; const E = X.E; E.maxDpr = q.dpr; E.shadows = q.sh; E.post = q.post; E.nnDraw = q.snow; E.resize(); HUD.set("hQ", S.q === "past" ? "Past" : "O'rta"); }
   function tod(t) { const E = X.E; E.tod = t; E.night = t ? 1 : 0; E.dirty = true; }
