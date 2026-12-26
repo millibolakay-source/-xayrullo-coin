@@ -42,6 +42,8 @@
 .hud .sheet .it{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.06);border-radius:14px;padding:10px;margin-bottom:8px}
 .hud .sheet .it b{display:block;font-size:14px}.hud .sheet .it small{opacity:.75;font-size:12px}.hud .sheet .it button{margin-left:auto;background:#2563eb;border:0}
 .hud .sheet .cl{width:100%;background:rgba(255,255,255,.1);border:0;border-radius:12px;padding:11px;font-weight:800;margin-top:4px}.hud .sheet .ex{background:rgba(220,38,38,.85)!important}
+.hud .fc{position:absolute;right:12px;bottom:calc(22px + env(safe-area-inset-bottom));width:170px;height:170px}.hud .fc .big2{width:78px;height:78px;font-size:26px}
+.hud:not(.foot) .fc,.hud.foot .rc,.hud.foot .spd{display:none}
 .drive .top,.drive .side,.drive #sh,.drive #hint,.drive #pin{display:none!important}`;
   let root = null, mctx = null, joyV = { x: 0, y: 0 }, H = {}, held = {};
   const $ = (s) => root.querySelector(s);
@@ -56,7 +58,7 @@
 <div class="joy gl" id="hJoy"><s style="left:63px;top:8px">▲</s><s style="left:63px;bottom:8px">▼</s><s style="left:10px;top:60px">◀</s><s style="right:10px;top:60px">▶</s><i></i></div>
 <div class="spd"><b id="hSpd">0</b><small>km/soat</small></div>
 <div class="rc">
- <button class="rnd gl" data-a="exit" style="right:4px;top:0">🚪<span>Tushish</span></button>
+ <button class="rnd gl" data-a="out" style="right:4px;top:0">🚪<span>Tushish</span></button>
  <div class="prnd" style="right:70px;top:84px"><button data-g="P">P</button><button data-g="R">R</button><button data-g="N">N</button><button data-g="D" class="on">D</button></div>
  <button class="rnd gl" data-h="drift" style="right:4px;top:70px">DRIFT</button>
  <button class="rnd gl" data-a="light" style="right:122px;top:140px">💡<span>Fara</span></button>
@@ -64,6 +66,7 @@
  <button class="pedal brk" data-h="brk" style="right:72px;bottom:0">TORMOZ</button>
  <button class="pedal gas" data-h="gas" style="right:4px;bottom:0">GAZ</button>
 </div>
+<div class="fc"><button class="rnd gl big2" data-h="run" style="right:4px;bottom:0">🏃<span>Yugurish</span></button><button class="rnd gl" data-a="jump" style="right:96px;bottom:6px">⤴️<span>Sakrash</span></button><button class="rnd gl" data-a="hello" style="right:22px;bottom:96px">👋<span>Salom</span></button></div>
 <button class="ctx" id="hCtx" hidden></button>`;
     document.body.appendChild(root);
     mctx = $(".mm").getContext("2d");
@@ -100,6 +103,7 @@
   UY.hud = {
     mount, mini, sheet, bubble, setGear,
     get joy() { return joyV; }, get held() { return held; },
+    foot(v) { if (root) root.classList.toggle("foot", !!v); },
     show(v) { if (root) root.hidden = !v; document.body.classList.toggle("drive", !!v); },
     set(id, txt, show) { const el = root && root.querySelector("#" + id); if (!el) return; if (txt != null && el.innerHTML !== String(txt)) el.innerHTML = txt; if (show != null) el.hidden = !show; },
     el: (id) => root && root.querySelector("#" + id),

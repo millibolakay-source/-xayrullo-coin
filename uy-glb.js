@@ -71,7 +71,7 @@
     // o'lcham va yo'nalish: uzunligi 4.4 m, oldi +z, g'ildirak yerda
     let mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9], tris = 0; for (const g of P) { tris += g.I.length / 3; for (let i = 0; i < g.P.length; i += 3) for (let k = 0; k < 3; k++) { mn[k] = Math.min(mn[k], g.P[i + k]); mx[k] = Math.max(mx[k], g.P[i + k]); } }
     if (!tris) return { err: "Modelda geometriya yo'q" };
-    const ex = mx[0] - mn[0], ez = mx[2] - mn[2], rot = !opt.keepScale && ex > ez * 1.1, L = Math.max(ex, ez), s = opt.keepScale ? 1 : (opt.len || 4.4) / L, cx = (mx[0] + mn[0]) / 2, cz = (mx[2] + mn[2]) / 2, flip = opt.flip ? -1 : 1;
+    let ex = mx[0] - mn[0], ez = mx[2] - mn[2], rot = !opt.keepScale && ex > ez * 1.1, L = Math.max(ex, ez), s = opt.keepScale ? 1 : (opt.len || 4.4) / L , cx = (mx[0] + mn[0]) / 2, cz = (mx[2] + mn[2]) / 2, flip = opt.flip ? -1 : 1; if (opt.pivot) { cx = 0; cz = 0; mn[1] = 0; }
     const geos = {}, G = (m) => geos[m] || (geos[m] = new Geo());
     for (const g of P) { const geo = G(g.k === "lamp" ? "glass" : g.k), base = geo.vc, em = g.k === "lamp" ? 1 : 0;
       for (let i = 0; i < g.P.length; i += 3) { let x = (g.P[i] - cx) * s, y = (g.P[i + 1] - mn[1]) * s, z = (g.P[i + 2] - cz) * s, nx = g.N[i], ny = g.N[i + 1], nz = g.N[i + 2];

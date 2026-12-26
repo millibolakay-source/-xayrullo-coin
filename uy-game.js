@@ -3,8 +3,8 @@
   const UY = (window.UY = window.UY || {});
   const { car: CAR, traffic: TR, hud: HUD, audio: AU } = UY;
   let X = null; // kontekst (uy.html beradi)
-  const S = { on: false, gear: "D", fara: true, stars: 0, starT: 0, style: 0, glb: undefined, cam: "out", cy: 0, cp: .3, dist: 12, fd: 60, fy: 0, fp: .6, lastDrag: 0, clock: 720, q: "orta", t: 0, shake: 0 };
-  let G = null, me = null, park = null, cars = [], pol = null, taxi = null, job = null, radars = [], segs2d = [], frame = 0, bubbles = [], rcool = 0, chase = null, boostCd = 0, flashT = 0, msgT = 0;
+  const S = { on: false, mode: "car", fd2: 4.8, gear: "D", fara: true, stars: 0, starT: 0, style: 0, glb: undefined, cam: "out", cy: 0, cp: .3, dist: 12, fd: 60, fy: 0, fp: .6, lastDrag: 0, clock: 720, q: "orta", t: 0, shake: 0 };
+  let ped = null, G = null, me = null, park = null, cars = [], pol = null, taxi = null, job = null, radars = [], segs2d = [], frame = 0, bubbles = [], rcool = 0, chase = null, boostCd = 0, flashT = 0, msgT = 0;
   const fmt = (n) => Math.round(n || 0).toLocaleString("ru-RU");
   const Q = { past: { dpr: 1, sh: false, n: 3, snow: 700, post: false }, orta: { dpr: 1.5, sh: true, n: 6, snow: 2400, post: true } };
   try { S.q = localStorage.getItem("uy_q") || (Math.min(screen.width, screen.height) * (devicePixelRatio || 1) < 900 ? "past" : "orta"); } catch (e) {}
@@ -27,16 +27,16 @@
     S.on = true; AU.init(); applyQ();
     if (!S.style) { S.style = 1; E.weather = "rain"; S.clock = 1110; } else S.clock = [720, 1110, 1320][E.tod || 0]; tod(phase()); E.snowOn = 1; AU.weather(E.weather === "rain");
     let [sx, sz] = X.homeXZ() || [E.cam.tx, E.cam.tz]; const n0 = G.near(sx, sz), nb = G.adj[n0][0]; const A = G.N[n0], B = G.N[nb ? nb[0] : n0];
-    me = CAR.mk("player", A[0], A[1], Math.atan2(B[0] - A[0], B[1] - A[1]) || 0); me.layer = "car"; setLayer("car", "player", true); X.E.hidden.car_in = true; loadGlb();
+    S.mode = "car"; ped = null; UY.ped.load(E); me = CAR.mk("player", A[0], A[1], Math.atan2(B[0] - A[0], B[1] - A[1]) || 0); me.layer = "car"; setLayer("car", "player", true); X.E.hidden.car_in = true; loadGlb();
     S.cy = 0; S.cp = .3; S.dist = 12; S.camA = me.a; S.cam = "out"; S.gear = "D"; HUD.setGear("D"); S.stars = 0; E.cam.ty = 1.3; E.cam.fov0 = E.cam.fov0 || E.cam.fov;
     spawnTraffic(); placeRadars(); job = null; taxi = null; park = null; chase = null;
-    HUD.show(true); HUD.set("hJob", "", false); HUD.set("hWarn", "", false); HUD.set("hCtx", "", false); bal(); stars();
+    HUD.show(true); HUD.foot(false); HUD.set("hJob", "", false); HUD.set("hWarn", "", false); HUD.set("hCtx", "", false); bal(); stars();
     X.toast("🕹 Joystik — rul, GAZ / TORMOZ — pedallar. ⚙️ — ishlar va sozlamalar"); return true;
   }
   function stop() {
     if (!S.on) return; S.on = false; const E = X.E; AU.stop();
     for (const l of ["car", "car_in", "park", "taxi", "radar", ...cars.map((c) => c.layer)]) { E.setLayer(l, {}); delete E.xf[l]; delete E.hidden[l]; }
-    cars = []; pol = null; taxi = null; E.dynG = []; E.dynL = []; E.cam.ty = 0; if (E.cam.fov0) E.cam.fov = E.cam.fov0; HUD.sheet(null); HUD.show(false); bubbles.forEach((b) => b.el.remove()); bubbles = [];
+    cars = []; pol = null; taxi = null; UY.ped.hide(true); ped = null; S.mode = "car"; E.dynG = []; E.dynL = []; E.cam.ty = 0; if (E.cam.fov0) E.cam.fov = E.cam.fov0; HUD.sheet(null); HUD.show(false); bubbles.forEach((b) => b.el.remove()); bubbles = [];
     if (job) X.api("uy_job", { act: "cancel" }); job = null; X.onExit && X.onExit(me);
   }
   function bal() { HUD.set("hBal", "🪙 " + fmt(X.bal())); }
@@ -62,6 +62,9 @@
     const E = X.E;
     if (a === "touch") return AU.init();
     if (a === "exit") return stop();
+    if (a === "out") { if (S.mode !== "car") return; if (Math.abs(me.v) > 2) return X.toast("🛑 Avval to'xtang"); const p = CAR.w(me, 1.45, 0, .2); ped = UY.ped.mk(p[0], p[2], me.a); S.mode = "foot"; me.v = 0; S.cam = "out"; S.cy = 0; S.cp = .22; S.camA = me.a; HUD.foot(true); HUD.set("hCam", "🎥"); X.hap("medium"); return; }
+    if (a === "jump") { if (S.mode === "foot" && ped.y === 0) { ped.vy = 4.4; X.hap(); } return; }
+    if (a === "hello") { if (S.mode === "foot") { ped.wave = 1.6; bub("👋"); X.hap(); } else AU.horn(); return; }
     if (a === "gear") { S.gear = v; X.hap(); return; }
     if (a === "light") { S.fara = !S.fara; const b = HUD.el("hSet").closest(".hud").querySelector('[data-a="light"]'); b.classList.toggle("off", !S.fara); X.hap(); return; }
     if (a === "cam") { const L = ["out", "side", "in", "free"], i = (L.indexOf(S.cam) + 1) % L.length; S.cam = L[i]; if (S.cam === "free") { S.fd = 40; S.fy = E.cam.yaw; S.fp = .7; } HUD.set("hCam", ["🎥", "↔️", "🪑", "🕊"][i]); return X.toast({ out: "🎥 Tashqi kamera", side: "↔️ Yon kamera", in: "🪑 Salon ko'rinishi", free: "🕊 Erkin kamera — barmoq bilan aylantiring" }[S.cam]); }
@@ -108,6 +111,7 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
     setLayer("taxi", "taxi", true); X.E.hidden.taxi_in = true; X.hap("medium"); X.toast(`🚕 Taksi chaqirildi — ${Math.max(1, Math.round(r.len / 12 / 60 * 10) / 10)} daqiqada keladi`);
   }
   function ctx() {
+    if (S.mode === "foot") { if (Math.hypot(me.x - ped.x, me.z - ped.z) < 3.4) { S.mode = "car"; UY.ped.hide(true); ped = null; HUD.foot(false); S.camA = me.a; X.hap("medium"); } return; }
     if (taxi && !taxi.mine && Math.hypot(taxi.x - me.x, taxi.z - me.z) < 20) {
       // o'z mashinasi to'xtab qoladi, o'yinchi taksiga o'tiradi
       park = { ...me, v: 0, vy: 0, y: 0, layer: "park" }; setLayer("park", "player"); X.E.xf.park = CAR.xf(park); X.E.setLayer("car", {}); X.E.setLayer("car_in", {});
@@ -136,6 +140,7 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
   }
 
   // --- har kadr ---
+  function carHit(c, x, z) { if (!c) return false; const dx = x - c.x, dz = z - c.z, co = Math.cos(c.a), si = Math.sin(c.a); return Math.abs(dx * co - dz * si) < 1.15 && Math.abs(dx * si + dz * co) < 2.45; }
   function hitAll(x, z) { if (X.hit(x, z)) return true; if (park && Math.hypot(park.x - x, park.z - z) < 2.3) return true; return false; }
   function step(dt) {
     if (!S.on) return; const E = X.E, j = HUD.joy, wet = E.weather === "rain"; frame++; S.t += dt; boostCd = Math.max(0, boostCd - dt);
@@ -146,9 +151,10 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
     if (gear === "D" && jy < -.15 && me.v < .5 && !hd.brk) { gear = "R"; gas = -jy; brk = 0; } if (gear === "R" && jy < -.15) gas = Math.max(gas, -jy);
     const inp = { gas, brk, gear, drift: !!hd.drift, nitro: !!hd.nitro, steer: -j.x * (1 - Math.min(.4, Math.abs(me.v) / 70)) };
     if (frame % 6 === 0) { const nb = HUD.el("hNit"); if (nb) nb.style.width = Math.round((me.nitro == null ? 1 : me.nitro) * 100) + "%"; }
-    const k = CAR.step(me, inp, dt, hitAll, wet); if (k > 4) { S.shake = .35; AU.hit(k); X.hap("heavy"); }
+    if (S.mode === "foot") { me.v = 0; UY.ped.step(ped, j, S.camA + Math.PI + S.cy, !!hd.run, dt, (x, z) => X.hit(x, z) || carHit(me, x, z) || cars.some((c) => carHit(c, x, z)) || (taxi && !taxi.mine && carHit(taxi, x, z)) || (park && carHit(park, x, z))); UY.ped.pose(ped); }
+    else { const k = CAR.step(me, inp, dt, hitAll, wet); if (k > 4) { S.shake = .35; AU.hit(k); X.hap("heavy"); } }
     // yo'l harakati
-    const all = [...cars, me]; if (taxi && !taxi.mine) all.push(taxi);
+    const all = [...cars, me]; if (taxi && !taxi.mine) all.push(taxi); if (ped) all.push({ x: ped.x, z: ped.z, v: 0 });
     for (const c of cars) { if (c === pol && chase) continue; TR.drive(G, c, dt, all); if (Math.hypot(c.x - me.x, c.z - me.z) > 420) spawnAt(c, 140, 300); }
     if (taxi && !taxi.mine) { if (!taxi.arrived && Math.hypot(taxi.x - me.x, taxi.z - me.z) > 11) TR.drive(G, taxi, dt, all); else { taxi.v = 0; taxi.arrived = true; } }
     // to'qnashuv: o'yinchi vs mashinalar
@@ -157,15 +163,15 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
     // qatlamlar
     E.xf[me.layer] = CAR.xf(me); E.xf[me.layer + "_in"] = E.xf[me.layer]; for (const c of cars) E.xf[c.layer] = CAR.xf(c); if (taxi && !taxi.mine) E.xf.taxi = CAR.xf(taxi);
     const inside = S.cam === "in"; E.hidden[me.layer] = inside; E.hidden[me.layer + "_in"] = !inside;
-    lightsFx(); camera(dt); AU.engine(me.v, true);
+    lightsFx(); camera(dt); AU.engine(me.v, S.mode === "car");
     // kontekst tugmasi
     const near = taxi && !taxi.mine && taxi.arrived && Math.hypot(taxi.x - me.x, taxi.z - me.z) < 20 && Math.abs(me.v) < 3;
-    HUD.set("hCtx", "🚕 Taksiga o'tirish", near);
+    if (S.mode === "foot") HUD.set("hCtx", "🚗 Mashinaga o'tirish", Math.hypot(me.x - ped.x, me.z - ped.z) < 3.4); else HUD.set("hCtx", "🚕 Taksiga o'tirish", near);
     if (job && Math.hypot(job.dest[0] - me.x, job.dest[1] - me.z) < 15 && Math.abs(me.v) < 3.5) arrive();
     HUD.set("hSpd", String(Math.round(Math.abs(me.v) * 3.6)));
     if (frame % 4 === 0) { const marks = []; for (const r of radars) marks.push({ x: r.x, z: r.z, c: "#dc2626", r: 7 }); for (const c of cars) marks.push({ x: c.x, z: c.z, c: c === pol ? (chase && frame % 8 < 4 ? "#ff1744" : "#2962ff") : "#cfd8dc", r: 5 });
       if (taxi && !taxi.mine) marks.push({ x: taxi.x, z: taxi.z, c: "#ffd54a", r: 10 }); if (park) marks.push({ x: park.x, z: park.z, c: "#4fc3ff", r: 8 }); const h = X.homeXZ(); if (h) marks.push({ x: h[0], z: h[1], c: "#7dffb0", r: 9 });
-      if (job) marks.push({ x: job.dest[0], z: job.dest[1], c: flashT > 0 && frame % 8 < 4 ? "#fff" : "#ffc107", r: 14 }); HUD.mini(me.x, me.z, me.a, segs2d, marks, job && job.route); }
+      if (job) marks.push({ x: job.dest[0], z: job.dest[1], c: flashT > 0 && frame % 8 < 4 ? "#fff" : "#ffc107", r: 14 }); { const P = ped || me; HUD.mini(P.x, P.z, P.a, segs2d, marks, job && job.route); } }
     if (!chase && S.stars > 0) { S.starT += dt; if (S.starT > 20) { S.starT = 0; S.stars--; stars(); } }
     flashT = Math.max(0, flashT - dt);
     for (let i = bubbles.length - 1; i >= 0; i--) { const b = bubbles[i]; b.t -= dt; const q = E.project(CAR.w(me, 0, 2.4 + (2.2 - b.t) * .5, 0)); if (q) { b.el.style.left = q[0] + "px"; b.el.style.top = q[1] + "px"; } b.el.style.opacity = Math.min(1, b.t * 2); if (b.t <= 0) { b.el.remove(); bubbles.splice(i, 1); } }
@@ -206,6 +212,9 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
   }
   function camera(dt) {
     const E = X.E, C = E.cam, k = 1 - Math.exp(-10 * dt);
+    if (S.mode === "foot" && ped) { if (ped.v > .6 && performance.now() - S.lastDrag > 1200) { let d = Math.atan2(Math.sin(ped.a - S.camA), Math.cos(ped.a - S.camA)); S.camA += d * Math.min(1, 1.8 * dt); }
+      if (performance.now() - S.lastDrag > 2500) S.cy *= Math.pow(.3, dt);
+      C.tx += (ped.x - C.tx) * k; C.tz += (ped.z - C.tz) * k; C.ty = 1.5 + ped.y; C.yaw = S.camA + Math.PI + S.cy; C.pitch += (S.cp - C.pitch) * k; C.dist += (S.fd2 + (ped.run ? .8 : 0) - C.dist) * k; C.fov = E.cam.fov0 || C.fov; return; }
     let da = me.a - S.camA; da = Math.atan2(Math.sin(da), Math.cos(da)); S.camA += da * (1 - Math.exp(-4 * dt));
     if (performance.now() - S.lastDrag > 2500) S.cy *= Math.pow(.3, dt);
     if (S.cam === "in") { const t = CAR.w(me, -.38 * -1, 1.0, 12); C.tx = t[0]; C.tz = t[2]; C.ty = 1.0 + me.y; C.yaw = me.a + Math.PI + S.cy * .5; C.pitch = .03; C.dist = 11.6; C.fov = 1.1; }
@@ -216,7 +225,7 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
   }
   // kanvasda barmoq: kamerani aylantirish / yaqinlashtirish
   function drag(dx, dy) { S.lastDrag = performance.now(); if (S.cam === "free") { S.fy -= dx * .006; S.fp = Math.min(1.45, Math.max(.08, S.fp + dy * .004)); } else { S.cy -= dx * .006; S.cp = Math.min(.95, Math.max(.06, S.cp + dy * .004)); } }
-  function pinch(f) { if (S.cam === "free") S.fd = Math.max(8, Math.min(220, S.fd * f)); else S.dist = Math.max(6, Math.min(40, S.dist * f)); }
+  function pinch(f) { if (S.mode === "foot") { S.fd2 = Math.max(2.5, Math.min(14, S.fd2 * f)); return; } if (S.cam === "free") S.fd = Math.max(8, Math.min(220, S.fd * f)); else S.dist = Math.max(6, Math.min(40, S.dist * f)); }
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   UY.game = { start, stop, step, drag, pinch, get on() { return S.on; }, get dbg() { return { me, taxi, cars, G, job, S, X }; } };
 })();
