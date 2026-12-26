@@ -2,7 +2,7 @@
 (function () {
   const UY = (window.UY = window.UY || {});
   const { Geo, V } = U3;
-  const PAL = { player: [.94, .95, .96], taxi: [1, .76, .06], police: [.93, .94, .96], c1: [.62, .08, .08], c2: [.82, .83, .85], c3: [.16, .17, .19], c4: [.12, .42, .28], c5: [.55, .5, .42] };
+  const PAL = { player: [.94, .95, .96], taxi: [1, .76, .06], police: [.93, .94, .96], c1: [.62, .08, .08], c2: [.82, .83, .85], c3: [.16, .17, .19], c4: [.12, .42, .28], c5: [.55, .5, .42], s1: [.1, .28, .72], s2: [.05, .055, .065], s3: [.78, .05, .05] };
   // profilni (z, y) x o'qi bo'ylab cho'zish; hw(y) — yarim kenglik (tepaga torayadi)
   function extrude(g, prof, hw, col) {
     let cz = 0, cy = 0; for (const [z, y] of prof) { cz += z; cy += y; } cz /= prof.length; cy /= prof.length;
@@ -35,7 +35,7 @@
   function build(kind) {
     const geos = {}, G = (m) => geos[m] || (geos[m] = new Geo()), ins = {}, I = (m) => ins[m] || (ins[m] = new Geo());
     const P = [...(PAL[kind] || PAL.player), 0], D = [.06, .065, .075, 0], K = [.03, .03, .035, 0];
-    sedan(G, P, kind === "player");
+    sedan(G, P, kind === "player" || /^s\d$/.test(kind));
     if (kind === "taxi") {
       G("carpaint").box(0, 1.48, -.3, .74, .08, .34, 0, [.1, .1, .1, 0], 1); G("glass").box(0, 1.56, -.3, .64, .2, .3, 0, [1, .85, .3, 1], 1);
       for (const sx of [-1, 1]) for (let i = 0; i < 9; i++) G("carpaint").box(sx * .885, .5, -1.6 + i * .4, .02, .14, .2, 0, i % 2 ? [.04, .04, .04, 0] : [1, 1, 1, 0], 1);
@@ -63,9 +63,9 @@
     if (c.nitro == null) c.nitro = 1; if (c.h == null) c.h = c.a;
     const boost = (inp.nitro && c.nitro > 0 && gear === "D" && gas > .1) || c.boost > 0; if (c.boost > 0) c.boost -= dt;
     if (inp.nitro && boost) c.nitro = Math.max(0, c.nitro - dt * .3); else c.nitro = Math.min(1, c.nitro + dt * .04);
-    c.nos = boost; const MAX = boost ? 36 : 25, dir = gear === "D" ? 1 : gear === "R" ? -1 : 0, grip = wet ? .78 : 1;
+    c.nos = boost; const MAX = (boost ? 36 : 25) * (c.spd || 1), dir = gear === "D" ? 1 : gear === "R" ? -1 : 0, grip = wet ? .78 : 1;
     if (gear === "P") c.v *= Math.pow(.01, dt);
-    if (dir && gas > .05) { if (c.v * dir < -.4) c.v += dir * 15 * gas * dt; else { const lim = dir > 0 ? MAX : 7, acc = (boost ? 13 : 7.5) * (1 - Math.min(.7, Math.abs(c.v) / lim * .7)); c.v += dir * acc * gas * dt; if (Math.abs(c.v) > lim) c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v) - lim, 10 * dt); } }
+    if (dir && gas > .05) { if (c.v * dir < -.4) c.v += dir * 15 * gas * dt; else { const lim = dir > 0 ? MAX : 7, acc = (boost ? 13 : 7.5) * (c.acc || 1) * (1 - Math.min(.7, Math.abs(c.v) / lim * .7)); c.v += dir * acc * gas * dt; if (Math.abs(c.v) > lim) c.v -= Math.sign(c.v) * Math.min(Math.abs(c.v) - lim, 10 * dt); } }
     else c.v *= Math.pow(wet ? .78 : .72, dt);
     if (brk > .05) { const d = 17 * brk * grip * dt; c.v = Math.abs(c.v) <= d ? 0 : c.v - Math.sign(c.v) * d; }
     if (Math.abs(c.v) < .04 && gas < .05) c.v = 0;
