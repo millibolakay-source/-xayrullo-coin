@@ -384,17 +384,17 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
   function endChase() { chase = null; AU.siren(false); HUD.set("hWarn", "", false); const n = G.near(pol.x, pol.z), nb = G.adj[n][0]; if (nb) TR.ai(G, pol, n, nb[0]); }
   function lightsFx() {
     const E = X.E, dark = (E.tod || 0) > 0 || E.weather === "rain", G2 = [], L = [], fa = S.fara;
-    const head = (c, big) => { if (!dark) return; for (const sx of [-.62, .62]) G2.push({ p: CAR.w(c, sx, .62, 2.25), c: [1, .95, .8], s: big ? 1.6 : 1.1 }); for (const sx of [-.66, .66]) G2.push({ p: CAR.w(c, sx, .66, -2.25), c: [1, .1, .05], s: .7 }); };
+    const head = (c, big) => { if (!dark) return; for (const sx of [-.62, .62]) G2.push({ p: CAR.w(c, sx, .62, 2.25), c: [.85, .8, .68], s: big ? .95 : .7 }); for (const sx of [-.66, .66]) G2.push({ p: CAR.w(c, sx, .66, -2.25), c: [.9, .1, .05], s: .55 }); };
     if (fa) head(me, true); else if (dark) for (const sx of [-.66, .66]) G2.push({ p: CAR.w(me, sx, .66, -2.25), c: [1, .1, .05], s: .7 });
     if (me.nos) for (const sx of [-.4, .4]) G2.push({ p: CAR.w(me, sx, .35, -2.5), c: [.3, .6, 1.6], s: 1.4 + Math.random() * .6 });
     if (me.slip > 9 && E.weather !== "rain") for (const sx of [-.8, .8]) G2.push({ p: CAR.w(me, sx, .3, -1.4), c: [.5, .5, .55], s: 2.5 }); for (const c of cars) if (Math.hypot(c.x - me.x, c.z - me.z) < 160) head(c); if (taxi && !taxi.mine) head(taxi); if (park) head(park);
-    if (dark && fa) { const s = Math.sin(me.a), co = Math.cos(me.a); L.push({ p: [me.x + s * 7, 1, me.z + co * 7], c: [1.7, 1.55, 1.2] }, { p: [me.x + s * 15, 1.2, me.z + co * 15], c: [1.1, 1, .8] }); }
+    if (dark && fa) { const s = Math.sin(me.a), co = Math.cos(me.a); L.push({ p: [me.x + s * 7, 1, me.z + co * 7], c: [.8, .74, .58] }, { p: [me.x + s * 15, 1.2, me.z + co * 15], c: [.55, .5, .4] }); }
     // PPX mayoqlari: quvishda qizil/ko'k miltillaydi
     if (chase) { const ph = Math.floor(S.t * 7) % 2; G2.push({ p: CAR.w(pol, -.36, 1.8, -.25), c: ph ? [1, .1, .1] : [.15, .05, .05], s: 3.2 }, { p: CAR.w(pol, .36, 1.8, -.25), c: ph ? [.05, .05, .2] : [.2, .4, 1], s: 3.2 }); L.push({ p: CAR.w(pol, 0, 2.2, 0), c: ph ? [2.4, .2, .2] : [.3, .6, 2.6] }); }
     if (taxi && !taxi.mine) G2.push({ p: CAR.w(taxi, 0, 1.75, -.3), c: [1, .8, .2], s: 1.4 });
     // burilish/avariya chiroqlari
     if (S.sig && S.mode === "car" && Math.floor(S.t * 2.6) % 2 === 0) for (const sx of S.sig === 2 ? [-1, 1] : [-S.sig]) for (const sz of [2.2, -2.2]) G2.push({ p: CAR.w(me, sx * .82, .7, sz), c: [1.3, .65, .05], s: 1 });
-    if (S.beam > 0) for (const sx of [-.62, .62]) G2.push({ p: CAR.w(me, sx, .62, 2.3), c: [2.2, 2.1, 1.8], s: 4 });
+    if (S.beam > 0) for (const sx of [-.62, .62]) G2.push({ p: CAR.w(me, sx, .62, 2.3), c: [1.4, 1.35, 1.15], s: 2.4 });
     if (S.hand && S.mode === "car") for (const sx of [-.66, .66]) G2.push({ p: CAR.w(me, sx, .66, -2.25), c: [1.4, .1, .05], s: 1.1 });
     for (const L of lights) if (Math.abs(L.x - me.x) < 220 && Math.abs(L.z - me.z) < 220) for (const a of L.ap) { const st = lstate(L, a.g), y = st === "r" ? 4.45 : st === "y" ? 4.1 : 3.75; G2.push({ p: [a.px - a.ux * .38, y, a.pz - a.uz * .38], c: LC[st], s: 1.25 }); }
     if (nav) { const pl = 1 + Math.sin(S.t * 3) * .12; G2.push({ p: [nav.dest[0], 3, nav.dest[1]], c: [.2, 1.2, .4], s: 8 * pl }); }
