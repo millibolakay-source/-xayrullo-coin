@@ -166,7 +166,12 @@ async function loadH1(){if(H1!==null)return;H1=0;H2=0;const r=await UY.glb.load(
  const r3=await UY.glb.load("/models/tree.glb?v=1",{tex:"tr_",E,keepScale:true,maxTris:200000});if(r3&&!r3.err){TR=r3;E.setLayer("tr",r3.body);E.inst.tr=[];h1Last=""}
  const o={E,keepScale:true,maxTris:200000};const[m,sh,lp]=await Promise.all([UY.glb.load("/models/mosque.glb?v=1",{...o,tex:"mq_"}),UY.glb.load("/models/shop.glb?v=1",{...o,tex:"sh_"}),UY.glb.load("/models/lamp.glb?v=1",{...o,tex:"lp_",pivot:true})]);
  if(m&&!m.err){MQ=m;E.setLayer("mq",m.body);E.inst.mq=[]}if(sh&&!sh.err){SHOP=sh;E.setLayer("sh",sh.body);E.inst.sh=[]}
- if(lp&&!lp.err){LAMPM=lp;E.setLayer("lp",lp.body);E.inst.lp=[];buildWorld();if(HOME&&HOME.lat)rebuildMine()}h1Last="";E.dirty=true}
+ if(lp&&!lp.err){LAMPM=lp;E.setLayer("lp",lp.body);E.inst.lp=[];buildWorld();if(HOME&&HOME.lat)rebuildMine()}h1Last="";E.dirty=true;loadTrees()}
+// 🌳 haqiqiy daraxt modellari (models/trees): yaqinda model, oddiy daraxtlar o'rniga
+async function loadTrees(){if(TGM)return;const K=["archa","chinor","terak","tut"],R=await Promise.all(K.map(k=>UY.glb.load(`/models/trees/${k}.glb?v=1`,{tex:"tg"+k[0]+"_",E,keepScale:true,maxTris:60000})));if(R.some(q=>!q||q.err))return;
+ TGM={};K.forEach((k,i)=>{TGM[k]=R[i];E.setLayer("tg_"+k,R[i].body);E.inst["tg_"+k]=[]});
+ const rec=k=>(g,x,z,h,sd)=>{TREES.push([x,z,typeof k==="function"?k(h):k,h,sd||0])};CT.tree=rec(h=>h>6.4?"chinor":"tut");CT.poplar=rec("terak");spruce=rec("archa");if(typeof terak==="function")terak=rec("terak");
+ buildWorld();if(HOME&&HOME.lat)rebuildMine();h1Last="";E.dirty=true}
 function nearH1(){E.skipMat=E.weather==="snow"?{tr_0:1,leaf:1}:null;if(!H1||!PLOTS.length){E.inst.h1=[];E.hideN=0;return}
  if(MQ&&MQP==null){let mp=null;for(const q of AREA.p||[])if(/mosque|masjid|place_of_worship/i.test(q[0]+" "+q[1])){mp=toXZ(q[2],q[3]);break}const tg=mp||[90,-70];let bd=1e9;PLOTS.forEach((q,i)=>{const d=Math.hypot(q.x-tg[0],q.z-tg[1]);if(d<bd){bd=d;MQP=i}})}const cx=E.cam.tx,cz=E.cam.tz,key=Math.round(cx/8)+"_"+Math.round(cz/8)+(HOME&&HOME.lat?HOME.lat:"")+E.weather;if(key===h1Last)return;h1Last=key;
  const hm=HOME&&HOME.lat?toXZ(HOME.lat,HOME.lon):null,L=[],mqP=MQ&&MQP!=null?PLOTS[MQP]:null;for(const p of PLOTS){const d=Math.hypot(p.x-cx,p.z-cz);if(d<300&&p!==mqP&&!(hm&&Math.hypot(p.x-hm[0],p.z-hm[1])<13)&&!LMA.some(Q=>Math.hypot(p.x-Q.x,p.z-Q.z)<Q.h+12))L.push([d,p])}
@@ -175,12 +180,15 @@ function nearH1(){E.skipMat=E.weather==="snow"?{tr_0:1,leaf:1}:null;if(!H1||!PLO
   if(TR&&!lowQ&&E.weather==="snow"&&!(SHOP&&pi%7===3)){const k=pi,sx=k%2?5.6:-5.6,tx=p.x+sx*c+10.4*s,tz=p.z-sx*s+10.4*c,r=k*1.7,cr=Math.cos(r),sr=Math.sin(r);MT.push(new Float32Array([cr,0,-sr,0,0,1,0,0,sr,0,cr,0,tx,0,tz,1]))}}E.inst.h1=M;E.inst.h2=M2;E.inst.tr=MT;E.inst.sh=MS;
  if(LAMPM){const LL=LAMPS.map(q=>[Math.hypot(q.x-cx,q.z-cz),q]).filter(q=>q[0]<220).sort((a,b)=>a[0]-b[0]).slice(0,lowQ?16:36);E.inst.lp=LL.map(([d,q])=>{const c=Math.cos(q.a),s=Math.sin(q.a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,q.x,0,q.z,1])})}
  for(const Q of LMA){const k=Math.min(E.hideN,9);E.hideV.set([Q.x,Q.z,Q.a,Q.h],k*4);E.hideN=k+1}
+ if(TGM){const TT=TREES.map(t=>[Math.hypot(t[0]-cx,t[1]-cz),t]).filter(q=>q[0]<170).sort((a,b)=>a[0]-b[0]).slice(0,lowQ?14:32),B={archa:[],chinor:[],terak:[],tut:[]};
+  for(const[,t]of TT){const m=TGM[t[2]],H=m.size[1]||8,sc=Math.max(.6,Math.min(1.5,t[3]/H*1.15)),a=t[4]*2.399,c=Math.cos(a)*sc,sn=Math.sin(a)*sc;B[t[2]].push(new Float32Array([c,0,-sn,0,0,sc,0,0,sn,0,c,0,t[0],0,t[1],1]))}
+  for(const k in B)E.inst["tg_"+k]=B[k]}
  // 🧱 to'qnashish: hovli uylari, do'kon, masjid, mashhur binolar (model o'lchami bo'yicha aylantirilgan quti)
  OBS=[];const ob=(x,z,a,sz,m)=>{if(sz)OBS.push({x,z,c:Math.cos(a),s:Math.sin(a),hw:sz[0]/2*m,hd:sz[2]/2*m})};
  for(let i=0;i<N;i++){const p=L[i][1],pi=PLOTS.indexOf(p);if(SHOP&&pi%7===3)ob(p.x+Math.sin(p.a)*6.2,p.z+Math.cos(p.a)*6.2,p.a,SHOP.size,.94);else ob(p.x,p.z,p.a,(H2&&pi%2?H2:H1).size,.94)}
  if(mqP&&MQ)ob(mqP.x-Math.sin(mqP.a)*1.5,mqP.z-Math.cos(mqP.a)*1.5,mqP.a,MQ.size,.92);for(const Q of LMA)ob(Q.x,Q.z,Q.a,Q.size,.9);
  E.dirty=true}
-function buildWorld(){LAMPS=[];const geos={},G=m=>geos[m]||(geos[m]=new Geo()),lights=[],glows=[];BLD=[];GRID=new Map();
+function buildWorld(){LAMPS=[];TREES=[];const geos={},G=m=>geos[m]||(geos[m]=new Geo()),lights=[],glows=[];BLD=[];GRID=new Map();
  // yer: qor
  const R=1500;G("snow").quad([-R,0,R],[R,0,R],[R,0,-R],[-R,0,-R],[1,1,1,0],[[0,0],[2*R/9,0],[2*R/9,2*R/9],[0,2*R/9]],[0,1,0]);
  const homeOsm=HOME&&String(HOME.osm),other=new Map((AREA.homes||[]).map(h=>[String(h.osm),h]));
@@ -258,7 +266,7 @@ function buildWorld(){LAMPS=[];const geos={},G=m=>geos[m]||(geos[m]=new Geo()),l
  for(const h of AREA.homes||[])houseGeo(G,h,null,lights,glows);
  E.setLayer("world",geos);WORLD_L=lights;WORLD_G=glows;rebuildMine()}
 let WORLD_L=[],WORLD_G=[];let MOD=[],TKEY=null;
-let PLOTS=[],LAMPS=[],LAMPM=null,MQ=null,SHOP=null,MQP=null,H1=null,H2=null,TR=null,h1Last="";window.__h1=()=>({H1,MQ:!!MQ,SHOP:!!SHOP,LAMPM:!!LAMPM,MQP,P:PLOTS.length,I:(E.inst.h1||[]).length,E});
+let TREES=[],TGM=null,PLOTS=[],LAMPS=[],LAMPM=null,MQ=null,SHOP=null,MQP=null,H1=null,H2=null,TR=null,h1Last="";window.__h1=()=>({H1,MQ:!!MQ,SHOP:!!SHOP,LAMPM:!!LAMPM,MQP,P:PLOTS.length,I:(E.inst.h1||[]).length,E});
 function synth(occ){PLOTS=[];MQP=null;const out=[],taken=new Set(),RES={residential:1,unclassified:1,living_street:1,service:1,track:1,tertiary:1};
  for(const[id,ll]of AREA.b)for(const[a,b]of ll){const[x,z]=toXZ(a,b);taken.add(Math.round(x/8)+"_"+Math.round(z/8))}
  for(const o of MOD){const R0=Math.hypot(o.w,o.d)/2+4;for(let x=-R0;x<=R0;x+=6)for(let z=-R0;z<=R0;z+=6)taken.add(Math.round((o.x+x)/8)+"_"+Math.round((o.z+z)/8))}
