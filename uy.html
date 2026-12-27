@@ -60,7 +60,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 <div class="osm">© OpenStreetMap hissadorlari</div>
 <div class="sheet" id="sh"></div>
 <div class="load" id="load"><div class="spin"></div><div id="loadT">Yuklanmoqda…</div></div>
-<script src="/uy3d.js?v=23"></script><script src="/uy-glb.js?v=15"></script><script src="/uy-car.js?v=17"></script><script src="/uy-ped.js?v=14"></script><script src="/uy-city.js?v=1"></script><script src="/uy-traffic.js?v=17"></script><script src="/uy-audio.js?v=14"></script><script src="/uy-hud.js?v=19"></script><script src="/uy-game.js?v=29"></script>
+<script src="/uy3d.js?v=24"></script><script src="/uy-glb.js?v=15"></script><script src="/uy-car.js?v=17"></script><script src="/uy-ped.js?v=14"></script><script src="/uy-city.js?v=1"></script><script src="/uy-traffic.js?v=17"></script><script src="/uy-audio.js?v=14"></script><script src="/uy-hud.js?v=19"></script><script src="/uy-game.js?v=29"></script>
 <script>
 (function(){
 const TG=window.Telegram&&Telegram.WebApp;try{TG.ready();TG.expand();TG.disableVerticalSwipes&&TG.disableVerticalSwipes()}catch(e){}
@@ -205,7 +205,7 @@ function buildWorld(){LAMPS=[];TREES=[];const geos={},G=m=>geos[m]||(geos[m]=new
  let LJ=0;const dJ=(x,z,w)=>{let m=1e9;const gx=Math.floor(x/30),gz=Math.floor(z/30);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const p of JG.get((gx+i)+"_"+(gz+j))||[]){const ot=p[2]===w?p[3]:p[2],d=Math.hypot(p[0]-x,p[1]-z)-ot/2;if(d<m){m=d;LJ=ot}}return m};
  const ivals=(a,ux,uz,l,cl,w)=>{const out=[],st=Math.min(.75,l/2);let s0=null;for(let k=0;k<=l+1e-6;k+=st){const ok=dJ(a[0]+ux*k,a[1]+uz*k,w)>cl;if(ok&&s0==null)s0=k;if((!ok||k+st>l+1e-6)&&s0!=null){const e=ok?l:k-st;if(e-s0>.8)out.push([s0,e]);s0=null}}return out};
  const W=[.8,.8,.76,0],CUR=[.86,.86,.84,0],SW=[.86,.84,.8,0],GRN=[.34,.5,.2,0],HDG=[.36,.52,.24,0];
- const strip=(m,a,ux,uz,k0,k1,o0,o1,y,col)=>{const px=-uz,pz=ux,x0=a[0]+ux*k0,z0=a[1]+uz*k0,x1=a[0]+ux*k1,z1=a[1]+uz*k1;G(m).quad([x0+px*o0,y,z0+pz*o0],[x1+px*o0,y,z1+pz*o0],[x1+px*o1,y,z1+pz*o1],[x0+px*o1,y,z0+pz*o1],col,m==="paving"||m==="hedge"?[[k0/2,o0/2],[k1/2,o0/2],[k1/2,o1/2],[k0/2,o1/2]]:null,[0,1,0])};
+ const strip=(m,a,ux,uz,k0,k1,o0,o1,y,col)=>{const px=-uz,pz=ux,x0=a[0]+ux*k0,z0=a[1]+uz*k0,x1=a[0]+ux*k1,z1=a[1]+uz*k1;G(m).quad([x0+px*o0,y,z0+pz*o0],[x1+px*o0,y,z1+pz*o0],[x1+px*o1,y,z1+pz*o1],[x0+px*o1,y,z0+pz*o1],col,m==="paving"||m==="hedge"?[[k0/2,o0/2],[k1/2,o0/2],[k1/2,o1/2],[k0/2,o1/2]]:m==="asphalt"?[[(x0+px*o0)/6,(z0+pz*o0)/6],[(x1+px*o0)/6,(z1+pz*o0)/6],[(x1+px*o1)/6,(z1+pz*o1)/6],[(x0+px*o1)/6,(z0+pz*o1)/6]]:null,[0,1,0])};
  const zeb=(fn,k0,k1)=>{let n=0;for(let k=k0;k<k1;k+=1.2,n++)fn(k,Math.min(k1,k+1.2),n%2?[.1,.1,.1,0]:[.92,.92,.9,0])};
  const face=(m,a,ux,uz,k0,k1,o,y0,y1,col,sd)=>{const px=-uz,pz=ux,A=[a[0]+ux*k0+px*o,a[1]+uz*k0+pz*o],B=[a[0]+ux*k1+px*o,a[1]+uz*k1+pz*o];sd>0?G(m).wall(A,B,y0,y1-y0,col,2):G(m).wall(B,A,y0,y1-y0,col,2)};
  const dash=(a,ux,uz,l,o,cl,step,len,w)=>{for(let k=1;k+len<l;k+=step){const mx=a[0]+ux*(k+len/2),mz=a[1]+uz*(k+len/2);if(dJ(mx,mz,w)<cl+len/2)continue;strip("paint",a,ux,uz,k,k+len,o-.08,o+.08,.055,W)}};
@@ -217,6 +217,7 @@ function buildWorld(){LAMPS=[];TREES=[];const geos={},G=m=>geos[m]||(geos[m]=new
  for(const o of MOD){const p=CT.foot(o);let R0=Math.hypot(o.w,o.d)/2+3;for(let x=-R0;x<=R0;x+=5)for(let z=-R0;z<=R0;z+=5)occ.add(Math.round((o.x+x)/6)+"_"+Math.round((o.z+z)/6))}
  const BBS=[],free=(x,z,m)=>dR(x,z)>m&&!inMod(x,z,1.6)&&!BBS.some(b=>Math.hypot(b[0]-x,b[1]-z)<4.6);let bbN=0;
  for(const q of RD){if(q.w<7||!q.city)continue;let u=0;for(let i=0;i<q.pts.length-1;i++){const a=q.pts[i],b=q.pts[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l;for(let k=22;k<l-16&&BBS.length<40;k+=q.w>=11?95:150){const sd=BBS.length%2?1:-1,o=(q.w/2+q.sw+3.2)*sd,x=a[0]+ux*k-uz*o,z=a[1]+uz*k+ux*o;if(dR(x,z)<q.sw+2.2||inMod(x,z,3.4)||blk(x,z,4))continue;BBS.push([x,z]);CT.billboard(G,x,z,ux,uz,bbN++%8)}}}
+ const disc2=(x,z,rr)=>{const g=G("iron"),c=g.v([x,.05,z],[0,1,0],[0,0],[.22,.22,.23,0]);for(let k=0;k<=14;k++){const t=k/14*6.2832;g.v([x+Math.cos(t)*rr,.05,z+Math.sin(t)*rr],[0,1,0],[0,0],[.3,.3,.31,0]);if(k)g.i.push(c,c+k,c+k+1)}};
  const disc=(x,z,rr)=>{const g=G("asphalt"),c=g.v([x,.04,z],[0,1,0],[x/6,z/6],[1,1,1,0]);for(let k=0;k<=12;k++){const t=k/12*6.2832,X=x+Math.cos(t)*rr,Z=z+Math.sin(t)*rr;g.v([X,.04,Z],[0,1,0],[X/6,Z/6],[1,1,1,0]);if(k)g.i.push(c,c+k,c+k+1)}};
  let POLES=0;for(const[t,ll,,ow0]of AREA.r){let PP=null;const ow=!!ow0;let w=RW[t]||5;const mat=(t==="footway"||t==="path"||t==="pedestrian"||t==="steps")?"paving":"asphalt";if(mat==="asphalt"&&ow&&w>=9)w=Math.round(w*.62);const pts=ll.map(([a,b])=>toXZ(a,b));let u=0;
   const med=mat==="asphalt"&&!ow&&w>=12?1.4:0,sw=w>=12?3.4:w>=7?2.4:1.6,hasSide=mat==="asphalt"&&w>=5&&t!=="service"&&t!=="track";
@@ -228,6 +229,13 @@ function buildWorld(){LAMPS=[];TREES=[];const geos={},G=m=>geos[m]||(geos[m]=new
     else{for(const sd of[-1,1])for(let j=1;j<n;j++)dash(a,ux,uz,l,sd*(med/2+.3+lw*j),zc,9,3,w);
      if(!med){if(n>=2){for(const iv of ivals(a,ux,uz,l,zc,w))for(const o of[-.18,.18])strip("paint",a,ux,uz,iv[0],iv[1],o-.07,o+.07,.055,W)}else dash(a,ux,uz,l,0,zc,7.5,3,w)}}
     if(w>=7)for(const iv of ivals(a,ux,uz,l,zc,w))for(const sd of[-1,1])strip("paint",a,ux,uz,iv[0],iv[1],sd*(w/2-.35)-.07,sd*(w/2-.35)+.07,.055,W);
+    // 🛞 hayotiy asfalt: g'ildirak izlari (har qatorda ikkita), yamoqlar, yoriq tikuvlari, lyuklar
+    {const LC=[];if(ow){for(let j=0;j<n;j++)LC.push(-w/2+.3+lw*(j+.5))}else for(const sd of[-1,1])for(let j=0;j<n;j++)LC.push(sd*(med/2+.3+lw*(j+.5)));
+     for(const iv of ivals(a,ux,uz,l,1.5,w))for(const lc of LC)for(const e of[-.82,.82])strip("asphalt",a,ux,uz,iv[0],iv[1],lc+e-.24,lc+e+.24,.044,[.88,.88,.89,0]);
+     for(let k=6+hash(a[0]+a[1])*20;k<l-6;k+=17+hash(k+a[0])*26){const h=hash(k*3.1+a[1]),lc=LC[Math.floor(h*LC.length)]||0;if(dJ(a[0]+ux*k,a[1]+uz*k,w)<3)continue;
+      if(h<.4){const L2=2+hash(k)*5,W2=1.2+hash(k*7)*1.6;strip("asphalt",a,ux,uz,k,k+L2,lc-W2/2,lc+W2/2,.046,h<.2?[.68,.68,.7,0]:[1.18,1.17,1.15,0])}
+      else if(h<.7){const o=lc+(hash(k*5)-.5)*2;strip("asphalt",a,ux,uz,k,k+4+hash(k*9)*8,o-.05,o+.05,.047,[.32,.32,.34,0])}
+      else if(h<.82)disc2(a[0]+ux*k-uz*lc,a[1]+uz*k+ux*lc,.42)}}
     // 🚸 piyodalar o'tish joyi (zebra) va to'xtash chizig'i
     if(ZB)for(const[k0,k1]of ivals(a,ux,uz,l,cl,w)){if(k1-k0<14)continue;for(const[k,dr]of[[k0,1],[k1,-1]]){const px=a[0]+ux*k,pz=a[1]+uz*k;if(dJ(px,pz,w)>2.2||LJ<5.4)continue;const q0=k+dr*.5,q1=k+dr*3.5,s0=k+dr*4.4,s1=k+dr*4.85;for(let o=-w/2+.55;o<w/2-.5;o+=1.05)if(!med||Math.abs(o+.27)>med/2-.2||1)strip("paint",a,ux,uz,Math.min(q0,q1),Math.max(q0,q1),o,o+.55,.055,W);
       const lo=ow?-w/2+.4:dr>0?-w/2+.4:med/2+.1,hi=ow?w/2-.4:dr>0?-med/2-.1:w/2-.4;if(!ow||(ow0>0)===(dr<0))strip("paint",a,ux,uz,Math.min(s0,s1),Math.max(s0,s1),lo,hi,.055,W)}}
