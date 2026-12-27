@@ -258,7 +258,7 @@ function buildWorld(){LAMPS=[];TREES=[];const geos={},G=m=>geos[m]||(geos[m]=new
  // binolar (+ xaritada chizilmagan joylarga ko'cha bo'ylab avtomatik uylar)
  const SRC=AREA.b.slice();if(AREA.b.length<60)SRC.push(...synth(occ));for(const o of MOD){const p=CT.foot(o).map(([x,z])=>toLL(x,z)),q=toLL(o.x,o.z);SRC.push(["m"+q[0].toFixed(5).replace(/[.-]/g,"")+"_"+q[1].toFixed(5).replace(/[.-]/g,""),p,-o.fl])}
  for(let[id,ll,lv]of SRC){let pts=ll.map(([a,b])=>toXZ(a,b));if(pts.length>3&&pts[0][0]===pts[pts.length-1][0]&&pts[0][1]===pts[pts.length-1][1])pts.pop();if(pts.length<3)continue;
-  let mx=0,mz=0;for(const p of pts){mx+=p[0];mz+=p[1]}mx/=pts.length;mz/=pts.length;const sid=String(id);if(typeof id!=="number")id=Math.abs(Math.round(mx*7.3+mz*13.1));const mod=lv<0,lvl=Math.abs(lv||1),h=mod?lvl*3.4:lvl*3+hash(id)*.8+.3;BLD.push({id:sid,pts,cx:mx,cz:mz,h});
+  let mx=0,mz=0;for(const p of pts){mx+=p[0];mz+=p[1]}mx/=pts.length;mz/=pts.length;const sid=String(id);if(typeof id!=="number")id=Math.abs(Math.round(mx*7.3+mz*13.1));if(!lv){const A=Math.abs(area2(pts));lv=A>2500?7:A>1200?5:A>600?4:A>300?2:1}const mod=lv<0,lvl=Math.abs(lv||1),h=mod?lvl*3.4:lvl*3+hash(id)*.8+.3;BLD.push({id:sid,pts,cx:mx,cz:mz,h});
   const gk=Math.floor(mx/40)+"_"+Math.floor(mz/40);if(!GRID.has(gk))GRID.set(gk,[]);GRID.get(gk).push(BLD.length-1);
   if(mod||sid===homeOsm||other.has(sid))continue;
   for(const p of pts)occ.add(Math.round(p[0]/6)+"_"+Math.round(p[1]/6));occ.add(Math.round(mx/6)+"_"+Math.round(mz/6));

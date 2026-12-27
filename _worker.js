@@ -372,7 +372,7 @@ const UY = {
 const OSM_UA = { "User-Agent": "XayrulloCoinGame/1.0 (Telegram mini app; t.me/Xayrullo_akhmadjonov_bot)" };
 async function osmArea(db, lat, lon) { // ko'chalar, binolar va muhim joylar; D1'da keshlanadi
   await db.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
-  const g = 0.004, clat = Math.round(lat / g) * g, clon = Math.round(lon / g) * g, key = `osm2_${clat.toFixed(3)}_${clon.toFixed(3)}`;
+  const g = 0.004, clat = Math.round(lat / g) * g, clon = Math.round(lon / g) * g, key = `osm3_${clat.toFixed(3)}_${clon.toFixed(3)}`;
   const hit = (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(key).first())?.v;
   if (hit) return JSON.parse(hit);
   const R = 650, q = `[out:json][timeout:25];(way["building"](around:${R},${clat},${clon});way["highway"](around:${R},${clat},${clon});node["amenity"~"place_of_worship|school|marketplace|kindergarten|hospital|clinic|cafe|restaurant"](around:${R},${clat},${clon});node["shop"](around:${R},${clat},${clon}););out geom;`;
@@ -381,10 +381,11 @@ async function osmArea(db, lat, lon) { // ko'chalar, binolar va muhim joylar; D1
     try { const r = await fetch(host, { signal: AbortSignal.timeout(18000), method: "POST", headers: { ...OSM_UA, "content-type": "application/x-www-form-urlencoded" }, body: "data=" + encodeURIComponent(q) }); if (r.ok) { data = await r.json(); break; } console.log("overpass", host, r.status); } catch (e) { console.log("overpass xato", host, String(e)); }
   }
   if (!data) { // Overpass javob bermasa — eski keshdagi xarita (bir tomonlama yo'l ma'lumotisiz)
-    const old = (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(key.replace("osm2_", "osm_")).first())?.v; return old ? JSON.parse(old) : null; }
+    for (const pre of ["osm2_", "osm_"]) { const old = (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(key.replace("osm3_", pre)).first())?.v; if (old) return JSON.parse(old); } return null; }
   const rd = (v) => Math.round(v * 1e6) / 1e6, b = [], r = [], p = [];
   for (const el of data.elements || []) {
-    if (el.type === "way" && el.geometry?.length > 2 && el.tags?.building) b.push([el.id, el.geometry.map((x) => [rd(x.lat), rd(x.lon)]), Number(el.tags["building:levels"]) || 0]);
+    if (el.type === "way" && el.geometry?.length > 2 && el.tags?.building) { const T = el.tags, BT = { apartments: 5, residential: 3, office: 6, commercial: 4, hotel: 8, retail: 2, school: 3, university: 4, hospital: 4, college: 3, kindergarten: 2, mosque: 2, public: 3, government: 4, civic: 3, dormitory: 5, industrial: 1, warehouse: 1, garage: 1, garages: 1, house: 1, detached: 1, shed: 1, roof: 1 };
+          b.push([el.id, el.geometry.map((x) => [rd(x.lat), rd(x.lon)]), Number(T["building:levels"]) || Math.round(parseFloat(T.height) / 3.1) || BT[T.building] || 0]); }
     else if (el.type === "way" && el.geometry?.length > 1 && el.tags?.highway) { const ow = el.tags.oneway, mx = parseInt(el.tags.maxspeed) || 0; r.push([el.tags.highway, el.geometry.map((x) => [rd(x.lat), rd(x.lon)]), (el.tags.name || "").slice(0, 40), ow === "yes" || ow === "1" || el.tags.junction === "roundabout" ? 1 : ow === "-1" ? -1 : 0, mx]); }
     else if (el.type === "node" && el.tags) p.push([el.tags.amenity || "shop", (el.tags.name || "").slice(0, 40), rd(el.lat), rd(el.lon)]);
   }
