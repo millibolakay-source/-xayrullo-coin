@@ -1524,6 +1524,13 @@ async function onRequest({ request, env, params }) {
     const pub = (h) => h && { osm: h.osm, lat: h.lat, lon: h.lon, w: h.w, d: h.d, ang: h.ang, stage: h.stage, decor: JSON.parse(h.decor || "{}"), wall: h.wall, roof: h.roof };
     const spend = async (c) => { await save(db, u); const r = await db.prepare(`UPDATE users SET bal = bal - ?, spent = COALESCE(spent, 0) + ? WHERE id=? AND bal >= ?`).bind(c, c, u.id, c).run(); return r.meta?.changes > 0; };
     const done = async (extra) => { const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return json({ ...extra, home: { ...pub(await mine()), place: (await mine())?.place || "" }, me: publicState(f) }); };
+    if (path === "uy_fine") { // 🚦 yo'l jarimasi: o'yin tangasidan yechiladi (balans 0 dan pastga tushmaydi), 7 soniyada bittadan ko'p emas
+      const FINE = { speed: 250, oneway: 400, red: 500 }, amt = FINE[body.kind]; if (!amt) return json({ msg: "?" });
+      const K = `finet_${u.id}`, last = Number((await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(K).first())?.v || 0); if (Date.now() - last < 7000) return json({ ok: false });
+      await db.prepare(`INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(K, String(Date.now())).run();
+      await save(db, u); const f0 = await db.prepare(`SELECT bal FROM users WHERE id=?`).bind(u.id).first(); const take = Math.min(amt, Math.max(0, Math.floor(f0?.bal || 0)));
+      if (take > 0) await db.prepare(`UPDATE users SET bal = bal - ? WHERE id=? AND bal >= ?`).bind(take, u.id, take).run();
+      const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return json({ ok: true, take, me: publicState(f) }); }
     if (path === "uy_info") {
       const c = (await db.prepare(`SELECT v FROM kv WHERE k='oqoltin'`).first().catch(() => null))?.v;
       const h = await mine();

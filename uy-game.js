@@ -167,7 +167,7 @@ ${Object.entries(TAR).map(([k, v]) => `<div class="it"><div><b>${v.n}${v.m > 1 ?
       for (const c of [...cars, ...(taxi && !taxi.mine ? [taxi] : [])]) { if (c.to !== L.n || (c === pol && chase)) continue; const a = L.ap.find((q) => q.v === c.from); if (!a) continue; const st = lstate(L, a.g), d = Math.hypot(c.x - L.x, c.z - L.z); if (st === "g" || d > 34 || d < 9) continue; if (st === "y" && d < 14) continue; c.stopL = Math.max(0, (d - 11) * .8); }
       // o'yinchi: qizilda chorraha markaziga kirsa — jarima
       if (S.mode === "car" && dP < 7 && L.prevD >= 7 && Math.abs(me.v) * 3.6 > 8 && S.viol) { const qx = (L.prevX - L.x), qz = (L.prevZ - L.z), ql = Math.hypot(qx, qz) || 1; let best = null, bd = -2; for (const a of L.ap) { const dd = (a.ux * qx + a.uz * qz) / ql; if (dd > bd) { bd = dd; best = a; } }
-        if (best && bd > .6 && lstate(L, best.g) === "r") fine("🚦 Qizil chiroqqa o'tdingiz", 500000); }
+        if (best && bd > .6 && lstate(L, best.g) === "r") fine("🚦 Qizil chiroqqa o'tdingiz", 0, "red"); }
       if (dP >= 7) { L.prevX = me.x; L.prevZ = me.z; } L.prevD = dP; }
   }
   function limCls() { const L = HUD.el("hLim"); if (L) L.classList.toggle("offv", !S.viol); }
@@ -219,7 +219,7 @@ ${Object.entries(TAR).map(([k, v]) => `<div class="it"><div><b>${v.n}${v.m > 1 ?
 ${X.inCity && X.inCity() ? `<div class="it"><div style="font-size:28px">🏡</div><div><b>Mahallamga qaytish</b><small>Oqoltin xaritasiga qaytasiz</small></div><button data-s="home">Qaytish</button></div>` : `<div class="it"><div style="font-size:28px">🏙</div><div><b>Toshkentga borish</b><small>Shahar markazi, mashhur binolar xaritada</small></div><button data-s="city">Borish</button></div>`}
 <div class="it"><div style="font-size:28px">🚗</div><div><b>Garaj</b><small>${curCar().n} · yangi mashinalar o'yin tangasiga</small></div><button data-s="gar">Ochish</button></div>
 ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z mashinamga qaytish</b><small>Taksini qoldirib, mashinangizga o'tasiz</small></div><button data-s="back">O'tish</button></div>` : ""}
-<div class="it"><div style="font-size:28px">🚦</div><div><b>Qoidabuzarliklarni qayd etish</b><small>Jarimalar, radarlar, qizil chiroq. Tezlik belgisini bosib ham o'chirsa bo'ladi</small></div><button data-s="viol" style="${S.viol ? "" : "background:#4b5563"}">${S.viol ? "Yoqilgan" : "O'chirilgan"}</button></div>
+<div class="it"><div style="font-size:28px">🚦</div><div><b>Qoidabuzarliklarni qayd etish</b><small>Jarima tangadan yechiladi: tezlik 250, qarama-qarshi 400, qizil 500 🪙. Tezlik belgisini bosib o‘chirsa bo‘ladi</small></div><button data-s="viol" style="${S.viol ? "" : "background:#4b5563"}">${S.viol ? "Yoqilgan" : "O'chirilgan"}</button></div>
 <div class="g2"><button data-s="tod">${["☀️ Kunduz", "🌆 Kechqurun", "🌙 Tun"][E.tod || 0]}</button><button data-s="wx">${E.weather === "rain" ? "🌧 Yomg'ir" : E.weather === "snow" ? "❄️ Qor" : "🌤 Ochiq havo"}</button>
 <button data-s="q">⚙️ Sifat: ${S.q === "past" ? "Past" : "O'rta"}</button><button data-s="snd">${AU.on ? "🔊 Tovush" : "🔇 Tovush"}</button>
 <button data-s="ctrl">🎮 ${S.ctrl === "btn" ? "Tugmalar" : "Joystik"}</button><button data-s="flip">🔄 Modelni burish</button><button data-s="exit" class="ex">🚪 O'yindan chiqish</button></div><button class="cl">Yopish</button>`).onclick = (e) => {
@@ -240,13 +240,15 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
     const on = b && bd < 12 && S.mode === "car", L = HUD.el("hLim"); if (L) { L.style.display = on ? "" : "none"; if (on) L.textContent = b[8]; }
     if (!on) { S.overT = 0; return; } const now = S.t * 1000, kmh = Math.abs(me.v) * 3.6;
     // tezlik chegarasi: 10 km/soatdan ko'p oshsa 2 soniyadan keyin jarima
-    if (kmh > b[8] + 10) { if (!S.overT) S.overT = now; L.classList.add("over"); if (S.viol && now - S.overT > 2000 && now > S.fineCd) { S.fineCd = now + 9000; fine(`🚦 Tezlik oshirildi: ${Math.round(kmh)} km/soat (chegara ${b[8]})`, 250000 + Math.round((kmh - b[8]) / 10) * 70000); } }
+    if (kmh > b[8] + 10) { if (!S.overT) S.overT = now; L.classList.add("over"); if (S.viol && now - S.overT > 2000 && now > S.fineCd) { S.fineCd = now + 9000; fine(`🚦 Tezlik oshirildi: ${Math.round(kmh)} km/soat (chegara ${b[8]})`, 0, "speed"); } }
     else { S.overT = 0; L.classList.remove("over"); }
     // bir tomonlama yo'lda qarama-qarshi yurish
     if (b[7] && Math.abs(me.v) > 2) { const dx = (b[2] - b[0]) * b[7], dz = (b[3] - b[1]) * b[7], l = Math.hypot(dx, dz) || 1, sg = Math.sign(me.v), dot = (Math.sin(me.h || me.a) * dx + Math.cos(me.h || me.a) * dz) / l * sg;
-      if (dot < -.35) { HUD.set("hWarn", "⛔ Bir tomonlama yo'l<br><small>Qarama-qarshi ketyapsiz</small>", true); msgT = 2; if (S.viol && now > S.owCd) { S.owCd = now + 12000; fine("⛔ Bir tomonlama yo'lda qarama-qarshi harakat", 410000); } } } }
-  // virtual jarima: faqat o'yin ichidagi hisob, tangalar yechilmaydi
-  function fine(why, sum) { S.fines += sum; S.fineN++; HUD.set("hFine", `🧾 −${fmt(S.fines)} so'm · ${S.fineN}`, true); HUD.set("hWarn", why, true); msgT = 3.5; AU.radar(); X.hap("heavy"); }
+      if (dot < -.35) { HUD.set("hWarn", "⛔ Bir tomonlama yo'l<br><small>Qarama-qarshi ketyapsiz</small>", true); msgT = 2; if (S.viol && now > S.owCd) { S.owCd = now + 12000; fine("⛔ Bir tomonlama yo'lda qarama-qarshi harakat", 0, "oneway"); } } } }
+  // jarima: o'yin tangasidan yechiladi (tezlik 250, bir tomonlama 400, qizil chiroq 500)
+  function fine(why, sum, kind) { S.fineN++; HUD.set("hWarn", why, true); msgT = 3.5; AU.radar(); X.hap("heavy");
+    // jarima o'yin tangasidan yechiladi (server hisoblaydi)
+    X.api("uy_fine", { kind }).then((r) => { if (!r || !r.ok) return; S.fines += r.take || 0; if (r.me) { X.setMe(r.me); bal(); } HUD.set("hFine", `🧾 −${fmt(S.fines)} 🪙 · ${S.fineN}`, true); if (r.take) HUD.set("hWarn", `${why}<br><small>Jarima: −${fmt(r.take)} 🪙</small>`, true); }); }
   function stars() { HUD.set("hStars", "★".repeat(S.stars) + `<i>${"★".repeat(5 - S.stars)}</i>`); }
   function bub(t, o) { const el = HUD.bubble(t, -99, -99); bubbles.push({ el, t: 2.2, o }); }
   function find() {
