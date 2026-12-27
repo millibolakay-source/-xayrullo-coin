@@ -59,7 +59,7 @@ ${S.gar.sel === g.id ? `<button style="background:#16a34a">✓ Tanlangan</button
   }
   // 🏙 Toshkent joylari: tanlangan joy xaritasi va binosi yuklanadi
   function city() { const L = X.lms ? X.lms() : {};
-    HUD.sheet(`<h3>🏙 Toshkent joylari</h3><p style="margin:0 0 10px;font-size:13px;opacity:.8">Joyni tanlang — o'sha yerning ko'chalari va binosi ochiladi. Birinchi marta biroz kuttiradi.</p>${Object.entries(L).map(([k, v]) => `<div class="it"><div><b>${v.n}</b><small>🚇 ${v.m}</small></div><button data-c="${k}">Borish</button></div>`).join("")}
+    HUD.sheet(`<h3>🏙 Toshkent joylari</h3><p style="margin:0 0 10px;font-size:13px;opacity:.8">Joyni tanlang — o'sha yerning ko'chalari va binosi ochiladi. Birinchi marta biroz kuttiradi.</p>${Object.entries(L).map(([k, v]) => `<div class="it"><div><b>${v.n}</b><small>${v.m ? "🚇 " + v.m : "🇺🇿"}</small></div><button data-c="${k}">Borish</button></div>`).join("")}
 <button data-c="home">🏡 Mahallamga qaytish</button><button class="cl">Yopish</button>`).onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.classList.contains("cl")) return HUD.sheet(null); if (!b.dataset.c) return; if (job) return X.toast("Avval buyurtmani tugating"); HUD.sheet(null); X.travel(b.dataset.c); };
   }
   // 🇺🇿 viloyatlar ro'yxati
@@ -68,7 +68,7 @@ ${S.gar.sel === g.id ? `<button style="background:#16a34a">✓ Tanlangan</button
       const b = e.target.closest("button"); if (!b) return; if (b.classList.contains("cl")) return HUD.sheet(null); if (!b.dataset.v) return; if (job) return X.toast("Avval buyurtmani tugating"); HUD.sheet(null); X.travel(b.dataset.v === "home" ? "home" : "vil:" + b.dataset.v); };
   }
   let lmSeen = null;
-  function lmCard() { const P = ped || me; let L = null, d = 1e9; for (const Q of (X.lmIn ? X.lmIn() : [])) { const dd = Math.hypot(Q.x - P.x, Q.z - P.z) - Q.h; if (dd < d) { d = dd; L = Q; } } if (!L) return; d += L.h; if (d < L.h + 45 && lmSeen !== L.key) { lmSeen = L.key; HUD.set("hWarn", `🏛 <b>${esc(L.n)}</b><br><small>${esc(L.f)}<br>🚇 Metro: ${esc(L.m)}</small>`, true); msgT = 9; AU.coin(); } else if (d > L.h + 150) lmSeen = null; }
+  function lmCard() { const P = ped || me; let L = null, d = 1e9; for (const Q of (X.lmIn ? X.lmIn() : [])) { const dd = Math.hypot(Q.x - P.x, Q.z - P.z) - Q.h; if (dd < d) { d = dd; L = Q; } } if (!L) return; d += L.h; if (d < L.h + 45 && lmSeen !== L.key) { lmSeen = L.key; HUD.set("hWarn", `🏛 <b>${esc(L.n)}</b><br><small>${esc(L.f)}${L.m ? `<br>🚇 Metro: ${esc(L.m)}` : ""}</small>`, true); msgT = 9; AU.coin(); } else if (d > L.h + 150) lmSeen = null; }
   // 💼 ishlar: tarif tanlanadi, avval yo'lovchi/ovqatni olasiz, keyin manzilga eltasiz
   function jobs() {
     const t = curCar().t;

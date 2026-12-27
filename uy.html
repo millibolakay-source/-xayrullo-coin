@@ -60,7 +60,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 <div class="osm">© OpenStreetMap hissadorlari</div>
 <div class="sheet" id="sh"></div>
 <div class="load" id="load"><div class="spin"></div><div id="loadT">Yuklanmoqda…</div></div>
-<script src="/uy3d.js?v=24"></script><script src="/uy-glb.js?v=15"></script><script src="/uy-car.js?v=17"></script><script src="/uy-ped.js?v=14"></script><script src="/uy-city.js?v=1"></script><script src="/uy-traffic.js?v=17"></script><script src="/uy-audio.js?v=14"></script><script src="/uy-hud.js?v=19"></script><script src="/uy-game.js?v=30"></script>
+<script src="/uy3d.js?v=24"></script><script src="/uy-glb.js?v=15"></script><script src="/uy-car.js?v=17"></script><script src="/uy-ped.js?v=14"></script><script src="/uy-city.js?v=1"></script><script src="/uy-traffic.js?v=17"></script><script src="/uy-audio.js?v=14"></script><script src="/uy-hud.js?v=19"></script><script src="/uy-game.js?v=31"></script>
 <script>
 (function(){
 const TG=window.Telegram&&Telegram.WebApp;try{TG.ready();TG.expand();TG.disableVerticalSwipes&&TG.disableVerticalSwipes()}catch(e){}
@@ -215,7 +215,7 @@ function buildWorld(){LAMPS=[];TREES=[];const geos={},G=m=>geos[m]||(geos[m]=new
  const dash=(a,ux,uz,l,o,cl,step,len,w)=>{for(let k=1;k+len<l;k+=step){const mx=a[0]+ux*(k+len/2),mz=a[1]+uz*(k+len/2);if(dJ(mx,mz,w)<cl+len/2||(RIc!=null&&onRd(mx-uz*o,mz+ux*o,RIc,0)))continue;strip("paint",a,ux,uz,k,k+len,o-.08,o+.08,.055,W)}};
  // 🏙 zamonaviy binolar va bilbordlar: bo'sh joylarga, uy va mashhur joylardan uzoqroq
  const BG=new Map(),bk=(x,z)=>Math.floor(x/12)+"_"+Math.floor(z/12);for(const[,ll]of AREA.b){const p=ll.map(([a,b])=>toXZ(a,b));for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length],L=Math.hypot(q[0]-p[i][0],q[1]-p[i][1]);for(let k=0;k<=L;k+=5){const x=p[i][0]+(q[0]-p[i][0])*k/(L||1),z=p[i][1]+(q[1]-p[i][1])*k/(L||1),g=bk(x,z);(BG.get(g)||BG.set(g,[]).get(g)).push([x,z])}}}
- const KEEP=[];if(HOME&&HOME.lat)KEEP.push([...toXZ(HOME.lat,HOME.lon),48]);for(const h of AREA.homes||[])KEEP.push([...toXZ(h.lat,h.lon),20]);if(TKEY)for(const v of Object.values(LMS)){const[x,z]=toXZ(v.ll[0],v.ll[1]);if(Math.hypot(x,z)<760)KEEP.push([x,z,v.snap===false?80:LMA.length?50:150])}for(const Q of LMA)KEEP.push([Q.x,Q.z,Q.h+8]);
+ const KEEP=[];if(HOME&&HOME.lat)KEEP.push([...toXZ(HOME.lat,HOME.lon),48]);for(const h of AREA.homes||[])KEEP.push([...toXZ(h.lat,h.lon),20]);if(TKEY)for(const v of Object.values(LMS)){const[x,z]=toXZ(v.ll[0],v.ll[1]);if(Math.hypot(x,z)<760)KEEP.push([x,z,v.snap===false?(v.r||80):LMA.length?50:150])}for(const Q of LMA)KEEP.push([Q.x,Q.z,Q.h+8]);
  const blk=(x,z,rr)=>{for(const k of KEEP)if(Math.hypot(k[0]-x,k[1]-z)<k[2]+rr)return true;const n=Math.ceil(rr/12),gx=Math.floor(x/12),gz=Math.floor(z/12);for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++)for(const p of BG.get((gx+i)+"_"+(gz+j))||[])if(Math.hypot(p[0]-x,p[1]-z)<rr)return true;return false};
  MOD=CT.lots(RD,dR,blk,64);const inMod=(x,z,m)=>{for(const o of MOD){const c=Math.cos(o.a),s=Math.sin(o.a),dx=x-o.x,dz=z-o.z;if(Math.abs(dx*c+dz*s)<o.w/2+m&&Math.abs(-dx*s+dz*c)<o.d/2+m)return true}return false};
  for(const o of MOD){const p=CT.foot(o);let R0=Math.hypot(o.w,o.d)/2+3;for(let x=-R0;x<=R0;x+=5)for(let z=-R0;z<=R0;z+=5)occ.add(Math.round((o.x+x)/6)+"_"+Math.round((o.z+z)/6))}
@@ -378,15 +378,29 @@ const LMS={chorsu:{n:"Chorsu bozori",ll:[41.3263,69.2363],f:"Toshkentning eng ma
  teleminora:{n:"Toshkent teleminorasi",ll:[41.3456,69.2848],f:"Balandligi 375 metr — Markaziy Osiyodagi eng baland inshoot. Tepasida tomosha maydoni bor.",m:"Bodomzor",snap:false},
  temuriylar_muzeyi:{n:"Temuriylar tarixi muzeyi",ll:[41.3121,69.2796],f:"1996-yilda ochilgan ko'k gumbazli muzey. Amir Temur va temuriylar davriga oid buyumlar saqlanadi.",m:"Amir Temur xiyoboni"},
  navoiy_teatri:{n:"Navoiy teatri",ll:[41.3061,69.2731],f:"Alisher Navoiy nomidagi Katta teatr, 1947-yilda ochilgan. Ichki bezaklarini turli viloyat ustalari yaratgan.",m:"Kosmonavtlar"},
- mehmonxona:{n:"«O'zbekiston» mehmonxonasi",ll:[41.3112,69.2818],f:"1974-yilda qurilgan 17 qavatli bino. Old devoridagi naqshli panjarasi bilan mashhur.",m:"Amir Temur xiyoboni"}};
+ mehmonxona:{n:"«O'zbekiston» mehmonxonasi",ll:[41.3112,69.2818],f:"1974-yilda qurilgan 17 qavatli bino. Old devoridagi naqshli panjarasi bilan mashhur.",m:"Amir Temur xiyoboni"},
+ nest_one:{n:"Nest One minorasi",ll:[41.3121,69.2519],f:"51 qavatli, 266 metrlik osmono'par — O'zbekistondagi eng baland bino (teleminoradan keyin). Tashkent City hududida turadi.",m:"Paxtakor"},
+ tc_park:{n:"Tashkent City bog'i",ll:[41.3166,69.2485],f:"Ko'l, favvoralar va sayr yo'lkalari bor katta bog'. Kechqurun favvoralar chiroq bilan yonadi.",m:"Xalqlar do'stligi",r:108,snap:false},
+ tc_mehmonxona:{n:"Tashkent City mehmonxonasi",ll:[41.3134,69.2463],f:"Tashkent City'dagi baland mehmonxona binosi — shaharning yangi markazidagi eng ko'zga tashlanadigan binolardan.",m:"Xalqlar do'stligi"},
+ forumlar_saroyi:{n:"Xalqaro forumlar saroyi",ll:[41.3133,69.2769],f:"Oq ustunli katta saroy, 2009-yilda ochilgan. Rasmiy tadbirlar va xalqaro uchrashuvlar shu yerda o'tadi.",m:"Amir Temur xiyoboni"},
+ registon:{n:"Registon maydoni",ll:[39.6547,66.9758],f:"Samarqanddagi uchta madrasa: Ulug'bek (XV asr), Sherdor va Tillakori (XVII asr). Yonma-yon turgan uchta peshtoq butun dunyoga tanish.",r:125,snap:false},
+ ark:{n:"Ark qal'asi",ll:[39.7779,64.4106],f:"Buxoro amirlarining qadimiy qo'rg'oni. Baland devorlar ichida saroy, masjid va zindon bo'lgan.",r:110,snap:false,rot:-90},
+ poi_kalon:{n:"Poi Kalon majmuasi",ll:[39.7760,64.4147],f:"Buxorodagi Kalon minorasi (46 m, 1127-yil), Kalon masjidi va Mir Arab madrasasi. Minorani Chingizxon ham buzmagan deyishadi.",r:85,snap:false},
+ ichan_qala:{n:"Ichan qal'a",ll:[41.3785,60.3593],f:"Xivaning devor bilan o'ralgan ichki shahri — ochiq osmon ostidagi muzey. Ichida Kalta minor va o'nlab madrasalar bor.",r:75,snap:false},
+ xudoyorxon:{n:"Xudoyorxon o'rdasi",ll:[40.5433,70.9424],f:"Qo'qon xonining 1873-yilda qurilgan saroyi. Old tomoni rang-barang koshinlar bilan bezatilgan."},
+ mullo_qirgiz:{n:"Mullo Qirg'iz madrasasi",ll:[41.0026,71.6811],f:"Namangandagi 1910-yilda qurilgan madrasa. G'ishtdan terilgan naqshli peshtoqi bilan mashhur."},
+ jome_andijon:{n:"Andijon Jome majmuasi",ll:[40.7882,72.3453],f:"1883–1890-yillarda qurilgan masjid, madrasa va minora. Farg'ona vodiysidagi eng katta majmualardan, ichida muzey ham bor."},
+ odina:{n:"Odina masjidi",ll:[38.8677,65.8032],f:"Qarshidagi XVI asrga oid masjid — shahardagi eng qadimiy saqlangan yodgorlik. Hozir muzey."},
+ sulton_saodat:{n:"Sulton Saodat majmuasi",ll:[37.2631,67.3093],f:"Termiz chetidagi X–XVII asrlarga oid maqbaralar majmuasi. Termiz sayyidlari shu yerda dafn etilgan.",r:50,snap:false},
+ savitskiy:{n:"Savitskiy muzeyi",ll:[42.4625,59.6107],f:"Nukusdagi san'at muzeyi. Rassom Igor Savitskiy yig'gan noyob rasmlar to'plami bilan dunyoga tanilgan."}};
 // 🇺🇿 viloyat markazlari: har biri OpenStreetMap'dagi haqiqiy ko'chalar va binolar bilan ochiladi
-const VIL=[["Toshkent shahri",41.3111,69.2797],["Andijon",40.7829,72.3442],["Farg'ona",40.3842,71.7843],["Namangan",40.9983,71.6726],["Samarqand",39.6548,66.9597],["Buxoro",39.7747,64.4286],["Navoiy",40.0844,65.3792],["Qashqadaryo (Qarshi)",38.8606,65.7891],["Surxondaryo (Termiz)",37.2242,67.2783],["Jizzax",40.1158,67.8422],["Sirdaryo (Guliston)",40.4897,68.7842],["Toshkent viloyati (Nurafshon)",41.0428,69.3550],["Xorazm (Urganch)",41.5503,60.6317],["Qoraqalpog'iston (Nukus)",42.4619,59.6003]];
+const VIL=[["Toshkent shahri",41.3111,69.2797],["Tashkent City",41.3140,69.2495],["Andijon",40.7865,72.3450],["Farg'ona",40.3842,71.7843],["Namangan",41.0012,71.6775],["Samarqand",39.6550,66.9745],["Buxoro",39.7768,64.4128],["Navoiy",40.0844,65.3792],["Qashqadaryo (Qarshi)",38.8665,65.8010],["Surxondaryo (Termiz)",37.2631,67.3080],["Jizzax",40.1158,67.8422],["Sirdaryo (Guliston)",40.4897,68.7842],["Toshkent viloyati (Nurafshon)",41.0428,69.3550],["Xorazm (Urganch)",41.5503,60.6317],["Qoraqalpog'iston (Nukus)",42.4622,59.6070],["Xiva (Ichan qal'a)",41.3783,60.3600],["Qo'qon",40.5430,70.9430]];
 let LMA=[],TRAV=false;const TC=[41.3111,69.2797];
 // joriy xaritadagi barcha mashhur binolarni o'z joyiga qo'yish
 async function placeAll(){for(const L of LMA){E.setLayer("lm_"+L.key,{});E.inst["lm_"+L.key]=[]}LMA=[];
  for(const[key,L]of Object.entries(LMS)){const[tx,tz]=toXZ(L.ll[0],L.ll[1]);if(Math.hypot(tx,tz)>760)continue;let best=null,ba=0;
   if(L.snap!==false)for(const b of BLD){if(Math.hypot(b.cx-tx,b.cz-tz)>170)continue;let ar=0;for(let i=0;i<b.pts.length;i++){const p=b.pts[i],q=b.pts[(i+1)%b.pts.length];ar+=p[0]*q[1]-q[0]*p[1]}ar=Math.abs(ar/2);if(ar>ba){ba=ar;best=b}}
-  let x=tx,z=tz,a=0;if(best){x=best.cx;z=best.cz;let bl=0;for(let i=0;i<best.pts.length;i++){const p=best.pts[i],q=best.pts[(i+1)%best.pts.length],l=Math.hypot(q[0]-p[0],q[1]-p[1]);if(l>bl){bl=l;a=Math.atan2(q[0]-p[0],q[1]-p[1])}}}
+  let x=tx,z=tz,a=(L.rot||0)*Math.PI/180;if(best){x=best.cx;z=best.cz;let bl=0;for(let i=0;i<best.pts.length;i++){const p=best.pts[i],q=best.pts[(i+1)%best.pts.length],l=Math.hypot(q[0]-p[0],q[1]-p[1]);if(l>bl){bl=l;a=Math.atan2(q[0]-p[0],q[1]-p[1])}}}
   const r=await UY.glb.load(`/models/landmarks/${key}.glb?v=1`,{tex:"lm"+key.slice(0,3)+"_",E,keepScale:true,maxTris:200000});if(!r||r.err)continue;
   const ly="lm_"+key;E.setLayer(ly,r.body);const c=Math.cos(a),sn=Math.sin(a);E.inst[ly]=[new Float32Array([c,0,-sn,0,0,1,0,0,sn,0,c,0,x,0,z,1])];LMA.push({key,x,z,a,h:Math.max(r.size[0],r.size[2])/2+3,size:r.size,...L})}h1Last="";if(typeof MOD!=="undefined"&&MOD.some(o=>LMA.some(Q=>Math.hypot(o.x-Q.x,o.z-Q.z)<Q.h*1.42+Math.hypot(o.w,o.d)/2)))buildWorld();E.dirty=true}
 async function travel(key){TRAV=true;UY.game.stop();TRAV=false;let ok,foc=null;TKEY=key==="home"?null:key;
