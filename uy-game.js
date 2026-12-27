@@ -62,6 +62,11 @@ ${S.gar.sel === g.id ? `<button style="background:#16a34a">✓ Tanlangan</button
     HUD.sheet(`<h3>🏙 Toshkent joylari</h3><p style="margin:0 0 10px;font-size:13px;opacity:.8">Joyni tanlang — o'sha yerning ko'chalari va binosi ochiladi. Birinchi marta biroz kuttiradi.</p>${Object.entries(L).map(([k, v]) => `<div class="it"><div><b>${v.n}</b><small>🚇 ${v.m}</small></div><button data-c="${k}">Borish</button></div>`).join("")}
 <button data-c="home">🏡 Mahallamga qaytish</button><button class="cl">Yopish</button>`).onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.classList.contains("cl")) return HUD.sheet(null); if (!b.dataset.c) return; if (job) return X.toast("Avval buyurtmani tugating"); HUD.sheet(null); X.travel(b.dataset.c); };
   }
+  // 🇺🇿 viloyatlar ro'yxati
+  function vils() { const V = X.vils ? X.vils() : [];
+    HUD.sheet(`<h3>🇺🇿 Viloyatlar</h3><p style="margin:0 0 10px;font-size:13px;opacity:.8">Viloyat markazini tanlang — o'sha shaharning haqiqiy ko'chalari va binolari ochiladi. Birinchi ochilishda 10–20 soniya kuting.</p>${V.map((n, i) => `<button data-v="${i}" style="display:flex;justify-content:space-between;width:100%;margin-bottom:6px;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#fff;font-size:15px;font-weight:700;text-align:left">📍 ${esc(n)}<span style="opacity:.6">›</span></button>`).join("")}<button data-v="home" style="width:100%;margin-bottom:6px;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#fff;font-size:15px;font-weight:700;text-align:left">🏡 Mahallamga qaytish</button><button class="cl">Yopish</button>`).onclick = (e) => {
+      const b = e.target.closest("button"); if (!b) return; if (b.classList.contains("cl")) return HUD.sheet(null); if (!b.dataset.v) return; if (job) return X.toast("Avval buyurtmani tugating"); HUD.sheet(null); X.travel(b.dataset.v === "home" ? "home" : "vil:" + b.dataset.v); };
+  }
   let lmSeen = null;
   function lmCard() { const P = ped || me; let L = null, d = 1e9; for (const Q of (X.lmIn ? X.lmIn() : [])) { const dd = Math.hypot(Q.x - P.x, Q.z - P.z) - Q.h; if (dd < d) { d = dd; L = Q; } } if (!L) return; d += L.h; if (d < L.h + 45 && lmSeen !== L.key) { lmSeen = L.key; HUD.set("hWarn", `🏛 <b>${esc(L.n)}</b><br><small>${esc(L.f)}<br>🚇 Metro: ${esc(L.m)}</small>`, true); msgT = 9; AU.coin(); } else if (d > L.h + 150) lmSeen = null; }
   // 💼 ishlar: tarif tanlanadi, avval yo'lovchi/ovqatni olasiz, keyin manzilga eltasiz
@@ -217,6 +222,7 @@ ${Object.entries(TAR).map(([k, v]) => `<div class="it"><div><b>${v.n}${v.m > 1 ?
     HUD.sheet(`<h3>⚙️ Sozlamalar va ishlar</h3>
 <div class="it"><div style="font-size:28px">💼</div><div><b>Taksi va yetkazish</b><small>Tejamkor, Komfort, Premium, ovqat yetkazish · kuniga 15 ta</small></div><button data-s="jobs">Ochish</button></div>
 ${X.inCity && X.inCity() ? `<div class="it"><div style="font-size:28px">🏡</div><div><b>Mahallamga qaytish</b><small>Oqoltin xaritasiga qaytasiz</small></div><button data-s="home">Qaytish</button></div>` : `<div class="it"><div style="font-size:28px">🏙</div><div><b>Toshkentga borish</b><small>Shahar markazi, mashhur binolar xaritada</small></div><button data-s="city">Borish</button></div>`}
+<div class="it"><div style="font-size:28px">🇺🇿</div><div><b>Viloyatlar</b><small>12 viloyat, Qoraqalpog'iston va Toshkent — haqiqiy ko'chalar</small></div><button data-s="vil">Ochish</button></div>
 <div class="it"><div style="font-size:28px">🚗</div><div><b>Garaj</b><small>${curCar().n} · yangi mashinalar o'yin tangasiga</small></div><button data-s="gar">Ochish</button></div>
 ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z mashinamga qaytish</b><small>Taksini qoldirib, mashinangizga o'tasiz</small></div><button data-s="back">O'tish</button></div>` : ""}
 <div class="it"><div style="font-size:28px">🚦</div><div><b>Qoidabuzarliklarni qayd etish</b><small>Jarima tangadan yechiladi: tezlik 250, qarama-qarshi 400, qizil 500 🪙. Tezlik belgisini bosib o‘chirsa bo‘ladi</small></div><button data-s="viol" style="${S.viol ? "" : "background:#4b5563"}">${S.viol ? "Yoqilgan" : "O'chirilgan"}</button></div>
@@ -224,7 +230,7 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
 <button data-s="q">⚙️ Sifat: ${S.q === "past" ? "Past" : "O'rta"}</button><button data-s="snd">${AU.on ? "🔊 Tovush" : "🔇 Tovush"}</button>
 <button data-s="ctrl">🎮 ${S.ctrl === "btn" ? "Tugmalar" : "Joystik"}</button><button data-s="flip">🔄 Modelni burish</button><button data-s="exit" class="ex">🚪 O'yindan chiqish</button></div><button class="cl">Yopish</button>`).onclick = (e) => {
       const b = e.target.closest("button"); if (!b) return; const k = b.dataset.s; if (!k) return HUD.sheet(null);
-      if (k === "city" || k === "home") { if (job) return X.toast("Avval buyurtmani tugating"); HUD.sheet(null); return X.travel(k); } if (k === "jobs") return jobs(); if (k === "gar") return garage(); if (k === "taxi") { HUD.sheet(null); return taxiBtn(); } if (k === "back") { HUD.sheet(null); return backToMine(); } if (k === "exit") { HUD.sheet(null); return stop(); }
+      if (k === "vil") return vils(); if (k === "city" || k === "home") { if (job) return X.toast("Avval buyurtmani tugating"); HUD.sheet(null); return X.travel(k); } if (k === "jobs") return jobs(); if (k === "gar") return garage(); if (k === "taxi") { HUD.sheet(null); return taxiBtn(); } if (k === "back") { HUD.sheet(null); return backToMine(); } if (k === "exit") { HUD.sheet(null); return stop(); }
       if (k === "tod") { const t = ((E.tod || 0) + 1) % 3; S.clock = [720, 1110, 1320][t]; tod(t); }
       if (k === "wx") { E.weather = { clear: "rain", rain: "snow", snow: "clear" }[E.weather] || "clear"; AU.weather(E.weather === "rain"); E.dirty = true; }
       if (k === "q") { S.q = S.q === "past" ? "orta" : "past"; try { localStorage.setItem("uy_q", S.q); } catch (_) {} applyQ(); spawnTraffic(); }
@@ -304,7 +310,7 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
     if (!mapV) mapV = { sc: .55 }; mapV.cx = me.x; mapV.cz = me.z; mapV.pick = null; const PL = places(), LMK = X.lmAll ? X.lmAll() : [];
     const el = HUD.sheet(`<h3>🗺 Xarita</h3><input class="q" placeholder="🔎 Joy yoki ko'cha nomi…" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-size:15px;margin-bottom:6px"><div class="res" style="display:flex;gap:6px;overflow-x:auto;margin-bottom:6px"></div>
 <canvas class="bm"></canvas><div class="pick">Xaritani bosing — manzil tanlang. Barmoq bilan suring.</div>
-<div class="g2"><button data-z="1.4">➕ Yaqin</button><button data-z=".7">➖ Uzoq</button><button class="go" data-k="go">✅ Yo'lni belgilash</button><button data-k="clr">🧹 Yo'lni o'chirish</button></div><button class="cl">Yopish</button>`);
+<div class="g2"><button data-z="1.4">➕ Yaqin</button><button data-z=".7">➖ Uzoq</button><button class="go" data-k="go">✅ Yo'lni belgilash</button><button data-k="clr">🧹 Yo'lni o'chirish</button></div><button data-k="vil">🇺🇿 Boshqa viloyatga borish</button><button class="cl">Yopish</button>`);
     const cv = el.querySelector(".bm"), q = el.querySelector(".q"), res = el.querySelector(".res"), info = el.querySelector(".pick"); const R = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); cv.width = R.width * dpr; cv.height = R.height * dpr; const c = cv.getContext("2d");
     const toS = (x, z) => [(x - mapV.cx) * mapV.sc * dpr + cv.width / 2, (z - mapV.cz) * mapV.sc * dpr + cv.height / 2];
     function draw() { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = "#141a24"; c.fillRect(0, 0, cv.width, cv.height); const k = mapV.sc * dpr; c.setTransform(k, 0, 0, k, cv.width / 2 - mapV.cx * k, cv.height / 2 - mapV.cz * k); c.lineCap = "round";
@@ -332,6 +338,7 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
       if (b.dataset.z) { mapV.sc = Math.max(.08, Math.min(3, mapV.sc * +b.dataset.z)); return draw(); }
       if (b.dataset.k === "go") { if (!mapV.pick) { info.textContent = "Avval xaritadan joy tanlang"; return; } nav = { ...mapV.pick, len: 0 }; HUD.sheet(null); X.toast(`🧭 Yo'l belgilandi: ${nav.name}. Xaritadagi chiziq va yashil nurga ergashing`); X.hap("medium"); return; }
       if (b.dataset.k === "far" && mapV.far) { if (job) return X.toast("Avval buyurtmani tugating"); HUD.sheet(null); return X.travel(mapV.far.key); }
+      if (b.dataset.k === "vil") return vils();
       if (b.dataset.k === "clr") { nav = null; mapV.pick = null; info.textContent = "Yo'l o'chirildi"; return draw(); }
       if (b.classList.contains("cl")) HUD.sheet(null); };
     draw();

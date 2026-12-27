@@ -60,7 +60,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 <div class="osm">© OpenStreetMap hissadorlari</div>
 <div class="sheet" id="sh"></div>
 <div class="load" id="load"><div class="spin"></div><div id="loadT">Yuklanmoqda…</div></div>
-<script src="/uy3d.js?v=24"></script><script src="/uy-glb.js?v=15"></script><script src="/uy-car.js?v=17"></script><script src="/uy-ped.js?v=14"></script><script src="/uy-city.js?v=1"></script><script src="/uy-traffic.js?v=17"></script><script src="/uy-audio.js?v=14"></script><script src="/uy-hud.js?v=19"></script><script src="/uy-game.js?v=29"></script>
+<script src="/uy3d.js?v=24"></script><script src="/uy-glb.js?v=15"></script><script src="/uy-car.js?v=17"></script><script src="/uy-ped.js?v=14"></script><script src="/uy-city.js?v=1"></script><script src="/uy-traffic.js?v=17"></script><script src="/uy-audio.js?v=14"></script><script src="/uy-hud.js?v=19"></script><script src="/uy-game.js?v=30"></script>
 <script>
 (function(){
 const TG=window.Telegram&&Telegram.WebApp;try{TG.ready();TG.expand();TG.disableVerticalSwipes&&TG.disableVerticalSwipes()}catch(e){}
@@ -379,6 +379,8 @@ const LMS={chorsu:{n:"Chorsu bozori",ll:[41.3263,69.2363],f:"Toshkentning eng ma
  temuriylar_muzeyi:{n:"Temuriylar tarixi muzeyi",ll:[41.3121,69.2796],f:"1996-yilda ochilgan ko'k gumbazli muzey. Amir Temur va temuriylar davriga oid buyumlar saqlanadi.",m:"Amir Temur xiyoboni"},
  navoiy_teatri:{n:"Navoiy teatri",ll:[41.3061,69.2731],f:"Alisher Navoiy nomidagi Katta teatr, 1947-yilda ochilgan. Ichki bezaklarini turli viloyat ustalari yaratgan.",m:"Kosmonavtlar"},
  mehmonxona:{n:"«O'zbekiston» mehmonxonasi",ll:[41.3112,69.2818],f:"1974-yilda qurilgan 17 qavatli bino. Old devoridagi naqshli panjarasi bilan mashhur.",m:"Amir Temur xiyoboni"}};
+// 🇺🇿 viloyat markazlari: har biri OpenStreetMap'dagi haqiqiy ko'chalar va binolar bilan ochiladi
+const VIL=[["Toshkent shahri",41.3111,69.2797],["Andijon",40.7829,72.3442],["Farg'ona",40.3842,71.7843],["Namangan",40.9983,71.6726],["Samarqand",39.6548,66.9597],["Buxoro",39.7747,64.4286],["Navoiy",40.0844,65.3792],["Qashqadaryo (Qarshi)",38.8606,65.7891],["Surxondaryo (Termiz)",37.2242,67.2783],["Jizzax",40.1158,67.8422],["Sirdaryo (Guliston)",40.4897,68.7842],["Toshkent viloyati (Nurafshon)",41.0428,69.3550],["Xorazm (Urganch)",41.5503,60.6317],["Qoraqalpog'iston (Nukus)",42.4619,59.6003]];
 let LMA=[],TRAV=false;const TC=[41.3111,69.2797];
 // joriy xaritadagi barcha mashhur binolarni o'z joyiga qo'yish
 async function placeAll(){for(const L of LMA){E.setLayer("lm_"+L.key,{});E.inst["lm_"+L.key]=[]}LMA=[];
@@ -389,13 +391,13 @@ async function placeAll(){for(const L of LMA){E.setLayer("lm_"+L.key,{});E.inst[
   const ly="lm_"+key;E.setLayer(ly,r.body);const c=Math.cos(a),sn=Math.sin(a);E.inst[ly]=[new Float32Array([c,0,-sn,0,0,1,0,0,sn,0,c,0,x,0,z,1])];LMA.push({key,x,z,a,h:Math.max(r.size[0],r.size[2])/2+3,size:r.size,...L})}h1Last="";if(typeof MOD!=="undefined"&&MOD.some(o=>LMA.some(Q=>Math.hypot(o.x-Q.x,o.z-Q.z)<Q.h*1.42+Math.hypot(o.w,o.d)/2)))buildWorld();E.dirty=true}
 async function travel(key){TRAV=true;UY.game.stop();TRAV=false;let ok,foc=null;TKEY=key==="home"?null:key;
  if(key==="home"){for(const L of LMA){E.setLayer("lm_"+L.key,{});E.inst["lm_"+L.key]=[]}LMA=[];ok=HOME&&HOME.lat?await loadArea(HOME.lat,HOME.lon,HOME.place):await loadArea(CAT.oqoltin[0],CAT.oqoltin[1],"Oqoltin MFY");if(ok&&HOME&&HOME.lat){const[x,z]=toXZ(HOME.lat,HOME.lon);Object.assign(E.cam,{tx:x,tz:z})}}
- else{const ll=key==="city"?TC:LMS[key].ll;ok=await loadArea(ll[0],ll[1],key==="city"?"Toshkent markazi":LMS[key].n);if(ok){await placeAll();foc=LMA.find(L=>L.key===key)||LMA[0];if(foc)Object.assign(E.cam,{tx:foc.x+Math.sin(foc.a+1.57)*(foc.h+25),tz:foc.z+Math.cos(foc.a+1.57)*(foc.h+25)});else Object.assign(E.cam,{tx:0,tz:0})}}
+ else{const vi=/^vil:/.test(key)?VIL[+key.slice(4)]:null,ll=vi?[vi[1],vi[2]]:key==="city"?TC:LMS[key].ll;ok=await loadArea(ll[0],ll[1],vi?vi[0]:key==="city"?"Toshkent markazi":LMS[key].n);if(ok){await placeAll();foc=LMA.find(L=>L.key===key)||LMA[0];if(foc)Object.assign(E.cam,{tx:foc.x+Math.sin(foc.a+1.57)*(foc.h+25),tz:foc.z+Math.cos(foc.a+1.57)*(foc.h+25)});else Object.assign(E.cam,{tx:0,tz:0})}}
  if(!ok){sheetPick();return}MODE="drive";SEL=null;if(!UY.game.start(GCTX)){sheetPick();return}hap("heavy")}
 let PREV="pick";
 const GCTX={E,RW,api,toast,hap,hit:hitBld,
  roads:()=>AREA.r.map(([t,ll,n,ow,mx])=>[t,ll.map(([a,b])=>toXZ(a,b)),n||"",ow||0,mx||0]),
  pois:()=>(AREA.p||[]).filter(p=>p[1]).map(([k,n,la,lo])=>{const[x,z]=toXZ(la,lo);return{x,z,name:n}}),
- homeXZ:()=>{if(!HOME||!HOME.lat)return null;const h=toXZ(HOME.lat,HOME.lon);return Math.hypot(h[0],h[1])<1500?h:null},travel,lms:()=>LMS,lmIn:()=>LMA,lmAll:()=>Object.entries(LMS).map(([k,v])=>{const[x,z]=toXZ(v.ll[0],v.ll[1]);const on=LMA.find(L=>L.key===k);return{key:k,n:v.n,m:v.m,x:on?on.x:x,z:on?on.z:z,here:!!on}}),inCity:()=>LMA.length>0,bal:()=>ME&&ME.bal,setMe:m=>{if(m){ME=m;showBal()}},confetti:()=>confetti(innerWidth/2,innerHeight*.4),
+ homeXZ:()=>{if(!HOME||!HOME.lat)return null;const h=toXZ(HOME.lat,HOME.lon);return Math.hypot(h[0],h[1])<1500?h:null},travel,vils:()=>VIL.map(v=>v[0]),lms:()=>LMS,lmIn:()=>LMA,lmAll:()=>Object.entries(LMS).map(([k,v])=>{const[x,z]=toXZ(v.ll[0],v.ll[1]);const on=LMA.find(L=>L.key===k);return{key:k,n:v.n,m:v.m,x:on?on.x:x,z:on?on.z:z,here:!!on}}),inCity:()=>LMA.length>0,bal:()=>ME&&ME.bal,setMe:m=>{if(m){ME=m;showBal()}},confetti:()=>confetti(innerWidth/2,innerHeight*.4),
  onExit:()=>{if(TRAV)return;MODE=PREV;Object.assign(E.cam,{dist:46,pitch:.55});if(MODE==="build"&&HOME)sheetBuild();else if(MODE==="pick")sheetPick();else sheetStart();E.dirty=true}};
 $("cityb").onclick=()=>{if(!CAT){toast("Biroz kuting");return}hap("medium");PREV=MODE==="drive"?PREV:MODE;travel("city")};
 $("car").onclick=()=>{if(!AREA){toast("Avval xarita yuklansin");return}PREV=MODE;MODE="drive";SEL=null;rebuildMine();if(!UY.game.start(GCTX)){MODE=PREV;return}hap("heavy")};
