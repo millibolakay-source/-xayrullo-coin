@@ -55,6 +55,13 @@ ${S.gar.sel === g.id ? `<button style="background:#16a34a">✓ Tanlangan</button
       b.disabled = true; const r = await X.api("uy_garage", { act: b.dataset.a, id }); if (r.msg) { X.toast(r.msg); b.disabled = false; return; }
       S.gar = r.gar; if (r.me) { X.setMe(r.me); bal(); AU.coin(); X.confetti && X.confetti(); X.toast(`🎉 ${curCar().n} sizniki!`); } applyCar(); garage(); };
   }
+  // 🏙 Toshkent joylari: tanlangan joy xaritasi va binosi yuklanadi
+  function city() { const L = X.lms ? X.lms() : {};
+    HUD.sheet(`<h3>🏙 Toshkent joylari</h3><p style="margin:0 0 10px;font-size:13px;opacity:.8">Joyni tanlang — o'sha yerning ko'chalari va binosi ochiladi. Birinchi marta biroz kuttiradi.</p>${Object.entries(L).map(([k, v]) => `<div class="it"><div><b>${v.n}</b><small>🚇 ${v.m}</small></div><button data-c="${k}">Borish</button></div>`).join("")}
+<button data-c="home">🏡 Mahallamga qaytish</button><button class="cl">Yopish</button>`).onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.classList.contains("cl")) return HUD.sheet(null); if (!b.dataset.c) return; if (job) return X.toast("Avval buyurtmani tugating"); HUD.sheet(null); X.travel(b.dataset.c); };
+  }
+  let lmSeen = null;
+  function lmCard() { const L = X.lm && X.lm(); if (!L) return; const d = Math.hypot(L.x - (ped || me).x, L.z - (ped || me).z); if (d < L.h + 45 && lmSeen !== L.key) { lmSeen = L.key; HUD.set("hWarn", `🏛 <b>${esc(L.n)}</b><br><small>${esc(L.f)}<br>🚇 Metro: ${esc(L.m)}</small>`, true); msgT = 9; AU.coin(); } else if (d > L.h + 150) lmSeen = null; }
   // 💼 ishlar: tarif tanlanadi, avval yo'lovchi/ovqatni olasiz, keyin manzilga eltasiz
   function jobs() {
     const t = curCar().t;
@@ -150,7 +157,7 @@ ${Object.entries(TAR).map(([k, v]) => `<div class="it"><div><b>${v.n}${v.m > 1 ?
     if (!force && document.querySelector(".hud .pop")) return HUD.pop(null);
     const b = (k, i, t, on, cl) => `<button data-m="${k}" class="${on ? "on" : ""} ${cl || ""}">${i}<span>${t}</span></button>`;
     HUD.pop(b("sigL", "⬅️", "Chap", S.sig === -1) + b("hazard", "⚠️", "Avariya", S.sig === 2, "red") + b("sigR", "➡️", "O'ng", S.sig === 1) + b("hand", "🅿️", "Qo'l t.", S.hand)
-      + b("light", "💡", "Fara", S.fara) + b("beam", "🔦", "Ishora") + b("horn", "📯", "Signal") + b("jobs", "💼", "Ish") + b("map", "🗺", "Xarita") + b("salon", "🪑", "Salon") + b("unstuck", "↺", "Yo'lga") + b("x", "✖️", "Yopish")).onclick = (e) => { const t = e.target.closest("[data-m]"); if (!t) return; const k = t.dataset.m; if (k === "x") return HUD.pop(null); act(k); if (k !== "map" && k !== "jobs") more(true); };
+      + b("light", "💡", "Fara", S.fara) + b("beam", "🔦", "Ishora") + b("horn", "📯", "Signal") + b("jobs", "💼", "Ish") + b("map", "🗺", "Xarita") + b("city", "🏙", "Toshkent") + b("unstuck", "↺", "Yo'lga") + b("x", "✖️", "Yopish")).onclick = (e) => { const t = e.target.closest("[data-m]"); if (!t) return; const k = t.dataset.m; if (k === "x") return HUD.pop(null); act(k); if (k !== "map" && k !== "jobs" && k !== "city") more(true); };
   }
   // ↺ tiqilib qolganda: eng yaqin yo'lga qaytarish
   function unstuck() { if (S.mode !== "car") return; const n = G.near(me.x, me.z); if (n < 0) return; const nb = G.adj[n][0] || [...und[n]].map((v) => [v])[0]; const B = nb ? G.N[nb[0]] : null; const [x, z] = nb ? TR.laneP(G, nb[0], n, 1.7) : G.N[n];
@@ -180,6 +187,7 @@ ${Object.entries(TAR).map(([k, v]) => `<div class="it"><div><b>${v.n}${v.m > 1 ?
     if (a === "salon") { if (S.mode !== "car") return; S.cam = S.cam === "in" ? "out" : "in"; HUD.set("hCam", S.cam === "in" ? "🪑" : "🎥"); return; }
     if (a === "unstuck") return unstuck();
     if (a === "jobs") { HUD.pop(null); return jobs(); }
+    if (a === "city") { HUD.pop(null); return city(); }
     if (a === "garage") { HUD.pop(null); return garage(); }
     if (a === "ctx" && S.stuckT > 2.2 && S.mode === "car") return unstuck();
     if (a === "ctx") return ctx();
@@ -189,6 +197,7 @@ ${Object.entries(TAR).map(([k, v]) => `<div class="it"><div><b>${v.n}${v.m > 1 ?
     const E = X.E, inTaxi = taxi && taxi.mine;
     HUD.sheet(`<h3>⚙️ Sozlamalar va ishlar</h3>
 <div class="it"><div style="font-size:28px">💼</div><div><b>Taksi va yetkazish</b><small>Tejamkor, Komfort, Premium, ovqat yetkazish · kuniga 15 ta</small></div><button data-s="jobs">Ochish</button></div>
+<div class="it"><div style="font-size:28px">🏙</div><div><b>Toshkent joylari</b><small>Chorsu, Hazrati Imom, Minor, teleminora va boshqalar</small></div><button data-s="city">Ochish</button></div>
 <div class="it"><div style="font-size:28px">🚗</div><div><b>Garaj</b><small>${curCar().n} · yangi mashinalar o'yin tangasiga</small></div><button data-s="gar">Ochish</button></div>
 ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z mashinamga qaytish</b><small>Taksini qoldirib, mashinangizga o'tasiz</small></div><button data-s="back">O'tish</button></div>` : ""}
 <div class="it"><div style="font-size:28px">🚦</div><div><b>Qoidabuzarliklarni qayd etish</b><small>Jarimalar, radarlar, qizil chiroq. Tezlik belgisini bosib ham o'chirsa bo'ladi</small></div><button data-s="viol" style="${S.viol ? "" : "background:#4b5563"}">${S.viol ? "Yoqilgan" : "O'chirilgan"}</button></div>
@@ -196,7 +205,7 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
 <button data-s="q">⚙️ Sifat: ${S.q === "past" ? "Past" : "O'rta"}</button><button data-s="snd">${AU.on ? "🔊 Tovush" : "🔇 Tovush"}</button>
 <button data-s="ctrl">🎮 ${S.ctrl === "btn" ? "Tugmalar" : "Joystik"}</button><button data-s="flip">🔄 Modelni burish</button><button data-s="exit" class="ex">🚪 O'yindan chiqish</button></div><button class="cl">Yopish</button>`).onclick = (e) => {
       const b = e.target.closest("button"); if (!b) return; const k = b.dataset.s; if (!k) return HUD.sheet(null);
-      if (k === "jobs") return jobs(); if (k === "gar") return garage(); if (k === "taxi") { HUD.sheet(null); return taxiBtn(); } if (k === "back") { HUD.sheet(null); return backToMine(); } if (k === "exit") { HUD.sheet(null); return stop(); }
+      if (k === "city") return city(); if (k === "jobs") return jobs(); if (k === "gar") return garage(); if (k === "taxi") { HUD.sheet(null); return taxiBtn(); } if (k === "back") { HUD.sheet(null); return backToMine(); } if (k === "exit") { HUD.sheet(null); return stop(); }
       if (k === "tod") { const t = ((E.tod || 0) + 1) % 3; S.clock = [720, 1110, 1320][t]; tod(t); }
       if (k === "wx") { E.weather = E.weather === "rain" ? "snow" : "rain"; AU.weather(E.weather === "rain"); E.dirty = true; }
       if (k === "q") { S.q = S.q === "past" ? "orta" : "past"; try { localStorage.setItem("uy_q", S.q); } catch (_) {} applyQ(); spawnTraffic(); }
@@ -333,7 +342,7 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
     // to'qnashuv: o'yinchi vs mashinalar
     for (const c of all) { if (c === me) continue; const d = Math.hypot(c.x - me.x, c.z - me.z); if (d < 3) { const kk = Math.abs(me.v - c.v * 0); if (kk > 3) { S.shake = .4; AU.hit(kk); X.hap("heavy"); } const nx = (me.x - c.x) / (d || 1), nz = (me.z - c.z) / (d || 1); me.x += nx * (3 - d) * .6; me.z += nz * (3 - d) * .6; me.v *= -.3; c.v = 0; } }
     npcStep(dt); { const P = ped || me; UY.ped.draw([...(ped ? [ped] : []), ...npcs.filter((n) => Math.abs(n.x - P.x) < 130 && Math.abs(n.z - P.z) < 130)]); }
-    radarCheck(dt); chaseStep(dt); lightsStep(); navStep();
+    radarCheck(dt); chaseStep(dt); lightsStep(); navStep(); if (frame % 20 === 0) lmCard();
     // qatlamlar
     E.xf[me.layer] = CAR.xf(me); E.xf[me.layer + "_in"] = E.xf[me.layer]; for (const c of cars) E.xf[c.layer] = CAR.xf(c); if (taxi && !taxi.mine) E.xf.taxi = CAR.xf(taxi);
     const inside = S.cam === "in"; E.hidden[me.layer] = inside; E.hidden[me.layer + "_in"] = !inside;

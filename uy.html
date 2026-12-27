@@ -58,7 +58,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 <div class="osm">© OpenStreetMap hissadorlari</div>
 <div class="sheet" id="sh"></div>
 <div class="load" id="load"><div class="spin"></div><div id="loadT">Yuklanmoqda…</div></div>
-<script src="/uy3d.js?v=14"></script><script src="/uy-glb.js?v=14"></script><script src="/uy-car.js?v=17"></script><script src="/uy-ped.js?v=14"></script><script src="/uy-traffic.js?v=16"></script><script src="/uy-audio.js?v=14"></script><script src="/uy-hud.js?v=16"></script><script src="/uy-game.js?v=17"></script>
+<script src="/uy3d.js?v=14"></script><script src="/uy-glb.js?v=14"></script><script src="/uy-car.js?v=17"></script><script src="/uy-ped.js?v=14"></script><script src="/uy-traffic.js?v=16"></script><script src="/uy-audio.js?v=14"></script><script src="/uy-hud.js?v=16"></script><script src="/uy-game.js?v=18"></script>
 <script>
 (function(){
 const TG=window.Telegram&&Telegram.WebApp;try{TG.ready();TG.expand();TG.disableVerticalSwipes&&TG.disableVerticalSwipes()}catch(e){}
@@ -167,11 +167,12 @@ async function loadH1(){if(H1!==null)return;H1=0;H2=0;const r=await UY.glb.load(
  if(lp&&!lp.err){LAMPM=lp;E.setLayer("lp",lp.body);E.inst.lp=[];buildWorld();if(HOME&&HOME.lat)rebuildMine()}h1Last="";E.dirty=true}
 function nearH1(){E.skipMat=E.weather==="rain"?null:{tr_0:1};if(!H1||!PLOTS.length){E.inst.h1=[];E.hideN=0;return}
  if(MQ&&MQP==null){let mp=null;for(const q of AREA.p||[])if(/mosque|masjid|place_of_worship/i.test(q[0]+" "+q[1])){mp=toXZ(q[2],q[3]);break}const tg=mp||[90,-70];let bd=1e9;PLOTS.forEach((q,i)=>{const d=Math.hypot(q.x-tg[0],q.z-tg[1]);if(d<bd){bd=d;MQP=i}})}const cx=E.cam.tx,cz=E.cam.tz,key=Math.round(cx/8)+"_"+Math.round(cz/8)+(HOME&&HOME.lat?HOME.lat:"");if(key===h1Last)return;h1Last=key;
- const hm=HOME&&HOME.lat?toXZ(HOME.lat,HOME.lon):null,L=[],mqP=MQ&&MQP!=null?PLOTS[MQP]:null;for(const p of PLOTS){const d=Math.hypot(p.x-cx,p.z-cz);if(d<300&&p!==mqP&&!(hm&&Math.hypot(p.x-hm[0],p.z-hm[1])<13))L.push([d,p])}
+ const hm=HOME&&HOME.lat?toXZ(HOME.lat,HOME.lon):null,L=[],mqP=MQ&&MQP!=null?PLOTS[MQP]:null;for(const p of PLOTS){const d=Math.hypot(p.x-cx,p.z-cz);if(d<300&&p!==mqP&&!(hm&&Math.hypot(p.x-hm[0],p.z-hm[1])<13)&&!(LM&&Math.hypot(p.x-LM.x,p.z-LM.z)<LM.h+12))L.push([d,p])}
  L.sort((a,b)=>a[0]-b[0]);const off0=mqP?1:0,N=Math.min(10-off0,L.length),M=[],M2=[],MT=[],MS=[],lowQ=E.maxDpr===1&&E.shadows===false;
  if(mqP){const c=Math.cos(mqP.a),s=Math.sin(mqP.a),x=mqP.x-s*1.5,z=mqP.z-c*1.5;E.inst.mq=[new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,x,0,z,1])];E.hideV.set([mqP.x,mqP.z,mqP.a,12.5],0)}E.hideLayer="world";E.hideN=N+off0;for(let i=0;i<N;i++){const p=L[i][1],c=Math.cos(p.a),s=Math.sin(p.a),pi=PLOTS.indexOf(p);if(SHOP&&pi%7===3)MS.push(new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,p.x+s*6.2,0,p.z+c*6.2,1]));else (H2&&pi%2?M2:M).push(new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,p.x,0,p.z,1]));E.hideV.set([p.x,p.z,p.a,11],(i+off0)*4);
   if(TR&&!lowQ&&!(SHOP&&pi%7===3)){const k=pi,sx=k%2?5.6:-5.6,tx=p.x+sx*c+10.4*s,tz=p.z-sx*s+10.4*c,r=k*1.7,cr=Math.cos(r),sr=Math.sin(r);MT.push(new Float32Array([cr,0,-sr,0,0,1,0,0,sr,0,cr,0,tx,0,tz,1]))}}E.inst.h1=M;E.inst.h2=M2;E.inst.tr=MT;E.inst.sh=MS;
  if(LAMPM){const LL=LAMPS.map(q=>[Math.hypot(q.x-cx,q.z-cz),q]).filter(q=>q[0]<220).sort((a,b)=>a[0]-b[0]).slice(0,lowQ?16:36);E.inst.lp=LL.map(([d,q])=>{const c=Math.cos(q.a),s=Math.sin(q.a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,q.x,0,q.z,1])})}
+ if(LM){const k=Math.min(E.hideN,9);E.hideV.set([LM.x,LM.z,LM.a,LM.h],k*4);E.hideN=k+1}
  E.dirty=true}
 function buildWorld(){LAMPS=[];const geos={},G=m=>geos[m]||(geos[m]=new Geo()),lights=[],glows=[];BLD=[];GRID=new Map();
  // yer: qor
@@ -303,12 +304,30 @@ function grow(r){HOME=r.home;ME=r.me;showBal();const k=HOME.stage;const[x,z]=toX
 // ===================== 🚗 Haydash rejimi (modullar: uy-car, uy-traffic, uy-hud, uy-audio, uy-game) =====================
 function hitBld(x,z){const k0=Math.floor(x/40),k1=Math.floor(z/40);for(const dx of[-1,0,1])for(const dz of[-1,0,1])for(const i of GRID.get((k0+dx)+"_"+(k1+dz))||[]){const b=BLD[i];if(b.h>1&&inPoly(x,z,b.pts))return true}
  if(HOME&&HOME.lat&&(HOME.stage||0)>=2){const[hx,hz]=toXZ(HOME.lat,HOME.lon),a=HOME.ang||0,c=Math.cos(a),s=Math.sin(a),u=(x-hx)*c+(z-hz)*s,v=-(x-hx)*s+(z-hz)*c;if(Math.abs(u)<Math.max(6,Math.min(18,HOME.w*.82))/2+.6&&Math.abs(v)<Math.max(6,Math.min(14,HOME.d*.82))/2+.6)return true}return false}
+// 🏙 Toshkentning mashhur joylari (Code'da yasalgan modellar: models/landmarks/*.glb)
+const LMS={chorsu:{n:"Chorsu bozori",ll:[41.3263,69.2363],f:"Toshkentning eng mashhur dehqon bozori. Ko'k-yashil gumbazli bino — shahar ramzlaridan biri. «Chorsu» forschada «chorraha» degani.",m:"Chorsu"},
+ hazrati_imom:{n:"Hazrati Imom majmuasi",ll:[41.3386,69.2405],f:"Eski shahardagi masjid va madrasalar majmuasi — Toshkentning diniy markazi. Qadimiy Usmon Qur'oni shu yerdagi kutubxonada saqlanadi.",m:"G'afur G'ulom"},
+ minor:{n:"Minor masjidi",ll:[41.3372,69.2862],f:"Anhor bo'yidagi oq marmar masjid, 2014-yilda ochilgan. «Minor» — minora degani.",m:"Minor"},
+ teleminora:{n:"Toshkent teleminorasi",ll:[41.3456,69.2848],f:"Balandligi 375 metr — Markaziy Osiyodagi eng baland inshoot. Tepasida tomosha maydoni bor.",m:"Bodomzor",snap:false},
+ temuriylar_muzeyi:{n:"Temuriylar tarixi muzeyi",ll:[41.3121,69.2796],f:"1996-yilda ochilgan ko'k gumbazli muzey. Amir Temur va temuriylar davriga oid buyumlar saqlanadi.",m:"Amir Temur xiyoboni"},
+ navoiy_teatri:{n:"Navoiy teatri",ll:[41.3061,69.2731],f:"Alisher Navoiy nomidagi Katta teatr, 1947-yilda ochilgan. Ichki bezaklarini turli viloyat ustalari yaratgan.",m:"Kosmonavtlar"},
+ mehmonxona:{n:"«O'zbekiston» mehmonxonasi",ll:[41.3112,69.2818],f:"1974-yilda qurilgan 17 qavatli bino. Old devoridagi naqshli panjarasi bilan mashhur.",m:"Amir Temur xiyoboni"}};
+let LM=null,TRAV=false;
+async function placeLM(key){const L=LMS[key];LM=null;E.setLayer("lm",{});E.inst.lm=[];const[tx,tz]=toXZ(L.ll[0],L.ll[1]);let best=null,ba=0;
+ if(L.snap!==false)for(const b of BLD){if(Math.hypot(b.cx-tx,b.cz-tz)>170)continue;let ar=0;for(let i=0;i<b.pts.length;i++){const p=b.pts[i],q=b.pts[(i+1)%b.pts.length];ar+=p[0]*q[1]-q[0]*p[1]}ar=Math.abs(ar/2);if(ar>ba){ba=ar;best=b}}
+ let x=tx,z=tz,a=0;if(best){x=best.cx;z=best.cz;let bl=0;for(let i=0;i<best.pts.length;i++){const p=best.pts[i],q=best.pts[(i+1)%best.pts.length],l=Math.hypot(q[0]-p[0],q[1]-p[1]);if(l>bl){bl=l;a=Math.atan2(q[0]-p[0],q[1]-p[1])}}}
+ const r=await UY.glb.load(`/models/landmarks/${key}.glb?v=1`,{tex:"lm"+key.slice(0,3)+"_",E,keepScale:true,maxTris:200000});if(!r||r.err){toast("Bino modeli yuklanmadi");return}
+ E.setLayer("lm",r.body);const c=Math.cos(a),s=Math.sin(a);E.inst.lm=[new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,x,0,z,1])];LM={key,x,z,a,h:Math.max(r.size[0],r.size[2])/2+3,...L};h1Last="";E.dirty=true}
+async function travel(key){TRAV=true;UY.game.stop();TRAV=false;let ok;
+ if(key==="home"){LM=null;E.setLayer("lm",{});E.inst.lm=[];ok=HOME&&HOME.lat?await loadArea(HOME.lat,HOME.lon,HOME.place):await loadArea(CAT.oqoltin[0],CAT.oqoltin[1],"Oqoltin MFY");if(ok&&HOME&&HOME.lat){const[x,z]=toXZ(HOME.lat,HOME.lon);Object.assign(E.cam,{tx:x,tz:z})}}
+ else{const L=LMS[key];ok=await loadArea(L.ll[0],L.ll[1],L.n);if(ok){await placeLM(key);if(LM)Object.assign(E.cam,{tx:LM.x+Math.sin(LM.a+1.57)*(LM.h+25),tz:LM.z+Math.cos(LM.a+1.57)*(LM.h+25)})}}
+ if(!ok){sheetPick();return}MODE="drive";SEL=null;if(!UY.game.start(GCTX)){sheetPick();return}hap("heavy")}
 let PREV="pick";
 const GCTX={E,RW,api,toast,hap,hit:hitBld,
  roads:()=>AREA.r.map(([t,ll,n,ow,mx])=>[t,ll.map(([a,b])=>toXZ(a,b)),n||"",ow||0,mx||0]),
  pois:()=>(AREA.p||[]).filter(p=>p[1]).map(([k,n,la,lo])=>{const[x,z]=toXZ(la,lo);return{x,z,name:n}}),
- homeXZ:()=>HOME&&HOME.lat?toXZ(HOME.lat,HOME.lon):null,bal:()=>ME&&ME.bal,setMe:m=>{if(m){ME=m;showBal()}},confetti:()=>confetti(innerWidth/2,innerHeight*.4),
- onExit:()=>{MODE=PREV;Object.assign(E.cam,{dist:46,pitch:.55});if(MODE==="build"&&HOME)sheetBuild();else if(MODE==="pick")sheetPick();else sheetStart();E.dirty=true}};
+ homeXZ:()=>{if(!HOME||!HOME.lat)return null;const h=toXZ(HOME.lat,HOME.lon);return Math.hypot(h[0],h[1])<1500?h:null},travel,lms:()=>LMS,lm:()=>LM,bal:()=>ME&&ME.bal,setMe:m=>{if(m){ME=m;showBal()}},confetti:()=>confetti(innerWidth/2,innerHeight*.4),
+ onExit:()=>{if(TRAV)return;MODE=PREV;Object.assign(E.cam,{dist:46,pitch:.55});if(MODE==="build"&&HOME)sheetBuild();else if(MODE==="pick")sheetPick();else sheetStart();E.dirty=true}};
 $("car").onclick=()=>{if(!AREA){toast("Avval xarita yuklansin");return}PREV=MODE;MODE="drive";SEL=null;rebuildMine();if(!UY.game.start(GCTX)){MODE=PREV;return}hap("heavy")};
 // konfetti (DOM ustidagi yengil canvas)
 const fx=$("fx"),fc=fx.getContext("2d");let parts=[];function confetti(x,y){const C=["#ffd54a","#ff4d6d","#4fc3ff","#7dffb3","#b77dff","#ffffff"];for(let i=0;i<90;i++){const a=-Math.PI/2+(Math.random()-.5)*2.4,sp=4+Math.random()*7;parts.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,l:1,s:4+Math.random()*4,c:C[i%6]})}}
