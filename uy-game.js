@@ -345,8 +345,8 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
   }
 
   // --- har kadr ---
-  function carHit(c, x, z) { if (!c) return false; const dx = x - c.x, dz = z - c.z, co = Math.cos(c.a), si = Math.sin(c.a); return Math.abs(dx * co - dz * si) < 1.15 && Math.abs(dx * si + dz * co) < 2.45; }
-  function hitAll(x, z) { if (hitW(x, z)) return true; if (park && Math.hypot(park.x - x, park.z - z) < 2.3) return true; return false; }
+  function carHit(c, x, z) { if (!c) return false; const dx = x - c.x, dz = z - c.z, co = Math.cos(c.a), si = Math.sin(c.a); return Math.abs(dx * co - dz * si) < (c.bus ? 1.4 : 1.15) && Math.abs(dx * si + dz * co) < (c.bus ? 6.1 : 2.45); }
+  function hitAll(x, z) { if (hitW(x, z)) return true; if (park && Math.hypot(park.x - x, park.z - z) < 2.3) return true; for (const c of cars) if (c !== me && carHit(c, x, z)) return true; if (taxi && !taxi.mine && taxi !== me && carHit(taxi, x, z)) return true; return false; }
   function step(dt) {
     if (!S.on) return; const E = X.E, j = HUD.joy, wet = E.weather === "rain"; frame++; perf(); S.t += dt; boostCd = Math.max(0, boostCd - dt);
     // soat: 4 soniya = 1 o'yin daqiqasi

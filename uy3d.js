@@ -268,8 +268,8 @@ U3.create = function (canvas) {
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, T.a.t); gl.uniform1i(p.u.uB, 1); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.m.t); gl.uniform1i(p.u.uT, 0);
     // rang gradatsiyasi: kunduz — tiniq; kechqurun — iliq/zangori (kino uslubi); tun — sovuq ko'k
     const G = t === 0 ? { bl: .3, sh: [-.01, 0, .015], hi: [.03, .02, -.01], sat: 1.12, con: 1.06 } : t === 1 ? { bl: .75, sh: [-.02, .01, .05], hi: [.08, .03, -.04], sat: 1.15, con: 1.1 } : { bl: .9, sh: [-.01, .01, .06], hi: [.06, .03, -.02], sat: 1.05, con: 1.08 };
-    G.sat = Math.min(G.sat, 1) * .9; G.con = 1 + (G.con - 1) * .6; G.bl *= .8; if (rn) { G.sat *= .88; G.bl *= 1.05; G.sh = [-.015, 0, .02]; G.hi = [-.01, 0, .015]; }
-    gl.uniform2f(p.u.uPx, 1 / T.w, 1 / T.h); gl.uniform1f(p.u.uBl, G.bl); gl.uniform3fv(p.u.uSh, G.sh); gl.uniform3fv(p.u.uHi, G.hi); gl.uniform1f(p.u.uSat, G.sat); gl.uniform1f(p.u.uCon, G.con); gl.uniform1f(p.u.uVig, t ? 1.1 : .7); gl.uniform1f(p.u.uTime, (performance.now() % 10000) / 10);
+    G.sat = Math.max(G.sat, 1.12); G.con = Math.max(G.con, 1.14); G.sh = [-.035, .006, .045]; G.hi = [.055, .025, -.03]; G.bl *= .85; if (rn) { G.sat *= .95; G.sh = [-.04, .01, .05]; G.hi = [.035, .018, -.02]; } // 🎬 kino rang: moviy-yashil soyalar, iliq yorug'lik, kuchliroq kontrast
+    gl.uniform2f(p.u.uPx, 1 / T.w, 1 / T.h); gl.uniform1f(p.u.uBl, G.bl); gl.uniform3fv(p.u.uSh, G.sh); gl.uniform3fv(p.u.uHi, G.hi); gl.uniform1f(p.u.uSat, G.sat); gl.uniform1f(p.u.uCon, G.con); gl.uniform1f(p.u.uVig, t ? 1.2 : .95); gl.uniform1f(p.u.uTime, (performance.now() % 10000) / 10);
     quad(p); gl.enable(gl.DEPTH_TEST); }
   E.resize = function () { E.dpr = Math.min(E.maxDpr || 1.5, window.devicePixelRatio || 1); E.W = canvas.clientWidth; E.H = canvas.clientHeight; canvas.width = Math.round(E.W * E.dpr); canvas.height = Math.round(E.H * E.dpr); E.dirty = true; };
   E.env = function () { const t = E.tod || 0, rn = E.weather === "rain"; let e;
@@ -277,7 +277,7 @@ U3.create = function (canvas) {
     else e = E._env(t === 2);
     // ochiq havo: balandroq iliq quyosh + yumshoq osmon (hemisphere) yorug'ligi
     if (!t && E.weather !== "snow") e = { ...e, sun: V.norm([.42, .86, .4]), sunC: [2.5, 2.26, 1.9], sky: [.74, .84, 1.0], gnd: [.42, .39, .33], fog: [.66, .78, .92], zen: [.12, .3, .68], fogD: .00085 };
-    if (rn) { e = { ...e, sunC: e.sunC.map((v) => v * .45), sky: t ? e.sky : [.38, .41, .46], fog: t === 2 ? [.06, .07, .09] : t ? [.36, .33, .37] : [.62, .65, .69], fogD: Math.max(e.fogD, t ? .0042 : .0024) }; e.clear = e.fog; e.zen = e.fog.map((v) => v * .75); }
+    if (rn) { e = { ...e, sunC: e.sunC.map((v) => v * .45), sky: t ? e.sky : [.38, .41, .46], fog: t === 2 ? [.06, .07, .09] : t ? [.36, .33, .37] : [.55, .62, .67], fogD: Math.max(e.fogD, t ? .0036 : .0015) }; e.clear = e.fog; e.zen = e.fog.map((v) => v * .75); }
     return e; };
   E._env = function (n) { // kun: qishki past quyosh; tun: oy nuri
     return n ? { sun: V.norm([-.35, .55, -.45]), sunC: [.16, .2, .32], sky: [.06, .08, .16], gnd: [.03, .035, .05], fog: [.045, .05, .1], zen: [.006, .01, .03], fogD: .0022, clear: [.035, .05, .1] }
