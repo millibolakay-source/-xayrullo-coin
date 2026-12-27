@@ -118,7 +118,7 @@ ${Object.entries(TAR).map(([k, v]) => `<div class="it"><div><b>${v.n}${v.m > 1 ?
       else { [tx, tz] = TR.laneP(G, p.from, p.to, 4.4); if (Math.hypot(tx - p.x, tz - p.z) < 1.5) { const nb = G.adj[p.to].map((e) => e[0]).filter((v) => v !== p.from); const n = nb.length ? nb[Math.floor(Math.random() * nb.length)] : p.from; p.from = p.to; p.to = n; } }
       const ta = Math.atan2(tx - p.x, tz - p.z); let d = Math.atan2(Math.sin(ta - p.a), Math.cos(ta - p.a)); p.a += d * Math.min(1, 8 * dt);
       p.v += Math.max(-8 * dt, Math.min(6 * dt, want - p.v)); p.run = p.v > 3;
-      const nx = p.x + Math.sin(p.a) * p.v * dt, nz = p.z + Math.cos(p.a) * p.v * dt; if (!X.hit(nx, nz) && !carHit(me, nx, nz)) { p.x = nx; p.z = nz; }
+      const nx = p.x + Math.sin(p.a) * p.v * dt, nz = p.z + Math.cos(p.a) * p.v * dt; if (!hitW(nx, nz) && !carHit(me, nx, nz)) { p.x = nx; p.z = nz; }
       p.ph += dt * (p.v * 2.6 + (p.v > .1 ? 1 : 0)); if (p.wave > 0) p.wave -= dt;
     }
   }
@@ -141,6 +141,7 @@ ${Object.entries(TAR).map(([k, v]) => `<div class="it"><div><b>${v.n}${v.m > 1 ?
       if (Math.hypot(st.x - me.x, st.z - me.z) < 1200) stops.push(st); if (stops.length >= 24) break; }
     X.E.setLayer("stop", S.stopG ? S.stopG.body : {}); X.E.inst.stop = S.stopG ? stops.map((t) => { const c = Math.cos(t.a), sn = Math.sin(t.a); return new Float32Array([c, 0, -sn, 0, 0, 1, 0, 0, sn, 0, c, 0, t.x, 0, t.z, 1]); }) : [];
   }
+  function hitW(x, z) { if (X.hit(x, z)) return true; const g = S.stopG; if (g && g.size) for (const t of stops) { const dx = x - t.x, dz = z - t.z, c = Math.cos(t.a), sn = Math.sin(t.a); if (Math.abs(dx * c - dz * sn) < g.size[0] / 2 && Math.abs(dx * sn + dz * c) < g.size[2] / 2) return true; } return false; }
   function busStep(dt) { for (const b of cars) { if (!b.bus) continue; b.maxV = Math.min(b.maxV || 7, 7.5); if (b.stopT > 0) { b.stopT -= dt; b.stopL = 0; continue; }
       for (const t of stops) { if (t === b.lastStop || Math.hypot(t.rx - b.x, t.rz - b.z) > 7) continue; const hx = Math.sin(b.a), hz = Math.cos(b.a); if (hx * t.dir[0] + hz * t.dir[1] < .5) continue; b.stopT = 6; b.lastStop = t; b.stopL = 0; break; } } }
   // 🚦 svetoforlar: katta chorrahalarda, ikki yo'nalish navbatma-navbat
@@ -336,7 +337,7 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
 
   // --- har kadr ---
   function carHit(c, x, z) { if (!c) return false; const dx = x - c.x, dz = z - c.z, co = Math.cos(c.a), si = Math.sin(c.a); return Math.abs(dx * co - dz * si) < 1.15 && Math.abs(dx * si + dz * co) < 2.45; }
-  function hitAll(x, z) { if (X.hit(x, z)) return true; if (park && Math.hypot(park.x - x, park.z - z) < 2.3) return true; return false; }
+  function hitAll(x, z) { if (hitW(x, z)) return true; if (park && Math.hypot(park.x - x, park.z - z) < 2.3) return true; return false; }
   function step(dt) {
     if (!S.on) return; const E = X.E, j = HUD.joy, wet = E.weather === "rain"; frame++; perf(); S.t += dt; boostCd = Math.max(0, boostCd - dt);
     // soat: 4 soniya = 1 o'yin daqiqasi
@@ -356,7 +357,7 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
     // tiqilish: gaz bosilgan, mashina joyida — "Yo'lga qaytish" tugmasi
     if (S.mode === "car" && gas > .5 && Math.abs(me.v) < .6) S.stuckT += dt; else if (Math.abs(me.v) > 2) S.stuckT = 0;
     if (frame % 6 === 0) { const nb = HUD.el("hNit"); if (nb) nb.style.width = Math.round((me.nitro == null ? 1 : me.nitro) * 100) + "%"; }
-    if (S.mode === "foot") { me.v = 0; UY.ped.step(ped, j, S.camA + Math.PI + S.cy, !!hd.run, dt, (x, z) => X.hit(x, z) || carHit(me, x, z) || cars.some((c) => carHit(c, x, z)) || (taxi && !taxi.mine && carHit(taxi, x, z)) || (park && carHit(park, x, z))); }
+    if (S.mode === "foot") { me.v = 0; UY.ped.step(ped, j, S.camA + Math.PI + S.cy, !!hd.run, dt, (x, z) => hitW(x, z) || carHit(me, x, z) || cars.some((c) => carHit(c, x, z)) || (taxi && !taxi.mine && carHit(taxi, x, z)) || (park && carHit(park, x, z))); }
     else { const k = CAR.step(me, inp, dt, hitAll, wet); if (k > 4) { S.shake = .35; AU.hit(k); X.hap("heavy"); } }
     // yo'l harakati
     const all = [...cars, me]; if (taxi && !taxi.mine) all.push(taxi); if (ped) all.push({ x: ped.x, z: ped.z, v: 0 }); for (const n of npcs) all.push({ x: n.x, z: n.z, v: 0 });
@@ -396,9 +397,9 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
     if (!chase) return; chase.t += dt; const d = Math.hypot(pol.x - me.x, pol.z - me.z);
     // to'g'ri o'yinchi tomon, binolarni chetlab
     let want = Math.atan2(me.x - pol.x, me.z - pol.z), da = Math.atan2(Math.sin(want - pol.a), Math.cos(want - pol.a));
-    const s = Math.sin(pol.a), co = Math.cos(pol.a); if (X.hit(pol.x + s * 4, pol.z + co * 4)) da += 1.2;
+    const s = Math.sin(pol.a), co = Math.cos(pol.a); if (hitW(pol.x + s * 4, pol.z + co * 4)) da += 1.2;
     pol.a += Math.max(-2.4 * dt, Math.min(2.4 * dt, da * 4 * dt)); const vmax = d < 8 ? Math.max(0, d - 4) * 2 : 20 + S.stars * 1.6; pol.v += Math.max(-14 * dt, Math.min(7 * dt, vmax - pol.v));
-    const nx = pol.x + Math.sin(pol.a) * pol.v * dt, nz = pol.z + Math.cos(pol.a) * pol.v * dt; if (!X.hit(nx, nz)) { pol.x = nx; pol.z = nz; } else pol.v *= .3;
+    const nx = pol.x + Math.sin(pol.a) * pol.v * dt, nz = pol.z + Math.cos(pol.a) * pol.v * dt; if (!hitW(nx, nz)) { pol.x = nx; pol.z = nz; } else pol.v *= .3;
     HUD.set("hWarn", `🚨 MILITSIYA QUVYAPTI! · ${Math.round(d)} m`, true);
     if (d < 6.5 && Math.abs(me.v) < 4) chase.near += dt; if (d > 150) chase.far += dt; else chase.far = 0;
     if (chase.near > 1.2) { endChase(); S.stars = 0; stars(); me.v = 0; X.hap("heavy"); X.toast("🚓 PPX to'xtatdi: «Tezlikni oshirmang!» Ogohlantirish berildi"); if (job) { X.api("uy_job", { act: "cancel" }); job = null; HUD.set("hJob", "❌ Buyurtma bekor bo'ldi", true); setTimeout(() => !job && HUD.set("hJob", "", false), 3000); } }

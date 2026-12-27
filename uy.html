@@ -60,7 +60,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 <div class="osm">© OpenStreetMap hissadorlari</div>
 <div class="sheet" id="sh"></div>
 <div class="load" id="load"><div class="spin"></div><div id="loadT">Yuklanmoqda…</div></div>
-<script src="/uy3d.js?v=22"></script><script src="/uy-glb.js?v=15"></script><script src="/uy-car.js?v=17"></script><script src="/uy-ped.js?v=14"></script><script src="/uy-city.js?v=1"></script><script src="/uy-traffic.js?v=17"></script><script src="/uy-audio.js?v=14"></script><script src="/uy-hud.js?v=19"></script><script src="/uy-game.js?v=26"></script>
+<script src="/uy3d.js?v=22"></script><script src="/uy-glb.js?v=15"></script><script src="/uy-car.js?v=17"></script><script src="/uy-ped.js?v=14"></script><script src="/uy-city.js?v=1"></script><script src="/uy-traffic.js?v=17"></script><script src="/uy-audio.js?v=14"></script><script src="/uy-hud.js?v=19"></script><script src="/uy-game.js?v=27"></script>
 <script>
 (function(){
 const TG=window.Telegram&&Telegram.WebApp;try{TG.ready();TG.expand();TG.disableVerticalSwipes&&TG.disableVerticalSwipes()}catch(e){}
@@ -175,6 +175,10 @@ function nearH1(){E.skipMat=E.weather==="snow"?{tr_0:1,leaf:1}:null;if(!H1||!PLO
   if(TR&&!lowQ&&E.weather==="snow"&&!(SHOP&&pi%7===3)){const k=pi,sx=k%2?5.6:-5.6,tx=p.x+sx*c+10.4*s,tz=p.z-sx*s+10.4*c,r=k*1.7,cr=Math.cos(r),sr=Math.sin(r);MT.push(new Float32Array([cr,0,-sr,0,0,1,0,0,sr,0,cr,0,tx,0,tz,1]))}}E.inst.h1=M;E.inst.h2=M2;E.inst.tr=MT;E.inst.sh=MS;
  if(LAMPM){const LL=LAMPS.map(q=>[Math.hypot(q.x-cx,q.z-cz),q]).filter(q=>q[0]<220).sort((a,b)=>a[0]-b[0]).slice(0,lowQ?16:36);E.inst.lp=LL.map(([d,q])=>{const c=Math.cos(q.a),s=Math.sin(q.a);return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,q.x,0,q.z,1])})}
  for(const Q of LMA){const k=Math.min(E.hideN,9);E.hideV.set([Q.x,Q.z,Q.a,Q.h],k*4);E.hideN=k+1}
+ // 🧱 to'qnashish: hovli uylari, do'kon, masjid, mashhur binolar (model o'lchami bo'yicha aylantirilgan quti)
+ OBS=[];const ob=(x,z,a,sz,m)=>{if(sz)OBS.push({x,z,c:Math.cos(a),s:Math.sin(a),hw:sz[0]/2*m,hd:sz[2]/2*m})};
+ for(let i=0;i<N;i++){const p=L[i][1],pi=PLOTS.indexOf(p);if(SHOP&&pi%7===3)ob(p.x+Math.sin(p.a)*6.2,p.z+Math.cos(p.a)*6.2,p.a,SHOP.size,.94);else ob(p.x,p.z,p.a,(H2&&pi%2?H2:H1).size,.94)}
+ if(mqP&&MQ)ob(mqP.x-Math.sin(mqP.a)*1.5,mqP.z-Math.cos(mqP.a)*1.5,mqP.a,MQ.size,.92);for(const Q of LMA)ob(Q.x,Q.z,Q.a,Q.size,.9);
  E.dirty=true}
 function buildWorld(){LAMPS=[];const geos={},G=m=>geos[m]||(geos[m]=new Geo()),lights=[],glows=[];BLD=[];GRID=new Map();
  // yer: qor
@@ -345,7 +349,7 @@ function burstAtHome(){const[x,z]=toXZ(HOME.lat,HOME.lon);const q=E.project([x,4
 function grow(r){HOME=r.home;ME=r.me;showBal();const k=HOME.stage;const[x,z]=toXZ(HOME.lat,HOME.lon);flyTo(x,z,Math.min(E.cam.dist,46),500);
  HOME.grow={k,t:0};const t0=performance.now();const tick=()=>{const t=Math.min(1,(performance.now()-t0)/1300);HOME.grow.t=1-Math.pow(1-t,3);rebuildMine();if(t<1)requestAnimationFrame(tick);else{delete HOME.grow;rebuildMine();burstAtHome();try{TG.HapticFeedback.notificationOccurred("success")}catch(e){}toast(`🎉 ${r.built} tayyor!`);sheetBuild()}};tick();hap("heavy")}
 // ===================== 🚗 Haydash rejimi (modullar: uy-car, uy-traffic, uy-hud, uy-audio, uy-game) =====================
-function hitBld(x,z){const k0=Math.floor(x/40),k1=Math.floor(z/40);for(const dx of[-1,0,1])for(const dz of[-1,0,1])for(const i of GRID.get((k0+dx)+"_"+(k1+dz))||[]){const b=BLD[i];if(b.h>1&&inPoly(x,z,b.pts))return true}
+let OBS=[];function hitBld(x,z){for(const o of OBS){const dx=x-o.x,dz=z-o.z;if(Math.abs(dx*o.c-dz*o.s)<o.hw&&Math.abs(dx*o.s+dz*o.c)<o.hd)return true}if(typeof MOD!=="undefined"&&MOD)for(const o of MOD){const c=Math.cos(o.a),sn=Math.sin(o.a),dx=x-o.x,dz=z-o.z;if(Math.abs(dx*c+dz*sn)<o.w/2&&Math.abs(-dx*sn+dz*c)<o.d/2)return true}const k0=Math.floor(x/40),k1=Math.floor(z/40);for(const dx of[-1,0,1])for(const dz of[-1,0,1])for(const i of GRID.get((k0+dx)+"_"+(k1+dz))||[]){const b=BLD[i];if(b.h>1&&inPoly(x,z,b.pts))return true}
  if(HOME&&HOME.lat&&(HOME.stage||0)>=2){const[hx,hz]=toXZ(HOME.lat,HOME.lon),a=HOME.ang||0,c=Math.cos(a),s=Math.sin(a),u=(x-hx)*c+(z-hz)*s,v=-(x-hx)*s+(z-hz)*c;if(Math.abs(u)<Math.max(6,Math.min(18,HOME.w*.82))/2+.6&&Math.abs(v)<Math.max(6,Math.min(14,HOME.d*.82))/2+.6)return true}return false}
 // 🏙 Toshkentning mashhur joylari (Code'da yasalgan modellar: models/landmarks/*.glb)
 const LMS={chorsu:{n:"Chorsu bozori",ll:[41.3263,69.2363],f:"Toshkentning eng mashhur dehqon bozori. Ko'k-yashil gumbazli bino — shahar ramzlaridan biri. «Chorsu» forschada «chorraha» degani.",m:"Chorsu"},
@@ -362,7 +366,7 @@ async function placeAll(){for(const L of LMA){E.setLayer("lm_"+L.key,{});E.inst[
   if(L.snap!==false)for(const b of BLD){if(Math.hypot(b.cx-tx,b.cz-tz)>170)continue;let ar=0;for(let i=0;i<b.pts.length;i++){const p=b.pts[i],q=b.pts[(i+1)%b.pts.length];ar+=p[0]*q[1]-q[0]*p[1]}ar=Math.abs(ar/2);if(ar>ba){ba=ar;best=b}}
   let x=tx,z=tz,a=0;if(best){x=best.cx;z=best.cz;let bl=0;for(let i=0;i<best.pts.length;i++){const p=best.pts[i],q=best.pts[(i+1)%best.pts.length],l=Math.hypot(q[0]-p[0],q[1]-p[1]);if(l>bl){bl=l;a=Math.atan2(q[0]-p[0],q[1]-p[1])}}}
   const r=await UY.glb.load(`/models/landmarks/${key}.glb?v=1`,{tex:"lm"+key.slice(0,3)+"_",E,keepScale:true,maxTris:200000});if(!r||r.err)continue;
-  const ly="lm_"+key;E.setLayer(ly,r.body);const c=Math.cos(a),sn=Math.sin(a);E.inst[ly]=[new Float32Array([c,0,-sn,0,0,1,0,0,sn,0,c,0,x,0,z,1])];LMA.push({key,x,z,a,h:Math.max(r.size[0],r.size[2])/2+3,...L})}h1Last="";if(typeof MOD!=="undefined"&&MOD.some(o=>LMA.some(Q=>Math.hypot(o.x-Q.x,o.z-Q.z)<Q.h*1.42+Math.hypot(o.w,o.d)/2)))buildWorld();E.dirty=true}
+  const ly="lm_"+key;E.setLayer(ly,r.body);const c=Math.cos(a),sn=Math.sin(a);E.inst[ly]=[new Float32Array([c,0,-sn,0,0,1,0,0,sn,0,c,0,x,0,z,1])];LMA.push({key,x,z,a,h:Math.max(r.size[0],r.size[2])/2+3,size:r.size,...L})}h1Last="";if(typeof MOD!=="undefined"&&MOD.some(o=>LMA.some(Q=>Math.hypot(o.x-Q.x,o.z-Q.z)<Q.h*1.42+Math.hypot(o.w,o.d)/2)))buildWorld();E.dirty=true}
 async function travel(key){TRAV=true;UY.game.stop();TRAV=false;let ok,foc=null;TKEY=key==="home"?null:key;
  if(key==="home"){for(const L of LMA){E.setLayer("lm_"+L.key,{});E.inst["lm_"+L.key]=[]}LMA=[];ok=HOME&&HOME.lat?await loadArea(HOME.lat,HOME.lon,HOME.place):await loadArea(CAT.oqoltin[0],CAT.oqoltin[1],"Oqoltin MFY");if(ok&&HOME&&HOME.lat){const[x,z]=toXZ(HOME.lat,HOME.lon);Object.assign(E.cam,{tx:x,tz:z})}}
  else{const ll=key==="city"?TC:LMS[key].ll;ok=await loadArea(ll[0],ll[1],key==="city"?"Toshkent markazi":LMS[key].n);if(ok){await placeAll();foc=LMA.find(L=>L.key===key)||LMA[0];if(foc)Object.assign(E.cam,{tx:foc.x+Math.sin(foc.a+1.57)*(foc.h+25),tz:foc.z+Math.cos(foc.a+1.57)*(foc.h+25)});else Object.assign(E.cam,{tx:0,tz:0})}}
