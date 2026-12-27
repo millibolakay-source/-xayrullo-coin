@@ -34,7 +34,7 @@
     if (!S.style) { S.style = 1; E.weather = "rain"; S.clock = 720; } else S.clock = [720, 1110, 1320][E.tod || 0]; tod(phase()); E.snowOn = 1; AU.weather(E.weather === "rain");
     let [sx, sz] = X.homeXZ() || [E.cam.tx, E.cam.tz]; const n0 = G.near(sx, sz), nb = G.adj[n0][0]; const A = G.N[n0], B = G.N[nb ? nb[0] : n0];
     S.mode = "car"; ped = null; UY.ped.load(E); const SP = nb ? TR.laneP(G, n0, nb[0], G.lo(n0, nb[0])) : A, SB = nb ? TR.laneP(G, n0, nb[0], 0) : A; me = CAR.mk("player", SP[0] - (B[0] - A[0]) * .5 + (SP[0] - SB[0]) * 0, SP[1] - (B[1] - A[1]) * .5, Math.atan2(B[0] - A[0], B[1] - A[1]) || 0); me.layer = "car"; applyCar(); X.E.hidden.car_in = true; loadGlb(); X.api("uy_garage", { act: "list" }).then((r) => { if (r && r.gar) { S.gar = r.gar; if (me && me.layer === "car") applyCar(); } });
-    S.cy = 0; S.cp = .3; S.dist = 12; S.camA = me.a; S.cam = "out"; S.gear = "D"; HUD.setGear("D"); S.stars = 0; E.cam.ty = 1.3; E.cam.fov0 = E.cam.fov0 || E.cam.fov;
+    S.cy = 0; S.cp = .2; S.dist = 9.2; S.camA = me.a; S.cam = "out"; S.gear = "D"; HUD.setGear("D"); S.stars = 0; E.cam.ty = 1.3; E.cam.fov0 = E.cam.fov0 || E.cam.fov;
     loadBus(); spawnTraffic(); spawnNPC(); placeRadars(); placeLights(); placeStops(); nav = null; S.rev = S.revArm = S.hand = false; S.sig = 0; HUD.pop(null); job = null; taxi = null; park = null; chase = null;
     HUD.show(true); HUD.foot(false); HUD.set("hJob", "", false); HUD.set("hWarn", "", false); HUD.set("hCtx", "", false); bal(); stars();
     X.toast("🕹 GAZ / TORMOZ — pedallar. To'xtab, tormozni qayta bossangiz — orqaga. 🗺 Minimapni bosing — xarita"); return true;
@@ -442,7 +442,9 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
     if (S.cam === "in") { const t = CAR.w(me, -.38 * -1, 1.0, 12); C.tx = t[0]; C.tz = t[2]; C.ty = 1.0 + me.y; C.yaw = me.a + Math.PI + S.cy * .5; C.pitch = .03; C.dist = 11.6; C.fov = 1.1; }
     else if (S.cam === "side") { C.tx += (me.x - C.tx) * k; C.tz += (me.z - C.tz) * k; C.ty = 1.0 + me.y; C.yaw = S.camA + Math.PI / 2 + S.cy; C.pitch += (.16 - C.pitch) * k; C.dist += (8 - C.dist) * k; C.fov = E.cam.fov0 || C.fov; }
     else if (S.cam === "free") { C.tx += (me.x - C.tx) * k; C.tz += (me.z - C.tz) * k; C.ty = 1.3; C.yaw = S.fy; C.pitch = S.fp; C.dist = S.fd; C.fov = E.cam.fov0 || C.fov; }
-    else { C.tx += (me.x - C.tx) * k; C.tz += (me.z - C.tz) * k; C.ty = 1.3 + me.y; C.yaw = S.camA + Math.PI + S.cy; C.pitch += (S.cp - C.pitch) * k; C.dist += (S.dist + Math.abs(me.v) * .18 - C.dist) * k; C.fov = E.cam.fov0 || C.fov; }
+    else { // GTA uslubidagi kamera: past va yaqin, mashinadan biroz oldinga qaraydi, tezlikda uzoqlashadi va ko'rish burchagi kengayadi
+      const sp = Math.abs(me.v), fx = me.x + Math.sin(me.a) * 1.6, fz = me.z + Math.cos(me.a) * 1.6; C.tx += (fx - C.tx) * k; C.tz += (fz - C.tz) * k; C.ty = 1.7 + me.y; C.yaw = S.camA + Math.PI + S.cy; C.pitch += (S.cp - C.pitch) * k;
+      C.dist += (S.dist + sp * .14 - C.dist) * k; const f0 = E.cam.fov0 || C.fov; C.fov += (f0 * (1 + Math.min(.22, sp / 120)) - C.fov) * k; }
     if (S.shake > 0) { S.shake -= dt; C.tx += (Math.random() - .5) * S.shake; C.tz += (Math.random() - .5) * S.shake; }
   }
   // kanvasda barmoq: kamerani aylantirish / yaqinlashtirish
