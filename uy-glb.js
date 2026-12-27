@@ -48,7 +48,7 @@
       let k = kindOf((mat.name || "") + " " + (pr._n || ""), bc[3] * (mat.alphaMode === "BLEND" ? .9 : 1)); if (emis) k = "lamp";
       if (opt.tex && opt.E && k !== "glass" && k !== "lamp") { const key = opt.tex + (pr.material || 0), nm = (mat.name || "").toLowerCase();
         if (!texCache["b" + key]) { texCache["b" + key] = 1; const bm = ti != null ? await bitmap(J, bin, ti) : null;
-          opt.E.addMat(key, bm || white(), { r: Math.max(.25, pb.roughnessFactor == null ? .85 : pb.roughnessFactor), f0: .04 + (pb.metallicFactor || 0) * .4, snow: /shifer|tom|roof|tile|cherepit/.test(nm) ? .55 : /plita|beton|yo.?l|asfalt|hovli/.test(nm) ? .3 : .05, cut: mat.alphaMode === "MASK" || /barg|leaf|leaves|tok/.test(nm) ? 1 : 0 }); }
+          opt.E.addMat(key, bm || white(), { r: /kuzov|car_?body|car_?paint/.test(nm) ? .25 : Math.max(.25, pb.roughnessFactor == null ? .85 : pb.roughnessFactor), f0: .04 + (pb.metallicFactor || 0) * .4, metal: /kuzov|car_?body|car_?paint/.test(nm) ? .65 : (pb.metallicFactor || 0) * .85, snow: /shifer|tom|roof|tile|cherepit/.test(nm) ? .55 : /plita|beton|yo.?l|asfalt|hovli/.test(nm) ? .3 : .05, cut: mat.alphaMode === "MASK" || /barg|leaf|leaves|tok/.test(nm) ? 1 : 0 }); }
         k = key; px = null; }
       const g = { k }; P.push(g);
       const tp = (i) => { const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; return [M[0] * x + M[4] * y + M[8] * z + M[12], M[1] * x + M[5] * y + M[9] * z + M[13], M[2] * x + M[6] * y + M[10] * z + M[14]]; };
