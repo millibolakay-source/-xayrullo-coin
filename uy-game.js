@@ -12,7 +12,7 @@
   const Q = { past: { dpr: 1, sh: false, n: 3, snow: 700, post: false }, orta: { dpr: 2, sh: true, n: 6, snow: 2400, post: true } };
   try { S.q = localStorage.getItem("uy_q") || (Math.min(screen.width, screen.height) * (devicePixelRatio || 1) < 900 ? "past" : "orta"); } catch (e) {}
 
-  function setLayer(name, kind, inside) { const g = CAR.build(kind); X.E.setLayer(name, kind === "player" && S.glb && S.glb.body ? S.glb.body : kind === "s4" && S.glbG && S.glbG.body ? S.glbG.body : g.body); if (inside) X.E.setLayer(name + "_in", g.inside); }
+  function setLayer(name, kind, inside) { const g = CAR.build(kind); X.E.setLayer(name, kind === "player" && S.glb && S.glb.body ? S.glb.body : kind === "s4" && S.glbG && S.glbG.body ? S.glbG.body : kind === "bus" && S.busG ? S.busG.body : g.body); if (inside) X.E.setLayer(name + "_in", g.inside); }
   async function loadGlb() { if (S.glb !== undefined) return; S.glb = null; let flip = false; try { flip = localStorage.getItem("uy_flip") === "1"; } catch (e) {}
     let r = await UY.glb.load("/models/car.glb?v=1", { flip, tex: "car_", E: X.E }); if (!r) r = await UY.glb.load("/models/cobalt.glb?v=1", { flip }); if (!r) return; if (r.err) { X.toast("🚗 Model: " + r.err); return; } S.glb = r;
     if (S.on && me && me.layer === "car") applyCar(); X.toast(`🚗 3D model ulandi (${fmt(r.tris)} uchburchak)`); }
@@ -35,13 +35,13 @@
     let [sx, sz] = X.homeXZ() || [E.cam.tx, E.cam.tz]; const n0 = G.near(sx, sz), nb = G.adj[n0][0]; const A = G.N[n0], B = G.N[nb ? nb[0] : n0];
     S.mode = "car"; ped = null; UY.ped.load(E); const SP = nb ? TR.laneP(G, n0, nb[0], G.lo(n0, nb[0])) : A, SB = nb ? TR.laneP(G, n0, nb[0], 0) : A; me = CAR.mk("player", SP[0] - (B[0] - A[0]) * .5 + (SP[0] - SB[0]) * 0, SP[1] - (B[1] - A[1]) * .5, Math.atan2(B[0] - A[0], B[1] - A[1]) || 0); me.layer = "car"; applyCar(); X.E.hidden.car_in = true; loadGlb(); X.api("uy_garage", { act: "list" }).then((r) => { if (r && r.gar) { S.gar = r.gar; if (me && me.layer === "car") applyCar(); } });
     S.cy = 0; S.cp = .3; S.dist = 12; S.camA = me.a; S.cam = "out"; S.gear = "D"; HUD.setGear("D"); S.stars = 0; E.cam.ty = 1.3; E.cam.fov0 = E.cam.fov0 || E.cam.fov;
-    spawnTraffic(); spawnNPC(); placeRadars(); placeLights(); nav = null; S.rev = S.revArm = S.hand = false; S.sig = 0; HUD.pop(null); job = null; taxi = null; park = null; chase = null;
+    loadBus(); spawnTraffic(); spawnNPC(); placeRadars(); placeLights(); placeStops(); nav = null; S.rev = S.revArm = S.hand = false; S.sig = 0; HUD.pop(null); job = null; taxi = null; park = null; chase = null;
     HUD.show(true); HUD.foot(false); HUD.set("hJob", "", false); HUD.set("hWarn", "", false); HUD.set("hCtx", "", false); bal(); stars();
     X.toast("🕹 GAZ / TORMOZ — pedallar. To'xtab, tormozni qayta bossangiz — orqaga. 🗺 Minimapni bosing — xarita"); return true;
   }
   function stop() {
     if (!S.on) return; S.on = false; const E = X.E; AU.stop();
-    for (const l of ["car", "car_in", "park", "taxi", "radar", "tlight", ...cars.map((c) => c.layer)]) { E.setLayer(l, {}); delete E.xf[l]; delete E.hidden[l]; }
+    for (const l of ["car", "car_in", "park", "taxi", "radar", "tlight", "stop", "tb", ...cars.map((c) => c.layer)]) { E.setLayer(l, {}); delete E.xf[l]; delete E.hidden[l]; }
     cars = []; pol = null; taxi = null; UY.ped.hide(true); ped = null; npcs = []; S.mode = "car"; E.dynG = []; E.dynL = []; E.dynP = []; E.carS = []; E.head = null; E.shTight = false; E.cam.ty = 0; if (E.cam.fov0) E.cam.fov = E.cam.fov0; HUD.sheet(null); HUD.pop(null); HUD.show(false); bubbles.forEach((b) => b.el.remove()); bubbles = [];
     if (job) X.api("uy_job", { act: "cancel" }); job = null; X.onExit && X.onExit(me);
   }
@@ -95,6 +95,8 @@ ${Object.entries(TAR).map(([k, v]) => `<div class="it"><div><b>${v.n}${v.m > 1 ?
   function spawnTraffic() {
     const n = (Q[S.q] || Q.orta).n, kinds = ["c1", "c2", "taxi", "c3", "c4", "c5", "c2"]; cars.forEach((c) => X.E.setLayer(c.layer, {})); cars = [];
     for (let i = 0; i < n; i++) { const c = CAR.mk(kinds[i % kinds.length], 0, 0); c.layer = "t" + i; spawnAt(c, 40, 260); setLayer(c.layer, c.kind); cars.push(c); }
+    // 🚌 shahar avtobusi: sekinroq, bekatlarda to'xtaydi
+    { const b = CAR.mk("c1", 0, 0); b.kind = "bus"; b.bus = true; b.layer = "tb"; spawnAt(b, 60, 280); setLayer("tb", "bus"); cars.push(b); }
     pol = CAR.mk("police", 0, 0); pol.layer = "tp"; pol.police = true; spawnAt(pol, 120, 300); setLayer("tp", "police"); cars.push(pol);
   }
   const SALOM = ["Va alaykum assalom! 🙂", "Yaxshimisiz, aka?", "Salom! Qalaysiz?", "Assalomu alaykum!", "Xush kelibsiz! 👋", "Ishlar yaxshimi?"];
@@ -128,6 +130,19 @@ ${Object.entries(TAR).map(([k, v]) => `<div class="it"><div><b>${v.n}${v.m > 1 ?
     X.E.setLayer("radar", geos);
   }
 
+  // 🚏 bekatlar va 🚌 avtobus modellari (Code'da yasalgan)
+  let stops = [];
+  async function loadBus() { if (S.busG === undefined) { S.busG = null; UY.glb.load("/models/avtobus.glb?v=1", { tex: "bus_", E: X.E, len: 12 }).then((r) => { if (r && !r.err) { S.busG = r; if (S.on && cars.some((c) => c.bus)) setLayer("tb", "bus"); } }); }
+    if (S.stopG === undefined) { S.stopG = null; UY.glb.load("/models/bekat.glb?v=1", { tex: "bek_", E: X.E, keepScale: true }).then((r) => { if (r && !r.err) { S.stopG = r; if (S.on) placeStops(); } }); } }
+  function placeStops() { stops = []; let acc = 0, side = 1;
+    for (const g of segs2d) { if (!g[5] || g[7]) continue; const dx = g[2] - g[0], dz = g[3] - g[1], l = Math.hypot(dx, dz); if (l < 1) continue; acc += l; if (acc < 330 || l < 44) continue; acc = 0; side = -side;
+      const w = g[4] / .9, sw = w >= 12 ? 3.4 : 2.4, rx = -dz / l * side, rz = dx / l * side, mx = g[0] + dx * .5, mz = g[1] + dz * .5, o = w / 2 + .25 + sw * .55;
+      const st = { x: mx + rx * o, z: mz + rz * o, a: Math.atan2(-rx, -rz), rx: mx + rx * (w / 4), rz: mz + rz * (w / 4), dir: side > 0 ? [dx / l, dz / l] : [-dx / l, -dz / l] };
+      if (Math.hypot(st.x - me.x, st.z - me.z) < 1200) stops.push(st); if (stops.length >= 24) break; }
+    X.E.setLayer("stop", S.stopG ? S.stopG.body : {}); X.E.inst.stop = S.stopG ? stops.map((t) => { const c = Math.cos(t.a), sn = Math.sin(t.a); return new Float32Array([c, 0, -sn, 0, 0, 1, 0, 0, sn, 0, c, 0, t.x, 0, t.z, 1]); }) : [];
+  }
+  function busStep(dt) { for (const b of cars) { if (!b.bus) continue; b.maxV = Math.min(b.maxV || 7, 7.5); if (b.stopT > 0) { b.stopT -= dt; b.stopL = 0; continue; }
+      for (const t of stops) { if (t === b.lastStop || Math.hypot(t.rx - b.x, t.rz - b.z) > 7) continue; const hx = Math.sin(b.a), hz = Math.cos(b.a); if (hx * t.dir[0] + hz * t.dir[1] < .5) continue; b.stopT = 6; b.lastStop = t; b.stopL = 0; break; } } }
   // 🚦 svetoforlar: katta chorrahalarda, ikki yo'nalish navbatma-navbat
   function halfW(x, z) { let w = 0, bd = 2; for (const g of segs2d) { const dx = g[2] - g[0], dz = g[3] - g[1], t = Math.max(0, Math.min(1, ((x - g[0]) * dx + (z - g[1]) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(g[0] + dx * t - x, g[1] + dz * t - z); if (d < bd) { bd = d; w = g[4] / .9 / 2; } } return w; }
   function placeLights() {
@@ -350,7 +365,7 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
     // to'qnashuv: o'yinchi vs mashinalar
     for (const c of all) { if (c === me) continue; const d = Math.hypot(c.x - me.x, c.z - me.z); if (d < 3) { const kk = Math.abs(me.v - c.v * 0); if (kk > 3) { S.shake = .4; AU.hit(kk); X.hap("heavy"); } const nx = (me.x - c.x) / (d || 1), nz = (me.z - c.z) / (d || 1); me.x += nx * (3 - d) * .6; me.z += nz * (3 - d) * .6; me.v *= -.3; c.v = 0; } }
     npcStep(dt); { const P = ped || me; UY.ped.draw([...(ped ? [ped] : []), ...npcs.filter((n) => Math.abs(n.x - P.x) < 130 && Math.abs(n.z - P.z) < 130)]); }
-    radarCheck(dt); chaseStep(dt); lightsStep(); navStep(); if (frame % 20 === 0) lmCard();
+    radarCheck(dt); chaseStep(dt); lightsStep(); busStep(dt); navStep(); if (frame % 20 === 0) lmCard();
     // qatlamlar
     E.xf[me.layer] = CAR.xf(me); E.xf[me.layer + "_in"] = E.xf[me.layer]; for (const c of cars) E.xf[c.layer] = CAR.xf(c); if (taxi && !taxi.mine) E.xf.taxi = CAR.xf(taxi);
     const inside = S.cam === "in"; E.hidden[me.layer] = inside; E.hidden[me.layer + "_in"] = !inside;
