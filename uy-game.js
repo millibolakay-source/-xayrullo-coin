@@ -61,7 +61,7 @@ ${S.gar.sel === g.id ? `<button style="background:#16a34a">✓ Tanlangan</button
 <button data-c="home">🏡 Mahallamga qaytish</button><button class="cl">Yopish</button>`).onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.classList.contains("cl")) return HUD.sheet(null); if (!b.dataset.c) return; if (job) return X.toast("Avval buyurtmani tugating"); HUD.sheet(null); X.travel(b.dataset.c); };
   }
   let lmSeen = null;
-  function lmCard() { const L = X.lm && X.lm(); if (!L) return; const d = Math.hypot(L.x - (ped || me).x, L.z - (ped || me).z); if (d < L.h + 45 && lmSeen !== L.key) { lmSeen = L.key; HUD.set("hWarn", `🏛 <b>${esc(L.n)}</b><br><small>${esc(L.f)}<br>🚇 Metro: ${esc(L.m)}</small>`, true); msgT = 9; AU.coin(); } else if (d > L.h + 150) lmSeen = null; }
+  function lmCard() { const P = ped || me; let L = null, d = 1e9; for (const Q of (X.lmIn ? X.lmIn() : [])) { const dd = Math.hypot(Q.x - P.x, Q.z - P.z) - Q.h; if (dd < d) { d = dd; L = Q; } } if (!L) return; d += L.h; if (d < L.h + 45 && lmSeen !== L.key) { lmSeen = L.key; HUD.set("hWarn", `🏛 <b>${esc(L.n)}</b><br><small>${esc(L.f)}<br>🚇 Metro: ${esc(L.m)}</small>`, true); msgT = 9; AU.coin(); } else if (d > L.h + 150) lmSeen = null; }
   // 💼 ishlar: tarif tanlanadi, avval yo'lovchi/ovqatni olasiz, keyin manzilga eltasiz
   function jobs() {
     const t = curCar().t;
@@ -187,7 +187,7 @@ ${Object.entries(TAR).map(([k, v]) => `<div class="it"><div><b>${v.n}${v.m > 1 ?
     if (a === "salon") { if (S.mode !== "car") return; S.cam = S.cam === "in" ? "out" : "in"; HUD.set("hCam", S.cam === "in" ? "🪑" : "🎥"); return; }
     if (a === "unstuck") return unstuck();
     if (a === "jobs") { HUD.pop(null); return jobs(); }
-    if (a === "city") { HUD.pop(null); return city(); }
+    if (a === "city") { HUD.pop(null); if (job) return X.toast("Avval buyurtmani tugating"); return X.travel(X.inCity && X.inCity() ? "home" : "city"); }
     if (a === "garage") { HUD.pop(null); return garage(); }
     if (a === "ctx" && S.stuckT > 2.2 && S.mode === "car") return unstuck();
     if (a === "ctx") return ctx();
@@ -197,7 +197,7 @@ ${Object.entries(TAR).map(([k, v]) => `<div class="it"><div><b>${v.n}${v.m > 1 ?
     const E = X.E, inTaxi = taxi && taxi.mine;
     HUD.sheet(`<h3>⚙️ Sozlamalar va ishlar</h3>
 <div class="it"><div style="font-size:28px">💼</div><div><b>Taksi va yetkazish</b><small>Tejamkor, Komfort, Premium, ovqat yetkazish · kuniga 15 ta</small></div><button data-s="jobs">Ochish</button></div>
-<div class="it"><div style="font-size:28px">🏙</div><div><b>Toshkent joylari</b><small>Chorsu, Hazrati Imom, Minor, teleminora va boshqalar</small></div><button data-s="city">Ochish</button></div>
+${X.inCity && X.inCity() ? `<div class="it"><div style="font-size:28px">🏡</div><div><b>Mahallamga qaytish</b><small>Oqoltin xaritasiga qaytasiz</small></div><button data-s="home">Qaytish</button></div>` : `<div class="it"><div style="font-size:28px">🏙</div><div><b>Toshkentga borish</b><small>Shahar markazi, mashhur binolar xaritada</small></div><button data-s="city">Borish</button></div>`}
 <div class="it"><div style="font-size:28px">🚗</div><div><b>Garaj</b><small>${curCar().n} · yangi mashinalar o'yin tangasiga</small></div><button data-s="gar">Ochish</button></div>
 ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z mashinamga qaytish</b><small>Taksini qoldirib, mashinangizga o'tasiz</small></div><button data-s="back">O'tish</button></div>` : ""}
 <div class="it"><div style="font-size:28px">🚦</div><div><b>Qoidabuzarliklarni qayd etish</b><small>Jarimalar, radarlar, qizil chiroq. Tezlik belgisini bosib ham o'chirsa bo'ladi</small></div><button data-s="viol" style="${S.viol ? "" : "background:#4b5563"}">${S.viol ? "Yoqilgan" : "O'chirilgan"}</button></div>
@@ -205,7 +205,7 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
 <button data-s="q">⚙️ Sifat: ${S.q === "past" ? "Past" : "O'rta"}</button><button data-s="snd">${AU.on ? "🔊 Tovush" : "🔇 Tovush"}</button>
 <button data-s="ctrl">🎮 ${S.ctrl === "btn" ? "Tugmalar" : "Joystik"}</button><button data-s="flip">🔄 Modelni burish</button><button data-s="exit" class="ex">🚪 O'yindan chiqish</button></div><button class="cl">Yopish</button>`).onclick = (e) => {
       const b = e.target.closest("button"); if (!b) return; const k = b.dataset.s; if (!k) return HUD.sheet(null);
-      if (k === "city") return city(); if (k === "jobs") return jobs(); if (k === "gar") return garage(); if (k === "taxi") { HUD.sheet(null); return taxiBtn(); } if (k === "back") { HUD.sheet(null); return backToMine(); } if (k === "exit") { HUD.sheet(null); return stop(); }
+      if (k === "city" || k === "home") { if (job) return X.toast("Avval buyurtmani tugating"); HUD.sheet(null); return X.travel(k); } if (k === "jobs") return jobs(); if (k === "gar") return garage(); if (k === "taxi") { HUD.sheet(null); return taxiBtn(); } if (k === "back") { HUD.sheet(null); return backToMine(); } if (k === "exit") { HUD.sheet(null); return stop(); }
       if (k === "tod") { const t = ((E.tod || 0) + 1) % 3; S.clock = [720, 1110, 1320][t]; tod(t); }
       if (k === "wx") { E.weather = { clear: "rain", rain: "snow", snow: "clear" }[E.weather] || "clear"; AU.weather(E.weather === "rain"); E.dirty = true; }
       if (k === "q") { S.q = S.q === "past" ? "orta" : "past"; try { localStorage.setItem("uy_q", S.q); } catch (_) {} applyQ(); spawnTraffic(); }
@@ -280,7 +280,7 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
   function setNav(node, name, quiet) { const r = G.route(G.near(me.x, me.z), node); if (!r) { if (!quiet) X.toast("Bu joyga yo'l topilmadi 🙁"); return false; } nav = { node, name, dest: G.N[node], route: r.path.map((i) => G.N[i]), len: r.len }; return true; }
   function places() { const L = [], seen = new Set(); for (const p of X.pois()) L.push({ name: p.name, x: p.x, z: p.z, k: "📍" }); for (const g of segs2d) { if (seen.has(g[6]) || /^\d+-ko'cha$|^Katta yo'l$/.test(g[6])) continue; seen.add(g[6]); L.push({ name: g[6], x: (g[0] + g[2]) / 2, z: (g[1] + g[3]) / 2, k: "🛣" }); } const h = X.homeXZ(); if (h) L.unshift({ name: "Uyim", x: h[0], z: h[1], k: "🏡" }); return L; }
   function bigMap() {
-    if (!mapV) mapV = { sc: .55 }; mapV.cx = me.x; mapV.cz = me.z; mapV.pick = null; const PL = places();
+    if (!mapV) mapV = { sc: .55 }; mapV.cx = me.x; mapV.cz = me.z; mapV.pick = null; const PL = places(), LMK = X.lmAll ? X.lmAll() : [];
     const el = HUD.sheet(`<h3>🗺 Xarita</h3><input class="q" placeholder="🔎 Joy yoki ko'cha nomi…" style="width:100%;box-sizing:border-box;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-size:15px;margin-bottom:6px"><div class="res" style="display:flex;gap:6px;overflow-x:auto;margin-bottom:6px"></div>
 <canvas class="bm"></canvas><div class="pick">Xaritani bosing — manzil tanlang. Barmoq bilan suring.</div>
 <div class="g2"><button data-z="1.4">➕ Yaqin</button><button data-z=".7">➖ Uzoq</button><button class="go" data-k="go">✅ Yo'lni belgilash</button><button data-k="clr">🧹 Yo'lni o'chirish</button></div><button class="cl">Yopish</button>`);
@@ -292,6 +292,7 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
       const rt = mapV.pick ? mapV.pick.route : nav && nav.route; if (rt) { c.strokeStyle = mapV.pick ? "#facc15" : "#4ade80"; c.lineWidth = 7 / mapV.sc; c.beginPath(); c.moveTo(rt[0][0], rt[0][1]); for (const p of rt) c.lineTo(p[0], p[1]); c.stroke(); }
       c.setTransform(1, 0, 0, 1, 0, 0); c.font = `${11 * dpr}px sans-serif`; c.textAlign = "center";
       for (const p of PL) { if (p.k === "🛣") continue; const [x, y] = toS(p.x, p.z); if (x < 0 || y < 0 || x > cv.width || y > cv.height) continue; c.fillStyle = p.k === "🏡" ? "#7dffb0" : "#fbbf24"; c.beginPath(); c.arc(x, y, 4 * dpr, 0, 7); c.fill(); if (mapV.sc > .4) { c.fillStyle = "#fde68a"; c.fillText(p.name.slice(0, 22), x, y - 7 * dpr); } }
+      for (const Q of LMK) { const [x, y] = toS(Q.x, Q.z), cx = Math.max(16 * dpr, Math.min(cv.width - 16 * dpr, x)), cy = Math.max(16 * dpr, Math.min(cv.height - 16 * dpr, y)), out = cx !== x || cy !== y; c.fillStyle = Q.here ? "#2563eb" : "#475569"; c.strokeStyle = "#fff"; c.lineWidth = 2 * dpr; c.beginPath(); c.arc(cx, cy, 11 * dpr, 0, 7); c.fill(); c.stroke(); c.font = `${12 * dpr}px sans-serif`; c.fillText("🏛", cx, cy + 4 * dpr); c.font = `bold ${11 * dpr}px sans-serif`; c.fillStyle = "#bfdbfe"; c.fillText(Q.n.slice(0, 20) + (out ? " →" : ""), cx, cy - 15 * dpr); }
       for (const r of radars) { const [x, y] = toS(r.x, r.z); c.fillStyle = "#dc2626"; c.beginPath(); c.arc(x, y, 3.5 * dpr, 0, 7); c.fill(); }
       const dst = mapV.pick ? mapV.pick.dest : nav && nav.dest; if (dst) { const [x, y] = toS(dst[0], dst[1]); c.fillStyle = "#4ade80"; c.strokeStyle = "#fff"; c.lineWidth = 2 * dpr; c.beginPath(); c.arc(x, y, 9 * dpr, 0, 7); c.fill(); c.stroke(); }
       const P = ped || me, [px, py] = toS(P.x, P.z); c.save(); c.translate(px, py); c.rotate(Math.PI - P.a); c.scale(dpr, dpr); c.fillStyle = "#3b82f6"; c.strokeStyle = "#fff"; c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, -12); c.lineTo(9, 9); c.lineTo(0, 4); c.lineTo(-9, 9); c.closePath(); c.fill(); c.stroke(); c.restore(); }
@@ -301,12 +302,15 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
     cv.addEventListener("pointerdown", (e) => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; if (pts.size === 2) { const [a, b] = [...pts.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); } });
     cv.addEventListener("pointermove", (e) => { const o = pts.get(e.pointerId); if (!o) return; if (pts.size === 2) { pts.set(e.pointerId, [e.clientX, e.clientY]); const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d0) { mapV.sc = Math.max(.08, Math.min(3, mapV.sc * d / d0)); d0 = d; draw(); } moved = 99; return; }
       const dx = e.clientX - o[0], dy = e.clientY - o[1]; moved += Math.abs(dx) + Math.abs(dy); mapV.cx -= dx / mapV.sc; mapV.cz -= dy / mapV.sc; pts.set(e.pointerId, [e.clientX, e.clientY]); draw(); });
-    cv.addEventListener("pointerup", (e) => { pts.delete(e.pointerId); if (moved < 8 && !pts.size) { const r = cv.getBoundingClientRect(); pickAt(mapV.cx + (e.clientX - r.left - r.width / 2) / mapV.sc, mapV.cz + (e.clientY - r.top - r.height / 2) / mapV.sc); } });
+    cv.addEventListener("pointerup", (e) => { pts.delete(e.pointerId); if (moved < 8 && !pts.size) { const r = cv.getBoundingClientRect(); const hitL = LMK.find((Q) => { let [x, y] = toS(Q.x, Q.z); x = Math.max(16 * dpr, Math.min(cv.width - 16 * dpr, x)); y = Math.max(16 * dpr, Math.min(cv.height - 16 * dpr, y)); return Math.hypot(x / dpr - (e.clientX - r.left), y / dpr - (e.clientY - r.top)) < 22; });
+        if (hitL && !hitL.here) { mapV.pick = null; mapV.far = hitL; info.innerHTML = `🏛 <b>${esc(hitL.n)}</b> · 🚇 ${esc(hitL.m)} · <button data-k="far" style="padding:6px 12px;font-size:13px;background:#16a34a;border:0">🚗 Borish</button>`; draw(); return; }
+        if (hitL) { pickAt(hitL.x, hitL.z, hitL.n); return; } pickAt(mapV.cx + (e.clientX - r.left - r.width / 2) / mapV.sc, mapV.cz + (e.clientY - r.top - r.height / 2) / mapV.sc); } });
     cv.addEventListener("pointercancel", (e) => pts.delete(e.pointerId));
     q.oninput = () => { const t = q.value.trim().toLowerCase(); res.innerHTML = !t ? "" : PL.filter((p) => p.name.toLowerCase().includes(t)).slice(0, 12).map((p, i) => `<button data-p="${PL.indexOf(p)}" style="flex:none;padding:8px 10px;font-size:13px">${p.k} ${esc(p.name)}</button>`).join("") || `<small style="opacity:.7">Topilmadi</small>`; };
     el.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.p) { const p = PL[+b.dataset.p]; mapV.cx = p.x; mapV.cz = p.z; mapV.sc = Math.max(mapV.sc, .7); pickAt(p.x, p.z, p.name); return; }
       if (b.dataset.z) { mapV.sc = Math.max(.08, Math.min(3, mapV.sc * +b.dataset.z)); return draw(); }
       if (b.dataset.k === "go") { if (!mapV.pick) { info.textContent = "Avval xaritadan joy tanlang"; return; } nav = { ...mapV.pick, len: 0 }; HUD.sheet(null); X.toast(`🧭 Yo'l belgilandi: ${nav.name}. Xaritadagi chiziq va yashil nurga ergashing`); X.hap("medium"); return; }
+      if (b.dataset.k === "far" && mapV.far) { if (job) return X.toast("Avval buyurtmani tugating"); HUD.sheet(null); return X.travel(mapV.far.key); }
       if (b.dataset.k === "clr") { nav = null; mapV.pick = null; info.textContent = "Yo'l o'chirildi"; return draw(); }
       if (b.classList.contains("cl")) HUD.sheet(null); };
     draw();
@@ -356,7 +360,7 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
       HUD.set("hGear", gl); const f = Math.max(.12, Math.min(1, .15 + rp * .85)), r = HUD.el("hRpm"); if (r) r.style.width = Math.round(f * 100) + "%"; const ar = HUD.el("hArc"); if (ar) ar.setAttribute("stroke-dashoffset", String(245 - 245 * f * (Math.abs(me.v) < .3 ? .4 : 1))); } }
     if (frame % 4 === 0) { const marks = []; for (const r of radars) marks.push({ x: r.x, z: r.z, c: "#dc2626", r: 7 }); for (const c of cars) marks.push({ x: c.x, z: c.z, c: c === pol ? (chase && frame % 8 < 4 ? "#ff1744" : "#2962ff") : "#cfd8dc", r: 5 });
       if (taxi && !taxi.mine) marks.push({ x: taxi.x, z: taxi.z, c: "#ffd54a", r: 10 }); if (park) marks.push({ x: park.x, z: park.z, c: "#4fc3ff", r: 8 }); const h = X.homeXZ(); if (h) marks.push({ x: h[0], z: h[1], c: "#7dffb0", r: 9 });
-      if (job) marks.push({ x: jtg()[0], z: jtg()[1], c: flashT > 0 && frame % 8 < 4 ? "#fff" : "#ffc107", r: 14 }); { const P = ped || me; if (nav) marks.push({ x: nav.dest[0], z: nav.dest[1], c: "#4ade80", r: 11, t: "★" }); HUD.mini(P.x, P.z, P.a, segs2d, marks, job ? job.route : nav && nav.route); } }
+      if (job) marks.push({ x: jtg()[0], z: jtg()[1], c: flashT > 0 && frame % 8 < 4 ? "#fff" : "#ffc107", r: 14 }); { const P = ped || me; if (nav) marks.push({ x: nav.dest[0], z: nav.dest[1], c: "#4ade80", r: 11, t: "★" }); for (const Q of (X.lmIn ? X.lmIn() : [])) marks.push({ x: Q.x, z: Q.z, c: "#60a5fa", r: 9 }); HUD.mini(P.x, P.z, P.a, segs2d, marks, job ? job.route : nav && nav.route); } }
     if (!chase && S.stars > 0) { S.starT += dt; if (S.starT > 20) { S.starT = 0; S.stars--; stars(); } }
     flashT = Math.max(0, flashT - dt); S.beam = Math.max(0, S.beam - dt);
     if (S.sig === -1 || S.sig === 1) { S.sigT += dt; if (S.sigT > 14) S.sig = 0; }
