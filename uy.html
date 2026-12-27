@@ -58,7 +58,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 <div class="osm">© OpenStreetMap hissadorlari</div>
 <div class="sheet" id="sh"></div>
 <div class="load" id="load"><div class="spin"></div><div id="loadT">Yuklanmoqda…</div></div>
-<script src="/uy3d.js?v=17"></script><script src="/uy-glb.js?v=14"></script><script src="/uy-car.js?v=17"></script><script src="/uy-ped.js?v=14"></script><script src="/uy-traffic.js?v=17"></script><script src="/uy-audio.js?v=14"></script><script src="/uy-hud.js?v=16"></script><script src="/uy-game.js?v=20"></script>
+<script src="/uy3d.js?v=19"></script><script src="/uy-glb.js?v=14"></script><script src="/uy-car.js?v=17"></script><script src="/uy-ped.js?v=14"></script><script src="/uy-traffic.js?v=17"></script><script src="/uy-audio.js?v=14"></script><script src="/uy-hud.js?v=18"></script><script src="/uy-game.js?v=22"></script>
 <script>
 (function(){
 const TG=window.Telegram&&Telegram.WebApp;try{TG.ready();TG.expand();TG.disableVerticalSwipes&&TG.disableVerticalSwipes()}catch(e){}
@@ -186,12 +186,13 @@ function buildWorld(){LAMPS=[];const geos={},G=m=>geos[m]||(geos[m]=new Geo()),l
  for(const[k,c]of JC)if(c>=3||c===2&&false){const[x,z]=k.split("_").map(v=>v/2);const g=Math.floor(x/30)+"_"+Math.floor(z/30);(JG.get(g)||JG.set(g,[]).get(g)).push([x,z])}
  const dJ=(x,z)=>{let m=1e9;const gx=Math.floor(x/30),gz=Math.floor(z/30);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const p of JG.get((gx+i)+"_"+(gz+j))||[])m=Math.min(m,Math.hypot(p[0]-x,p[1]-z));return m};
  const ivals=(a,ux,uz,l,cl)=>{const out=[];let s0=null;for(let k=0;k<=l;k+=1.5){const ok=dJ(a[0]+ux*k,a[1]+uz*k)>cl;if(ok&&s0==null)s0=k;if((!ok||k+1.5>l)&&s0!=null){const e=ok?l:k-1.5;if(e-s0>1)out.push([s0,e]);s0=null}}return out};
- const W=[.92,.92,.88,0],CUR=[.72,.72,.7,0],SW=[.62,.6,.57,0],GRN=[.2,.32,.13,0],HDG=[.12,.24,.08,0];
- const strip=(m,a,ux,uz,k0,k1,o0,o1,y,col)=>{const px=-uz,pz=ux,x0=a[0]+ux*k0,z0=a[1]+uz*k0,x1=a[0]+ux*k1,z1=a[1]+uz*k1;G(m).quad([x0+px*o0,y,z0+pz*o0],[x1+px*o0,y,z1+pz*o0],[x1+px*o1,y,z1+pz*o1],[x0+px*o1,y,z0+pz*o1],col,m==="paving"?[[k0/2,o0/2],[k1/2,o0/2],[k1/2,o1/2],[k0/2,o1/2]]:null,[0,1,0])};
+ const W=[.78,.78,.74,0],CUR=[.72,.72,.7,0],SW=[.62,.6,.57,0],GRN=[.2,.32,.13,0],HDG=[.12,.24,.08,0];
+ const strip=(m,a,ux,uz,k0,k1,o0,o1,y,col)=>{const px=-uz,pz=ux,x0=a[0]+ux*k0,z0=a[1]+uz*k0,x1=a[0]+ux*k1,z1=a[1]+uz*k1;G(m).quad([x0+px*o0,y,z0+pz*o0],[x1+px*o0,y,z1+pz*o0],[x1+px*o1,y,z1+pz*o1],[x0+px*o1,y,z0+pz*o1],col,(m==="paving"||m==="asphalt")?[[k0/4,o0/4],[k1/4,o0/4],[k1/4,o1/4],[k0/4,o1/4]]:null,[0,1,0])};
+ const zeb=(fn,k0,k1)=>{let n=0;for(let k=k0;k<k1;k+=1.2,n++)fn(k,Math.min(k1,k+1.2),n%2?[.1,.1,.1,0]:[.92,.92,.9,0])};
  const face=(m,a,ux,uz,k0,k1,o,y0,y1,col,sd)=>{const px=-uz,pz=ux,A=[a[0]+ux*k0+px*o,a[1]+uz*k0+pz*o],B=[a[0]+ux*k1+px*o,a[1]+uz*k1+pz*o];sd>0?G(m).wall(A,B,y0,y1-y0,col):G(m).wall(B,A,y0,y1-y0,col)};
  const dash=(a,ux,uz,l,o,cl,step,len)=>{for(let k=1;k+len<l;k+=step){const mx=a[0]+ux*(k+len/2),mz=a[1]+uz*(k+len/2);if(dJ(mx,mz)<cl)continue;strip("paint",a,ux,uz,k,k+len,o-.08,o+.08,.047,W)}};
- for(const[t,ll,,ow0]of AREA.r){const ow=!!ow0;let w=RW[t]||5;const mat=(t==="footway"||t==="path"||t==="pedestrian"||t==="steps")?"paving":"asphalt";if(mat==="asphalt"&&ow&&w>=9)w=Math.round(w*.62);const pts=ll.map(([a,b])=>toXZ(a,b));let u=0;
-  const med=mat==="asphalt"&&!ow&&w>=12?2.6:0,sw=w>=12?3.4:w>=7?2.4:1.6,hasSide=mat==="asphalt"&&w>=5&&t!=="service"&&t!=="track";
+ let POLES=0;for(const[t,ll,,ow0]of AREA.r){let PP=null;const ow=!!ow0;let w=RW[t]||5;const mat=(t==="footway"||t==="path"||t==="pedestrian"||t==="steps")?"paving":"asphalt";if(mat==="asphalt"&&ow&&w>=9)w=Math.round(w*.62);const pts=ll.map(([a,b])=>toXZ(a,b));let u=0;
+  const med=mat==="asphalt"&&!ow&&w>=12?1.4:0,sw=w>=12?3.4:w>=7?2.4:1.6,hasSide=mat==="asphalt"&&w>=5&&t!=="service"&&t!=="track";
   for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,nx=-dz/l*w/2,nz=dx/l*w/2,ux=dx/l,uz=dz/l;const y=mat==="paving"?.05:.04;
    G(mat).quad([a[0]-nx,y,a[1]-nz],[b[0]-nx,y,b[1]-nz],[b[0]+nx,y,b[1]+nz],[a[0]+nx,y,a[1]+nz],[1,1,1,0],[[u/6,0],[(u+l)/6,0],[(u+l)/6,w/6],[u/6,w/6]],[0,1,0]);
    if(mat==="asphalt"&&w>=6){const cl=w/2+2,half=ow?w:(w-med)/2,n=Math.max(1,Math.round((half-.6)/3.4)),lw=(half-.6)/n;
@@ -199,9 +200,11 @@ function buildWorld(){LAMPS=[];const geos={},G=m=>geos[m]||(geos[m]=new Geo()),l
     else{for(const sd of[-1,1])for(let j=1;j<n;j++)dash(a,ux,uz,l,sd*(med/2+.3+lw*j),cl,9,3);
      if(!med){if(n>=2){for(const iv of ivals(a,ux,uz,l,cl))for(const o of[-.18,.18])strip("paint",a,ux,uz,iv[0],iv[1],o-.07,o+.07,.047,W)}else dash(a,ux,uz,l,0,cl,7.5,3)}}
     if(w>=7)for(const iv of ivals(a,ux,uz,l,cl))for(const sd of[-1,1])strip("paint",a,ux,uz,iv[0],iv[1],sd*(w/2-.35)-.07,sd*(w/2-.35)+.07,.047,W);
-    if(med)for(const iv of ivals(a,ux,uz,l,w/2+5)){const[k0,k1]=iv;strip("plaster",a,ux,uz,k0,k1,-med/2,med/2,.2,GRN);for(const sd of[-1,1])face("concrete",a,ux,uz,k0,k1,sd*med/2,.04,.2,CUR,-sd);
-     if(k1-k0>4){strip("plaster",a,ux,uz,k0+1,k1-1,-.5,.5,.85,HDG);for(const sd of[-1,1])face("plaster",a,ux,uz,k0+1,k1-1,sd*.5,.2,.85,HDG,-sd)}}}
-   if(hasSide)for(const iv of ivals(a,ux,uz,l,w/2+sw*.6))for(const sd of[-1,1]){const[k0,k1]=iv,o=sd*w/2;face("concrete",a,ux,uz,k0,k1,o,.04,.2,CUR,sd);strip("concrete",a,ux,uz,k0,k1,sd>0?o:o-.25*1,sd>0?o+.25:o,.2,CUR);strip("paving",a,ux,uz,k0,k1,sd>0?o+.25:o-.25-sw,sd>0?o+.25+sw:o-.25,.2,SW);face("concrete",a,ux,uz,k0,k1,o+sd*(sw+.25),.0,.2,SW,sd)}
+    if(med)for(const iv of ivals(a,ux,uz,l,w/2+5)){const[k0,k1]=iv;strip("concrete",a,ux,uz,k0,k1,-med/2,med/2,.22,[.5,.5,.48,0]);for(const sd of[-1,1])zeb((p0,p1,c)=>face("concrete",a,ux,uz,p0,p1,sd*med/2,.04,.22,c,-sd),k0,k1);
+}}
+   if(hasSide)for(const iv of ivals(a,ux,uz,l,w/2+sw*.6))for(const sd of[-1,1]){const[k0,k1]=iv,o=sd*w/2;zeb((p0,p1,c)=>{face("concrete",a,ux,uz,p0,p1,o,.04,.2,c,sd);strip("concrete",a,ux,uz,p0,p1,sd>0?o:o-.25,sd>0?o+.25:o,.2,c)},k0,k1);strip("asphalt",a,ux,uz,k0,k1,sd>0?o+.25:o-.25-sw,sd>0?o+.25+sw:o-.25,.2,[.86,.86,.86,0]);face("concrete",a,ux,uz,k0,k1,o+sd*(sw+.25),.0,.2,SW,sd)}
+   if(hasSide&&w>=9&&POLES<320){const o=w/2+sw+.9;for(let k=(16-u%32+32)%32;k<l;k+=32){const x=a[0]+ux*k-uz*o,z=a[1]+uz*k+ux*o;G("concrete").cyl(x,0,z,.14,.1,8.6,6,[.55,.55,.53,0]);G("iron").box(x,8.1,z,1.8,.1,.1,Math.atan2(ux,uz),[.2,.2,.2,0],1);
+     if(PP){for(const dy of[8.15,7.75])for(const e of[-.8,.8]){const A=[PP[0]-uz*e,PP[1]+ux*e],B=[x-uz*e,z+ux*e];if(Math.hypot(B[0]-A[0],B[1]-A[1])<45){G("iron").wall(A,B,dy,.035,[.05,.05,.05,0]);G("iron").wall(B,A,dy,.035,[.05,.05,.05,0])}}}PP=[x,z];POLES++}}
    for(let k=0;k<l;k+=5)occ.add(Math.round((a[0]+dx*k/l)/6)+"_"+Math.round((a[1]+dz*k/l)/6));
    if(w>=5){for(let k=12;k<l;k+=38){const side=(Math.floor((u+k)/38)%2?1:-1),px=a[0]+dx*k/l-dz/l*side*(w/2+(hasSide?.9:1.2)),pz=a[1]+dz*k/l+dx/l*side*(w/2+(hasSide?.9:1.2));if(lights.length<260){const dr=[dz/l*side,-dx/l*side];LAMPS.push({x:px,z:pz,a:Math.atan2(dr[0],dr[1])});if(LAMPM){const hx=px+dr[0]*1.75,hz=pz+dr[1]*1.75,lc=[1,.72,.42];lights.push({p:[hx,6.4,hz],c:lc});glows.push({p:[hx,6.4,hz],c:lc,s:2.6,pool:7})}else lampPost(G,px,pz,6.2,lights,glows,true)}}
     if(TER<700&&l>24){const sd=hash(u*1.3+l)>.5?1:-1;for(let k=4;k<l-3&&TER<700;k+=7){const off=w/2+(hasSide?sw+1.6:2.3),px=a[0]+dx*k/l-dz/l*sd*off,pz=a[1]+dz*k/l+dx/l*sd*off;if(hash(px+pz)>.12){terak(G,px,pz,13+hash(px*2)*5,px*3+pz);TER++}}}

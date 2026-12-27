@@ -22,8 +22,8 @@
 .hud .joy{position:absolute;left:16px;bottom:calc(24px + env(safe-area-inset-bottom));width:138px;height:138px;border-radius:50%;pointer-events:auto;touch-action:none}
 .hud .joy i{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#6b7280,#2b2f37);border:1px solid rgba(255,255,255,.25);box-shadow:0 6px 16px rgba(0,0,0,.5)}
 .hud .joy s{position:absolute;font-size:12px;color:rgba(255,255,255,.75);text-decoration:none}
-.hud .spd{position:absolute;left:calc(50% - 4px);transform:translateX(-62%);bottom:calc(30px + env(safe-area-inset-bottom));text-align:center;line-height:.9;text-shadow:0 3px 10px rgba(0,0,0,.7)}
-.hud .spd b{display:block;font-size:46px;font-weight:800;letter-spacing:-1px}.hud .spd small{font-size:13px;opacity:.85}
+.hud .spd{position:absolute;left:12px;bottom:calc(178px + env(safe-area-inset-bottom));width:118px;height:118px;text-align:center;line-height:.9;text-shadow:0 3px 10px rgba(0,0,0,.7)}.hud .spd svg{position:absolute;inset:0;width:118px;height:118px;overflow:visible}.hud .spd .gc{position:absolute;left:0;right:0;top:34px}.hud .spd .rpm{display:none}
+.hud .spd b{display:block;font-size:38px;font-weight:800;letter-spacing:-1px}.hud .spd small{font-size:11px;opacity:.85;display:block}.hud .spd .gr{font-size:19px;font-weight:800;margin-top:6px;display:block}
 .hud .rc{position:absolute;right:12px;bottom:calc(18px + env(safe-area-inset-bottom));width:178px;height:300px}
 .hud .rnd{position:absolute;width:54px;height:54px;border-radius:50%;font-size:12px;font-weight:800;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .hud .rnd span{font-size:9px;font-weight:700;opacity:.9}.hud .rnd.on{background:rgba(59,130,246,.75)}.hud .rnd.off{opacity:.55}
@@ -46,11 +46,11 @@
 .hud .fc{position:absolute;right:12px;bottom:calc(22px + env(safe-area-inset-bottom));width:170px;height:170px}.hud .fc .big2{width:78px;height:78px;font-size:26px}
 .hud:not(.foot) .fc,.hud.foot .rc,.hud.foot .spd{display:none}
 .hud .fine{color:#fca5a5;font-size:13px!important}
-.hud .lim{position:absolute;left:50%;margin-left:-23px;top:-56px;width:46px;height:46px;border-radius:50%;background:#fff;border:5px solid #dc2626;color:#111;font-weight:900;font-size:17px;display:flex;align-items:center;justify-content:center;text-shadow:none;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.hud .lim{position:absolute;left:112px;margin-left:0;top:-6px;width:46px;height:46px;border-radius:50%;background:#fff;border:5px solid #dc2626;color:#111;font-weight:900;font-size:17px;display:flex;align-items:center;justify-content:center;text-shadow:none;box-shadow:0 4px 12px rgba(0,0,0,.4)}
 .hud .lim.over{animation:hb .35s infinite alternate;box-shadow:0 0 18px rgba(239,68,68,.9)}
 .hud .rpm{width:96px;height:5px;margin:4px auto 0;border-radius:3px;background:rgba(255,255,255,.15);overflow:hidden}.hud .rpm u{display:block;height:100%;width:0;background:linear-gradient(90deg,#4ade80,#facc15,#ef4444)}
 .hud .lr{position:absolute;left:14px;bottom:calc(24px + env(safe-area-inset-bottom));display:none;gap:10px}.hud .lrb{width:76px;height:84px;border-radius:16px;font-size:26px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center}.hud .lrb span{font-size:11px;font-weight:800}.hud .lrb.on{background:rgba(59,130,246,.75)}
-.hud.btn .lr{display:flex}.hud.btn .spd{bottom:calc(128px + env(safe-area-inset-bottom));transform:translateX(-50%);left:36%}.hud.btn .joy{display:none}.hud.foot .lr{display:none!important}.hud.foot .joy{display:block!important}
+.hud.btn .lr{display:flex}.hud.btn .spd{bottom:calc(178px + env(safe-area-inset-bottom))}.hud.btn .joy{display:none}.hud.foot .lr{display:none!important}.hud.foot .joy{display:block!important}
 .hud .lim{pointer-events:auto;cursor:pointer}.hud .lim.offv{border-color:#6b7280;opacity:.75}
 .hud .pop{position:absolute;right:10px;bottom:calc(326px + env(safe-area-inset-bottom));width:min(320px,86vw);border-radius:18px;padding:10px;pointer-events:auto;display:grid;grid-template-columns:repeat(4,1fr);gap:7px;background:rgba(14,18,28,.85);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 .hud .pop button{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:8px 2px;font-size:20px;font-weight:800;display:flex;flex-direction:column;align-items:center;gap:2px}.hud .pop button span{font-size:10px}.hud .pop button.on{background:rgba(234,179,8,.8);color:#111}.hud .pop button.red span{color:#fca5a5}
@@ -67,7 +67,7 @@
 <div class="tr"><button class="sq gl" id="hCam" aria-label="Kamera">🎥</button><button class="sq gl" id="hSet" aria-label="Sozlamalar">⚙️</button></div>
 <div class="rb"><div class="stars gl" id="hStars"><i>★★★★★</i></div><div class="ban red gl" id="hWarn" hidden></div><div class="ban job gl" id="hJob" hidden></div><div class="street gl" id="hSt">📍 …</div></div>
 <div class="joy gl" id="hJoy"><s style="left:63px;top:8px">▲</s><s style="left:63px;bottom:8px">▼</s><s style="left:10px;top:60px">◀</s><s style="right:10px;top:60px">▶</s><i></i></div>
-<div class="spd"><div class="lim" id="hLim">60</div><b id="hSpd">0</b><small>km/soat · <span id="hGear">A1</span></small><div class="rpm"><u id="hRpm"></u></div></div>
+<div class="spd"><svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="62" fill="rgba(10,12,18,.62)" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/><circle cx="66" cy="66" r="52" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="7" stroke-dasharray="245 327" transform="rotate(135 66 66)"/><circle cx="66" cy="66" r="52" fill="none" stroke="#ef4444" stroke-width="7" stroke-dasharray="40 327" stroke-dashoffset="-205" transform="rotate(135 66 66)" opacity=".85"/><circle id="hArc" cx="66" cy="66" r="52" fill="none" stroke="#f8fafc" stroke-width="7" stroke-linecap="round" stroke-dasharray="245 327" stroke-dashoffset="215" transform="rotate(135 66 66)" style="transition:stroke-dashoffset .12s"/><g id="hTicks" font-size="9" font-weight="700" fill="#e5e7eb" text-anchor="middle"></g></svg><div class="lim" id="hLim">60</div><div class="gc"><b id="hSpd">0</b><small>km/soat</small><span class="gr" id="hGear">D1</span></div><div class="rpm"><u id="hRpm"></u></div></div>
 <div class="lr"><button class="lrb gl" data-h="left" aria-label="Chapga">◀<span>Chapga</span></button><button class="lrb gl" data-h="right" aria-label="O'ngga">▶<span>O'ngga</span></button></div>
 <div class="rc">
  <button class="rnd gl" data-a="out" style="right:4px;top:0">🚪<span>Tushish</span></button>
@@ -94,6 +94,7 @@
     J.addEventListener("pointerdown", (e) => { e.preventDefault(); pid = e.pointerId; try { J.setPointerCapture(pid); } catch (_) {} const r = J.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; set(e.clientX - cx, e.clientY - cy); H.act && H.act("touch"); });
     J.addEventListener("pointermove", (e) => { if (e.pointerId === pid) set(e.clientX - cx, e.clientY - cy); });
     const end = (e) => { if (e.pointerId !== pid) return; pid = null; set(0, 0); }; J.addEventListener("pointerup", end); J.addEventListener("pointercancel", end); J.addEventListener("lostpointercapture", end);
+    { const g = root.querySelector("#hTicks"); if (g) g.innerHTML = [0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => { const a = (135 + n * 270 / 8) * Math.PI / 180; return `<text x="${66 + Math.cos(a) * 40}" y="${69 + Math.sin(a) * 40}">${n}</text>`; }).join(""); }
     // ⌨️ kompyuter: WASD / strelkalar — haydash, Space — qo'l tormozi, M — xarita, C — kamera, V — salon, U — tushish, H — signal, Q/E — burilish, Z — avariya, L — fara
     const K = {}; const kj = () => { if (pid != null) return; joyV = { x: (K.r ? 1 : 0) - (K.l ? 1 : 0), y: (K.u ? 1 : 0) - (K.d ? 1 : 0) }; };
     const KM = { KeyW: "u", ArrowUp: "u", KeyS: "d", ArrowDown: "d", KeyA: "l", ArrowLeft: "l", KeyD: "r", ArrowRight: "r" };

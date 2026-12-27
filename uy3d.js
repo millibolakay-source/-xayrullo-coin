@@ -75,7 +75,14 @@ function cvs(s) { const c = document.createElement("canvas"); c.width = c.height
 function noise(x, s, n, a, col) { for (let i = 0; i < n; i++) { x.fillStyle = col || `rgba(${Math.random() < .5 ? "0,0,0" : "255,255,255"},${Math.random() * a})`; const w = 1 + Math.random() * 3; x.fillRect(Math.random() * s, Math.random() * s, w, w); } }
 const TEX = {
   snow(s) { const [c, x] = cvs(s); x.fillStyle = "#e9eef5"; x.fillRect(0, 0, s, s); noise(x, s, 9000, .07); for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(190,205,225,${Math.random() * .25})`; x.beginPath(); x.ellipse(Math.random() * s, Math.random() * s, 6 + Math.random() * 30, 3 + Math.random() * 10, Math.random() * 3, 0, 6.28); x.fill(); } return c; },
-  asphalt(s) { const [c, x] = cvs(s); x.fillStyle = "#4a4d52"; x.fillRect(0, 0, s, s); noise(x, s, 16000, .18); x.fillStyle = "rgba(20,22,26,.14)"; for (let i = 0; i < 40; i++) { x.beginPath(); x.ellipse(Math.random() * s, Math.random() * s, 10 + Math.random() * 40, 4 + Math.random() * 12, Math.random() * 3, 0, 6.28); x.fill(); } return c; },
+  asphalt(s) { const [c, x] = cvs(s), R = Math.random, k = s / 512; x.fillStyle = "#43464b"; x.fillRect(0, 0, s, s);
+    // eski asfalt: dog'lar, yamoqlar, yoriqlar va bitum bilan to'ldirilgan chiziqlar
+    for (let i = 0; i < 70; i++) { x.fillStyle = `rgba(${R() < .55 ? "18,20,24" : "120,122,126"},${.05 + R() * .09})`; x.beginPath(); x.ellipse(R() * s, R() * s, (20 + R() * 90) * k, (10 + R() * 40) * k, R() * 3, 0, 6.28); x.fill(); }
+    for (let i = 0; i < 5; i++) { x.fillStyle = `rgba(${R() < .5 ? "30,32,36" : "88,90,94"},.45)`; const w = (40 + R() * 120) * k, h = (30 + R() * 70) * k; x.fillRect(R() * (s - w), R() * (s - h), w, h); }
+    noise(x, s, 26000, .22);
+    x.lineCap = "round"; for (let i = 0; i < 22; i++) { let px = R() * s, py = R() * s, a = R() * 6.28; x.strokeStyle = `rgba(12,13,15,${.35 + R() * .35})`; x.lineWidth = (.8 + R() * 1.8) * k; x.beginPath(); x.moveTo(px, py); for (let j = 0; j < 9; j++) { a += (R() - .5) * 1.3; px += Math.cos(a) * 14 * k; py += Math.sin(a) * 14 * k; x.lineTo(px, py); } x.stroke(); }
+    for (let i = 0; i < 6; i++) { x.strokeStyle = "rgba(8,9,10,.55)"; x.lineWidth = (3 + R() * 3) * k; x.beginPath(); const y0 = R() * s; x.moveTo(0, y0); x.bezierCurveTo(s * .3, y0 + (R() - .5) * 60 * k, s * .6, y0 + (R() - .5) * 60 * k, s, y0 + (R() - .5) * 30 * k); x.stroke(); }
+    return c; },
   paving(s) { const [c, x] = cvs(s); x.fillStyle = "#8d8a84"; x.fillRect(0, 0, s, s); const n = 8, w = s / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const off = (j % 2) * w / 2, g = 120 + Math.random() * 40 | 0; x.fillStyle = `rgb(${g},${g - 4},${g - 10})`; x.fillRect(i * w + off + 2, j * w + 2, w - 4, w - 4); x.fillRect(i * w + off - s + 2, j * w + 2, w - 4, w - 4); } noise(x, s, 5000, .1); return c; },
   plaster(s) { const [c, x] = cvs(s); x.fillStyle = "#f2efe8"; x.fillRect(0, 0, s, s); noise(x, s, 14000, .05); for (let i = 0; i < 60; i++) { x.fillStyle = `rgba(120,110,95,${Math.random() * .06})`; x.fillRect(0, Math.random() * s, s, 1 + Math.random() * 3); } return c; },
   brick(s) { const [c, x] = cvs(s); x.fillStyle = "#cdbfae"; x.fillRect(0, 0, s, s); const rows = 16, bh = s / rows, bw = s / 4; for (let r = 0; r < rows; r++) for (let k = -1; k < 5; k++) { const off = (r % 2) * bw / 2, R = 150 + Math.random() * 40 | 0, G = 70 + Math.random() * 25 | 0, B = 45 + Math.random() * 15 | 0; x.fillStyle = `rgb(${R},${G},${B})`; x.fillRect(k * bw + off + 2, r * bh + 2, bw - 4, bh - 3); } noise(x, s, 9000, .12); return c; },
@@ -95,7 +102,7 @@ const VS = `attribute vec3 aP;attribute vec3 aN;attribute vec2 aT;attribute vec4
 void main(){vec4 w=uM*vec4(aP,1.);vW=w.xyz;vN=mat3(uM)*aN;vT=aT;vC=aC;vL=uL*w;gl_Position=uVP*w;}`;
 const FS = `precision highp float;varying vec3 vW;varying vec3 vN;varying vec2 vT;varying vec4 vC;varying vec4 vL;
 uniform sampler2D uTex;uniform sampler2D uSh;uniform vec3 uSun;uniform vec3 uSunC;uniform vec3 uSky;uniform vec3 uGnd;uniform vec3 uFogC;uniform float uFog;uniform vec3 uCam;
-uniform vec4 uHide[10];uniform float uCut;uniform vec4 uTint;uniform int uHideN;uniform float uRough;uniform float uF0;uniform float uSnow;uniform float uSnowK;uniform float uWet;uniform float uWetM;uniform float uGround;uniform float uGrass;uniform float uGlass;uniform float uNight;uniform float uTexel;uniform float uShOn;
+uniform vec4 uHide[10];uniform float uCut;uniform vec4 uTint;uniform int uHideN;uniform float uRough;uniform float uF0;uniform float uSnow;uniform float uSnowK;uniform float uWet;uniform float uWetM;uniform float uGround;uniform float uGrass;float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y);}uniform float uGlass;uniform float uNight;uniform float uTexel;uniform float uShOn;
 uniform vec3 uLP[8];uniform vec3 uLC[8];uniform int uLN;
 float unp(vec4 v){return dot(v,vec4(1.,1./255.,1./65025.,1./16581375.));}
 float shadow(){if(uShOn<.5)return 1.;vec3 c=vL.xyz/vL.w*.5+.5;if(c.x<0.||c.x>1.||c.y<0.||c.y>1.||c.z>1.)return 1.;float s=0.;float b=.0018;
@@ -104,7 +111,7 @@ vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){for(int i=0;i<10;i++){if(i>=uHideN)break;vec4 h=uHide[i];vec2 d=vW.xz-h.xy;float c=cos(h.z),s=sin(h.z);if(abs(d.x*c-d.y*s)<h.w&&abs(d.x*s+d.y*c)<h.w)discard;}
  vec3 N=normalize(vN);if(dot(N,uCam-vW)<0.)N=-N;vec4 tx=texture2D(uTex,vT);if(uCut>.5&&tx.a<.5)discard;vec3 al=pow(tx.rgb*vC.rgb,vec3(2.2));if(uGround>.5&&uGrass>.5){float gn=fract(sin(dot(floor(vT*23.),vec2(12.9,78.2)))*43758.5);al=mix(vec3(.035,.07,.018),vec3(.075,.13,.03),clamp(gn*.6+(tx.g-.8)*2.,0.,1.));};if(uTint.w>0.){float lu=dot(al,vec3(.3,.59,.11));al=mix(al,uTint.rgb*(.25+lu*6.),uTint.w*(1.-smoothstep(.03,.09,lu)));}
  float rough=uRough;float sn=uSnow*uSnowK*smoothstep(.55,.95,N.y)*(.75+.25*tx.g);al=mix(al,vec3(.86,.9,.97)*(.92+.08*tx.r),sn);rough=mix(rough,.85,sn);
- al=mix(al,vec3(.05,.045,.035)*(.6+.8*tx.r),uGround*(1.-uSnowK));float wt=uWet*uWetM*smoothstep(.7,.95,N.y);rough=mix(rough,.07,wt);al=mix(al,vec3(.02,.022,.026)*(.8+.4*tx.r),wt*.9);
+ al=mix(al,vec3(.05,.045,.035)*(.6+.8*tx.r),uGround*(1.-uSnowK)*(1.-uGrass));float wt=uWet*uWetM*smoothstep(.7,.95,N.y);float pd=wt*smoothstep(.56,.7,vn(vW.xz*.11)*.7+vn(vW.xz*.5)*.3);rough=mix(rough,.2,wt*.75);rough=mix(rough,.02,pd);al=mix(al,vec3(.02,.022,.026)*(.8+.4*tx.r),wt*.55+pd*.4);
  vec3 V=normalize(uCam-vW);vec3 L=normalize(uSun);vec3 H=normalize(L+V);float sh=shadow();float nl=max(dot(N,L),0.);
  vec3 hemi=mix(uGnd,uSky,N.y*.5+.5);float sp=pow(max(dot(N,H),0.),mix(220.,6.,rough))*(1.-rough*.85);float f0=max(uF0,.05*wt);float fr=f0+(1.-f0)*pow(1.-max(dot(N,V),0.),5.);
  vec3 col=al*(uSunC*nl*sh+hemi)+uSunC*sp*fr*sh*nl*1.5;
@@ -225,7 +232,7 @@ U3.create = function (canvas) {
   E.env = function () { const t = E.tod || 0, rn = E.weather === "rain"; let e;
     if (t === 1) e = { sun: V.norm([.9, .17, .3]), sunC: [1.55, .85, .5], sky: [.33, .29, .42], gnd: [.12, .1, .1], fog: [.56, .45, .5], fogD: .0022, clear: [.52, .42, .5] };
     else e = E._env(t === 2);
-    if (rn) { e = { ...e, sunC: e.sunC.map((v) => v * .45), sky: t ? e.sky : [.38, .41, .46], fog: t === 2 ? [.06, .07, .09] : t ? [.36, .33, .37] : [.55, .58, .62], fogD: Math.max(e.fogD, .0042) }; e.clear = e.fog; }
+    if (rn) { e = { ...e, sunC: e.sunC.map((v) => v * .45), sky: t ? e.sky : [.38, .41, .46], fog: t === 2 ? [.06, .07, .09] : t ? [.36, .33, .37] : [.62, .65, .69], fogD: Math.max(e.fogD, t ? .0042 : .0024) }; e.clear = e.fog; }
     return e; };
   E._env = function (n) { // kun: qishki past quyosh; tun: oy nuri
     return n ? { sun: V.norm([-.35, .55, -.45]), sunC: [.16, .2, .32], sky: [.06, .08, .16], gnd: [.03, .035, .05], fog: [.05, .07, .13], fogD: .0028, clear: [.035, .05, .1] }
