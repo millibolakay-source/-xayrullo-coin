@@ -403,7 +403,7 @@ async function placeAll(){for(const L of LMA){E.setLayer("lm_"+L.key,{});E.inst[
  const rdD=(x,z)=>{let m=1e9;for(const[A,B]of RS){const dx=B[0]-A[0],dz=B[1]-A[1],l=dx*dx+dz*dz||1;let u=((x-A[0])*dx+(z-A[1])*dz)/l;u=u<0?0:u>1?1:u;m=Math.min(m,Math.hypot(A[0]+u*dx-x,A[1]+u*dz-z))}return m};
  const inP=(x,z,pts)=>{let c=false;for(let i=0,k=pts.length-1;i<pts.length;k=i++){const a=pts[i],b=pts[k];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])c=!c}return c};
  for(const[key,L]of Object.entries(LMS)){const[tx,tz]=toXZ(L.ll[0],L.ll[1]),dd=Math.hypot(tx,tz);if(dd>(L.far?4300:760))continue;
-  const r=await UY.glb.load(`/models/landmarks/${key}.glb?v=1`,{tex:"lm"+key.slice(0,3)+"_",E,keepScale:true,maxTris:200000});if(!r||r.err)continue;
+  const r=await UY.glb.load(`/models/landmarks/${key}.glb?v=2`,{tex:"lm"+key.slice(0,3)+"_",E,keepScale:true,maxTris:200000});if(!r||r.err)continue;
   const sx=r.size[0],sz=r.size[2],exp=Math.max(80,sx*sz*.55);let best=null,bs=3.2;
   if(L.snap!==false&&dd<=760)for(const b of BLD){const dc=Math.hypot(b.cx-tx,b.cz-tz);if(dc>140)continue;let ar=0;for(let i=0;i<b.pts.length;i++){const p=b.pts[i],q=b.pts[(i+1)%b.pts.length];ar+=p[0]*q[1]-q[0]*p[1]}ar=Math.abs(ar/2);if(ar<30)continue;const sc=Math.abs(Math.log(ar/exp))+dc/50-(inP(tx,tz,b.pts)?1:0);if(sc<bs){bs=sc;best=b}}
   let x=tx,z=tz,cand;
