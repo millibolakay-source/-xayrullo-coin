@@ -25,7 +25,7 @@
     E = e; if (glb !== undefined) return; glb = null; let parts = simple();
     try { const j = await fetch("/models/hero.json?v=1", { cache: "force-cache" }); if (j.ok) { const d = await j.json(); if (d.shoulder && d.hip) J = d; } } catch (_) {}
     const o = { tex: "hero_", E, keepScale: true, raw: true, maxTris: 60000 };
-    const [b, a, l] = await Promise.all(["body", "arm", "leg"].map((n) => UY.glb.load(`/models/hero_${n}.glb?v=1`, { ...o, tex: "hero" + n[0] + "_", pivot: true })));
+    const [b, a, l] = await Promise.all(["body", "arm", "leg"].map((n) => UY.glb.load(`/models/hero_${n}.glb?v=2`, { ...o, tex: "hero" + n[0] + "_", pivot: true })));
     if (b && a && l && !b.err && !a.err && !l.err) { parts = { body: b.body, arm: a.body, leg: l.body }; glb = true; }
     E.setLayer("pb", parts.body); E.setLayer("pa", parts.arm); E.setLayer("pl", parts.leg); hide(true);
   }
