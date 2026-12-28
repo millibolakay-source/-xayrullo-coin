@@ -1555,6 +1555,22 @@ async function onRequest({ request, env, params }) {
       else await db.prepare(`INSERT INTO homes (uid, osm, lat, lon, w, d, ang, place, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(u.id, osm, lat, lon, w, d, ang, place, now).run();
       return done({ ok: true });
     }
+    if (path === "uy_life") { // 🧑‍💼 hayot yo'li: kasb va biznes (faqat o'yin tangalari)
+      const getk = async (k) => { const v = (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(k).first())?.v; return v ? JSON.parse(v) : null; };
+      const putk = (k, v) => db.prepare(`INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k, JSON.stringify(v)).run();
+      const LK = `life_${u.id}`, L = (await getk(LK)) || { kasb: "", kn: 0, biz: {} }, KASB = ["haydovchi", "kuryer", "tadbirkor"];
+      const BIZ = { choy: { c: 20000, h: 300 }, dokon: { c: 50000, h: 800 }, yuvish: { c: 120000, h: 2000 }, osh: { c: 250000, h: 4500 } }, now = Date.now();
+      const inc = (id, b) => Math.floor(BIZ[id].h * (1 + .5 * (b.lv - 1)) * (L.kasb === "tadbirkor" ? 1.2 : 1) * Math.min(12, (now - b.t) / 36e5));
+      const out = async (extra) => { const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); const ready = {}; for (const id in L.biz) ready[id] = inc(id, L.biz[id]); return json({ ok: true, life: L, ready, me: publicState(f), ...(extra || {}) }); };
+      if (body.act === "kasb") { const k = String(body.k || ""); if (!KASB.includes(k)) return json({ msg: "Topilmadi" }); if (k === L.kasb) return json({ msg: "Siz shu kasbdasiz" });
+        if (L.kn > 0 && !(await spend(5000))) return json({ msg: "Kasb almashtirish 5 000 tanga" }); L.kasb = k; L.kn = (L.kn || 0) + 1; await putk(LK, L); return out(); }
+      if (body.act === "buy") { const id = String(body.id || ""), it = BIZ[id]; if (!it) return json({ msg: "Topilmadi" }); const b = L.biz[id], lv = b ? b.lv + 1 : 1; if (lv > 3) return json({ msg: "Eng yuqori daraja" });
+        if (b) { const r = inc(id, b); if (r > 0) { await save(db, u); await db.prepare(`UPDATE users SET bal = bal + ? WHERE id=?`).bind(r, u.id).run(); } }
+        if (!(await spend(it.c * lv))) return json({ msg: "Tanga yetmaydi 🙂 Ishlab topasiz" }); L.biz[id] = { lv, t: now }; await putk(LK, L); return out(); }
+      if (body.act === "collect") { let s = 0; for (const id in L.biz) { const r = inc(id, L.biz[id]); if (r > 0) { s += r; L.biz[id].t = now; } } if (!s) return json({ msg: "Hali daromad yig'ilmadi — biroz kuting" });
+        await save(db, u); await db.prepare(`UPDATE users SET bal = bal + ? WHERE id=?`).bind(s, u.id).run(); await putk(LK, L); return out({ got: s }); }
+      return out();
+    }
     if (path === "uy_garage" || path === "uy_job") { // 🚗 garaj (faqat o'yin tangalari) va 🚕 taksi/yetkazish ishi
       const getk = async (k) => { const v = (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(k).first())?.v; return v ? JSON.parse(v) : null; };
       const putk = (k, v) => db.prepare(`INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k, JSON.stringify(v)).run();
@@ -1579,12 +1595,12 @@ async function onRequest({ request, env, params }) {
       const cnt = (await getk(DK)) || 0, TAR = { eco: [1, 0], kom: [1.3, 1], prem: [1.7, 2], food: [1.2, 0] };
       if (body.act === "start") { if (cnt >= 15) return json({ msg: "Bugungi 15 ta buyurtma bajarildi 🙂 Ertaga davom etamiz" });
         const tr = TAR[body.tar] ? String(body.tar) : "eco"; if ((GAR[gar.sel] || GAR.s0).t < TAR[tr][1]) return json({ msg: "Bu tarif uchun boshqa mashina kerak — 🚗 Garajga qarang" });
-        const dist = Math.max(100, Math.min(1500, Math.round(Number(body.dist) || 0))); await putk(K, { t: Date.now(), dist, m: TAR[tr][0] }); return json({ ok: true, left: 15 - cnt }); }
+        const dist = Math.max(100, Math.min(1500, Math.round(Number(body.dist) || 0))); await putk(K, { t: Date.now(), dist, m: TAR[tr][0], tr }); return json({ ok: true, left: 15 - cnt }); }
       if (body.act === "done") { const j = await getk(K); if (!j) return json({ msg: "Faol buyurtma yo'q" });
         const el = (Date.now() - j.t) / 1000; await db.prepare(`DELETE FROM kv WHERE k=?`).bind(K).run();
         if (el < Math.max(15, j.dist / 22)) return json({ msg: "Juda tez — buyurtma hisoblanmadi" }); if (el > 1500) return json({ msg: "Buyurtma muddati o'tdi" });
         if (cnt >= 15) return json({ msg: "Bugungi limit tugadi" });
-        const r = Math.round(Math.min(4000, 400 + Math.round(j.dist * 3)) * (j.m || 1)); await save(db, u); await db.prepare(`UPDATE users SET bal = bal + ? WHERE id=?`).bind(r, u.id).run(); await putk(DK, cnt + 1);
+        const lf = (await getk(`life_${u.id}`)) || {}, kb = (lf.kasb === "haydovchi" && j.tr !== "food") || (lf.kasb === "kuryer" && j.tr === "food") ? 1.25 : 1; const r = Math.round(Math.min(4000, 400 + Math.round(j.dist * 3)) * (j.m || 1) * kb); await save(db, u); await db.prepare(`UPDATE users SET bal = bal + ? WHERE id=?`).bind(r, u.id).run(); await putk(DK, cnt + 1);
         const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return json({ ok: true, reward: r, left: 14 - cnt, me: publicState(f) }); }
       if (body.act === "cancel") { await db.prepare(`DELETE FROM kv WHERE k=?`).bind(K).run(); return json({ ok: true }); }
       return json({ msg: "?" });
