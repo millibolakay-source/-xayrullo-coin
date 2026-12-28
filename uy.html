@@ -60,7 +60,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 <div class="osm">© OpenStreetMap hissadorlari</div>
 <div class="sheet" id="sh"></div>
 <div class="load" id="load"><div class="spin"></div><div id="loadT">Yuklanmoqda…</div></div>
-<script src="/uy3d.js?v=27"></script><script src="/uy-glb.js?v=15"></script><script src="/uy-car.js?v=17"></script><script src="/uy-ped.js?v=14"></script><script src="/uy-city.js?v=1"></script><script src="/uy-traffic.js?v=17"></script><script src="/uy-audio.js?v=14"></script><script src="/uy-hud.js?v=19"></script><script src="/uy-game.js?v=34"></script>
+<script src="/uy3d.js?v=28"></script><script src="/uy-glb.js?v=15"></script><script src="/uy-car.js?v=17"></script><script src="/uy-ped.js?v=14"></script><script src="/uy-city.js?v=1"></script><script src="/uy-traffic.js?v=17"></script><script src="/uy-audio.js?v=14"></script><script src="/uy-hud.js?v=19"></script><script src="/uy-game.js?v=35"></script>
 <script>
 (function(){
 const TG=window.Telegram&&Telegram.WebApp;try{TG.ready();TG.expand();TG.disableVerticalSwipes&&TG.disableVerticalSwipes()}catch(e){}
@@ -292,7 +292,7 @@ function synth(occ){PLOTS=[];MQP=null;const out=[],taken=new Set(),RES={resident
     const fp=[[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(([u,v])=>toLL(cx+u*c-v*s,cz+u*s+v*c));for(let ex=-1;ex<=1;ex++)for(let ez=-1;ez<=1;ez++)taken.add((Math.round(cx/8)+ex)+"_"+(Math.round(cz/8)+ez));out.push([sid,fp,1]);PLOTS.push({x:cx,z:cz,a:Math.atan2(-nx*sd,-nz*sd)})}}}
  return out}
 // 🛠 uy yonidagi doimiy garaj (models/garaj.glb, 5x7 m, kirish +Z)
-let GARM=null,GARS=null,GARF=0;function garSpot(){if(!HOME||!HOME.lat)return null;const[x0,z0]=toXZ(HOME.lat,HOME.lon);if(Math.hypot(x0,z0)>1500)return null;const a=HOME.ang||0,c=Math.cos(a),s=Math.sin(a),W0=Math.max(6,Math.min(18,HOME.w*.82))+4;
+let GARM=null,GARS=null,GARF=0,GARK="";function garSpot(){if(!HOME||!HOME.lat)return null;const[x0,z0]=toXZ(HOME.lat,HOME.lon);if(Math.hypot(x0,z0)>1500)return null;const a=HOME.ang||0,c=Math.cos(a),s=Math.sin(a),W0=Math.max(6,Math.min(18,HOME.w*.82))+4;
  const RS=[];for(const[t,ll]of AREA.r||[]){if(/^(footway|path|pedestrian|steps|cycleway)$/.test(t))continue;const P=ll.map(([p,q])=>toXZ(p,q));for(let k=0;k+1<P.length;k++)RS.push([P[k],P[k+1]])}
  const rdD=(x,z)=>{let m=1e9;for(const[A,B]of RS){const dx=B[0]-A[0],dz=B[1]-A[1],l=dx*dx+dz*dz||1;let u=((x-A[0])*dx+(z-A[1])*dz)/l;u=u<0?0:u>1?1:u;m=Math.min(m,Math.hypot(A[0]+u*dx-x,A[1]+u*dz-z))}return m};
  const D0=Math.max(6,Math.min(14,HOME.d*.82))+4,inO=(px,pz)=>OBS.some(o=>{if(o.gar)return false;const dx=px-o.x,dz=pz-o.z;return Math.abs(dx*o.c-dz*o.s)<o.hw+.3&&Math.abs(dx*o.s+dz*o.c)<o.hd+.3}),C=[];
@@ -300,7 +300,7 @@ let GARM=null,GARS=null,GARF=0;function garSpot(){if(!HOME||!HOME.lat)return nul
  let best=null,bs=1e9,bb=0;for(const[u,v]of C)for(const fr of[1,-1]){const x=x0+u*c-v*s,z=z0+u*s+v*c,g=fr>0?-a:-a+Math.PI,fx=Math.sin(g),fz=Math.cos(g),rx=Math.cos(g),rz=-Math.sin(g);let bad=0;for(const[p,q]of[[2.6,3.6],[-2.6,3.6],[2.6,-3.6],[-2.6,-3.6],[0,0]]){const px=x+rx*p+fx*q,pz=z+rz*p+fz*q;const k0=Math.floor(px/40),k1=Math.floor(pz/40);for(const dx of[-1,0,1])for(const dz of[-1,0,1])for(const i of GRID.get((k0+dx)+"_"+(k1+dz))||[]){const b=BLD[i];if(b.h>1&&inPoly(px,pz,b.pts))bad++}if(inO(px,pz))bad++}
   for(const t of TREES)if(Math.hypot(t[0]-x,t[1]-z)<4.6)bad++;const rd=rdD(x,z);if(rd<4.2)bad++;
   const sc=bad*60+rdD(x+fx*5,z+fz*5)+Math.hypot(u,v)*.3;if(sc<bs){bs=sc;bb=bad;best={x,z,a:g}}}return bb?null:best}
-function placeGar(){GARF=OBS.length?1:0;GARS=garSpot();if(!GARS||!GARM){E.inst.garH=[];return}const{x,z,a}=GARS,c=Math.cos(a),s=Math.sin(a);E.setLayer("garH",GARM.body);E.inst.garH=[new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,x,0,z,1])];
+function placeGar(){const key=HOME&&HOME.lat+"_"+HOME.lon+"_"+HOME.ang;if(GARK!==key||!GARF){GARK=key;GARF=OBS.length?1:0;GARS=garSpot()}if(!GARS||!GARM){E.inst.garH=[];return}const{x,z,a}=GARS,c=Math.cos(a),s=Math.sin(a);E.setLayer("garH",GARM.body);E.inst.garH=[new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,x,0,z,1])];
  garWalls();E.dirty=true}
 function garWalls(){for(let i=OBS.length-1;i>=0;i--)if(OBS[i].gar)OBS.splice(i,1);if(GARM&&GARM.body&&!GARF&&OBS.length){GARF=1;GARS=garSpot();if(GARS){const{x,z,a}=GARS,c=Math.cos(a),s=Math.sin(a);E.setLayer("garH",GARM.body);E.inst.garH=[new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,x,0,z,1])]}else E.inst.garH=[]}if(!GARS||!GARM||!GARM.body)return;const{x,z,a}=GARS,c=Math.cos(a),s=Math.sin(a);
  const fx=Math.sin(a),fz=Math.cos(a),rx=Math.cos(a),rz=-Math.sin(a),w=(X0,Z0,sz)=>OBS.push({x:X0,z:Z0,c,s,hw:sz[0]/2,hd:sz[1]/2,gar:1});

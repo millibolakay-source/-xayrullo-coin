@@ -1565,6 +1565,14 @@ async function onRequest({ request, env, params }) {
           if (!(await spend(it.c))) return json({ msg: "Tanga yetmaydi 🙂 Taksi va yetkazishda ishlang" }); gar.own.push(id); gar.sel = id; await putk(GK, gar);
           const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return json({ ok: true, gar, me: publicState(f) }); }
         if (body.act === "sel") { if (!gar.own.includes(id)) return json({ msg: "Avval sotib oling" }); gar.sel = id; await putk(GK, gar); }
+        if (body.act === "tune") { // 🔧 tuning: rang, dvigatel, turbo — faqat o'yin tangalariga
+          if (!gar.own.includes(id)) return json({ msg: "Avval sotib oling" }); const k = String(body.k || ""), v = Math.floor(Number(body.v)); gar.tune = gar.tune || {}; const t = gar.tune[id] || { col: -1, eng: 0, tur: 0 };
+          const LV = { eng: [5000, 12000, 25000], tur: [4000, 10000, 20000] }; let cost;
+          if (k === "col") { if (!(v >= -1 && v < 10) || v === t.col) return json({ msg: "Bu rang tanlangan" }); cost = v === -1 ? 0 : 2000; }
+          else if (LV[k]) { if (v !== t[k] + 1 || v > 3) return json({ msg: "Eng yuqori daraja" }); cost = LV[k][v - 1]; }
+          else return json({ msg: "Topilmadi" });
+          if (cost && !(await spend(cost))) return json({ msg: "Tanga yetmaydi 🙂 Taksi va yetkazishda ishlang" });
+          t[k] = v; gar.tune[id] = t; await putk(GK, gar); const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return json({ ok: true, gar, me: publicState(f) }); }
         return json({ ok: true, gar });
       }
       const K = `job_${u.id}`, day = new Date(Date.now() + 18e6).toISOString().slice(0, 10), DK = `jobd_${u.id}_${day}`;
