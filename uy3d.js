@@ -283,7 +283,7 @@ U3.create = function (canvas) {
     return n ? { sun: V.norm([-.35, .55, -.45]), sunC: [.16, .2, .32], sky: [.06, .08, .16], gnd: [.03, .035, .05], fog: [.045, .05, .1], zen: [.006, .01, .03], fogD: .0022, clear: [.035, .05, .1] }
       : { sun: V.norm([.55, .42, .6]), sunC: [1.75, 1.55, 1.35], sky: [.36, .45, .62], gnd: [.2, .21, .24], fog: [.78, .84, .92], zen: [.36, .5, .78], fogD: .0016, clear: [.7, .8, .93] }; };
   E.matrices = function () { const c = E.cam; const cp = Math.cos(c.pitch), sp = Math.sin(c.pitch); const eye = [c.tx + c.dist * cp * Math.sin(c.yaw), c.ty + c.dist * sp, c.tz + c.dist * cp * Math.cos(c.yaw)];
-    const view = lookAt(eye, [c.tx, c.ty, c.tz], [0, 1, 0]); const proj = persp(c.fov, E.W / Math.max(1, E.H), Math.max(.3, c.dist * .01), 5000); E.eye = eye; E.vp = mmul(proj, view); E.ivp = minv(E.vp); return E.vp; };
+    const view = lookAt(eye, [c.tx, c.ty, c.tz], [0, 1, 0]); const proj = persp(c.fov, E.W / Math.max(1, E.H), Math.max(.3, c.dist * .01, c.near || 0), 5000); E.eye = eye; E.vp = mmul(proj, view); E.ivp = minv(E.vp); return E.vp; };
   E.project = function (p) { if (!E.vp) E.matrices(); const q = xf(E.vp, p); if (q[3] <= 0) return null; return [(q[0] * .5 + .5) * E.W, (1 - (q[1] * .5 + .5)) * E.H, q[3]]; };
   E.ray = function (sx, sy) { if (!E.ivp) E.matrices(); const x = sx / E.W * 2 - 1, y = 1 - sy / E.H * 2; const a = xf(E.ivp, [x, y, -1]), b = xf(E.ivp, [x, y, 1]); return { o: [a[0], a[1], a[2]], d: V.norm(V.sub([b[0], b[1], b[2]], [a[0], a[1], a[2]])) }; };
   E.groundAt = function (sx, sy, y) { const r = E.ray(sx, sy); y = y || 0; if (Math.abs(r.d[1]) < 1e-4) return null; const t = (y - r.o[1]) / r.d[1]; if (t < 0) return null; return [r.o[0] + r.d[0] * t, y, r.o[2] + r.d[2] * t]; };

@@ -55,7 +55,7 @@
     setLayer("car", g.id === "s0" ? "player" : g.id, true); X.E.tint.car = glb && col ? [[...col, -1]] : null; X.E.dirty = true; }
   // 🛠 3D garaj: Garaj ochilganda mashina garaj ichida turadi, kamera ichkarida aylanadi
   function loadGar() { if (S.garG === undefined) { S.garG = null; UY.glb.load("/models/garaj.glb?v=1", { tex: "gar_", E: X.E, keepScale: true }).then((r) => { if (r && !r.err) { S.garG = r; if (S.g3) gar3(true); } }); } }
-  function gar3(on) { const E = X.E; if (!on) { if (S.g3) { E.inst.gar3 = []; S.cam = S.g3.cam || "out"; S.g3 = null; E.dirty = true; } return; }
+  function gar3(on) { const E = X.E; if (!on) { E.cam.near = 0; if (S.g3) { E.inst.gar3 = []; S.cam = S.g3.cam || "out"; S.g3 = null; E.dirty = true; } return; }
     if (!S.g3) { if (S.mode !== "car" || !me || me.layer !== "car" || job) return; me.v = 0; const H = X.garage && X.garage();
       if (H) { me.x = H.x + Math.sin(H.a) * .3; me.z = H.z + Math.cos(H.a) * .3; me.a = me.h = H.a; S.camA = H.a; S.g3 = { x: H.x, z: H.z, a: H.a, cam: S.cam, home: 1 }; S.cam = "gar"; X.E.inst.gar3 = []; return; }
       S.g3 = { x: me.x, z: me.z, a: me.a, cam: S.cam }; S.cam = "gar"; }
@@ -462,7 +462,7 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
       C.tx += (ped.x - C.tx) * k; C.tz += (ped.z - C.tz) * k; C.ty = 1.5 + ped.y; C.yaw = S.camA + Math.PI + S.cy; C.pitch += (S.cp - C.pitch) * k; C.dist += (S.fd2 + (ped.run ? .8 : 0) - C.dist) * k; C.fov = E.cam.fov0 || C.fov; return; }
     let da = me.a - S.camA; da = Math.atan2(Math.sin(da), Math.cos(da)); S.camA += da * (1 - Math.exp(-4 * dt));
     if (performance.now() - S.lastDrag > 2500) S.cy *= Math.pow(.3, dt);
-    if (S.cam === "gar" && S.g3) { if (!document.querySelector(".sheet")) gar3(false); else { if (S.garG && !S.g3.home && !(X.E.inst.gar3 && X.E.inst.gar3.length)) gar3(true); C.tx = S.g3.x; C.tz = S.g3.z; C.ty = .1 + me.y; C.yaw = S.g3.a + .16 + Math.sin(S.t * .25) * .1; C.pitch = .27; C.dist = 7.8; C.fov = 1.05; return; } }
+    if (S.cam === "gar" && S.g3) { if (!document.querySelector(".sheet")) gar3(false); else { if (S.garG && !S.g3.home && !(X.E.inst.gar3 && X.E.inst.gar3.length)) gar3(true); C.tx = S.g3.x; C.tz = S.g3.z; C.ty = .1 + me.y; C.yaw = S.g3.a + .16 + Math.sin(S.t * .25) * .1; C.pitch = .27; C.dist = 7.8; C.fov = 1.05; C.near = 4.4; return; } }
     if (S.cam === "in") { const t = CAR.w(me, -.38 * -1, 1.0, 12); C.tx = t[0]; C.tz = t[2]; C.ty = 1.0 + me.y; C.yaw = me.a + Math.PI + S.cy * .5; C.pitch = .03; C.dist = 11.6; C.fov = 1.1; }
     else if (S.cam === "side") { C.tx += (me.x - C.tx) * k; C.tz += (me.z - C.tz) * k; C.ty = 1.0 + me.y; C.yaw = S.camA + Math.PI / 2 + S.cy; C.pitch += (.16 - C.pitch) * k; C.dist += (8 - C.dist) * k; C.fov = E.cam.fov0 || C.fov; }
     else if (S.cam === "free") { C.tx += (me.x - C.tx) * k; C.tz += (me.z - C.tz) * k; C.ty = 1.3; C.yaw = S.fy; C.pitch = S.fp; C.dist = S.fd; C.fov = E.cam.fov0 || C.fov; }
