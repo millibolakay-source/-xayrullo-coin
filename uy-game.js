@@ -4,7 +4,7 @@
   const { car: CAR, traffic: TR, hud: HUD, audio: AU } = UY;
   let X = null; // kontekst (uy.html beradi)
   const S = { gar: { own: ["s0"], sel: "s0" }, on: false, viol: true, rev: false, revArm: false, stopB: false, hand: false, sig: 0, sigT: 0, beam: 0, stuckT: 0, ctrl: "joy", fines: 0, fineN: 0, fineCd: 0, owCd: 0, overT: 0, lim: 0, mode: "car", fd2: 4.8, gear: "D", fara: true, stars: 0, starT: 0, style: 0, glb: undefined, cam: "out", cy: 0, cp: .3, dist: 12, fd: 60, fy: 0, fp: .6, lastDrag: 0, clock: 720, q: "orta", t: 0, shake: 0 };
-  let lights = [], nav = null, und = null, mapV = null, ped = null, npcs = [], G = null, me = null, park = null, cars = [], pol = null, taxi = null, job = null, radars = [], segs2d = [], frame = 0, bubbles = [], rcool = 0, chase = null, boostCd = 0, flashT = 0, msgT = 0;
+  let lights = [], nav = null, und = null, mapV = null, ped = null, npcs = [], G = null, GA = null, me = null, park = null, cars = [], pol = null, taxi = null, job = null, radars = [], segs2d = [], frame = 0, bubbles = [], rcool = 0, chase = null, boostCd = 0, flashT = 0, msgT = 0;
   // 🚗 garaj: faqat o'yin tangalari bilan (pulga sotilmaydi)
   const GARC = [{ id: "s0", n: "Oq sedan", c: 0, t: 0, spd: 1, acc: 1, col: "#eef0f2" }, { id: "s1", n: "Ko'k sedan", c: 5000, t: 1, spd: 1.06, acc: 1.12, col: "#1a47b8" }, { id: "s2", n: "Qora sedan", c: 15000, t: 2, spd: 1.12, acc: 1.22, col: "#16171a" }, { id: "s3", n: "Qizil sport", c: 30000, t: 2, spd: 1.3, acc: 1.45, col: "#c40d0d" }, { id: "s4", n: "Jip (3D model)", c: 50000, t: 2, spd: 1.15, acc: 1.3, col: "#ffffff" }];
   const TIER = ["Tejamkor", "Komfort", "Premium"], TAR = { eco: { n: "🚕 Tejamkor", m: 1, t: 0, d: "Har qanday mashina" }, kom: { n: "🚘 Komfort", m: 1.3, t: 1, d: "Ko'k sedan va undan yuqori" }, prem: { n: "🖤 Premium", m: 1.7, t: 2, d: "Qora sedan yoki Qizil sport" }, food: { n: "🍲 Ovqat yetkazish", m: 1.2, t: 0, d: "Oshxonadan olib, mijozga eltasiz" } };
@@ -25,7 +25,7 @@
   function start(ctx) {
     X = ctx; const E = X.E;
     HUD.mount({ act });
-    if (!G) { G = TR.graph(X.roads()); segs2d = []; let ki = 0; const MAJ = { motorway: 1, trunk: 1, primary: 1, secondary: 1, tertiary: 1 };
+    const ar = X.area(); if (!G || GA !== ar) { GA = ar; mapV = null; G = TR.graph(X.roads()); segs2d = []; /* yangi hudud — yangi yo'llar */ let ki = 0; const MAJ = { motorway: 1, trunk: 1, primary: 1, secondary: 1, tertiary: 1 };
       for (const [t, pts, nm, ow, mx] of X.roads()) { if (t === "footway" || t === "path" || t === "steps") continue; ki++; const name = nm || (MAJ[t] ? "Katta yo'l" : `${(ki * 7) % 29 + 1}-ko'cha`);
         const lim = mx || ({ motorway: 90, trunk: 70, primary: 70, secondary: 60, tertiary: 60 }[t] || 40);
         for (let i = 0; i < pts.length - 1; i++) segs2d.push([pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], (X.RW[t] || 5) * .9, MAJ[t] ? 1 : 0, name, ow || 0, lim]); } }
@@ -92,10 +92,26 @@
     HUD.sheet(`<h3>🏙 Toshkent joylari</h3><p style="margin:0 0 10px;font-size:13px;opacity:.8">Joyni tanlang — o'sha yerning ko'chalari va binosi ochiladi. Birinchi marta biroz kuttiradi.</p>${Object.entries(L).map(([k, v]) => `<div class="it"><div><b>${v.n}</b><small>${v.m ? "🚇 " + v.m : "🇺🇿"}</small></div><button data-c="${k}">Borish</button></div>`).join("")}
 <button data-c="home">🏡 Mahallamga qaytish</button><button class="cl">Yopish</button>`).onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.classList.contains("cl")) return HUD.sheet(null); if (!b.dataset.c) return; if (job) return X.toast("Avval buyurtmani tugating"); HUD.sheet(null); X.travel(b.dataset.c); };
   }
-  // 🇺🇿 viloyatlar ro'yxati
-  function vils() { const V = X.vils ? X.vils() : [];
-    HUD.sheet(`<h3>🇺🇿 Viloyatlar</h3><p style="margin:0 0 10px;font-size:13px;opacity:.8">Viloyat markazini tanlang — o'sha shaharning haqiqiy ko'chalari va binolari ochiladi. Birinchi ochilishda 10–20 soniya kuting.</p>${V.map((n, i) => `<button data-v="${i}" style="display:flex;justify-content:space-between;width:100%;margin-bottom:6px;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#fff;font-size:15px;font-weight:700;text-align:left">📍 ${esc(n)}<span style="opacity:.6">›</span></button>`).join("")}<button data-v="home" style="width:100%;margin-bottom:6px;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#fff;font-size:15px;font-weight:700;text-align:left">🏡 Mahallamga qaytish</button><button class="cl">Yopish</button>`).onclick = (e) => {
-      const b = e.target.closest("button"); if (!b) return; if (b.classList.contains("cl")) return HUD.sheet(null); if (!b.dataset.v) return; if (job) return X.toast("Avval buyurtmani tugating"); HUD.sheet(null); X.travel(b.dataset.v === "home" ? "home" : "vil:" + b.dataset.v); };
+  // 🇺🇿 viloyat → tuman/shahar → shaharcha, qishloq va mahallalar (hududlar.json, OpenStreetMap koordinatalari)
+  const vNorm = (s) => String(s).toLowerCase().replace(/[^a-z0-9а-яё]/g, ""), KN = { 1: "🏙", 2: "🏘", 3: "🌾", 4: "🏡" }, KT = { 1: "Shahar", 2: "Shaharcha", 3: "Qishloq", 4: "Mahalla" };
+  const vRow = (at, ic, n, sub) => `<button ${at} style="display:flex;gap:10px;align-items:center;width:100%;margin-bottom:6px;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#fff;font-size:15px;font-weight:700;text-align:left"><span>${ic}</span><span style="flex:1;min-width:0">${esc(n)}${sub ? `<small style="display:block;opacity:.65;font-weight:500;font-size:12px">${esc(sub)}</small>` : ""}</span><span style="opacity:.6">›</span></button>`;
+  async function vils(ri = -1, di = -1) {
+    HUD.sheet(`<h3>🇺🇿 Viloyatlar</h3><p>Ro'yxat ochilmoqda…</p><button class="cl">Yopish</button>`).onclick = (e) => { if (e.target.closest(".cl")) HUD.sheet(null); };
+    const D = await X.hudud(); if (!S.on || !document.querySelector(".hud .sheet")) return; if (!D) { HUD.sheet(null); return X.toast("Ro'yxatni ochib bo'lmadi, internetni tekshiring"); }
+    const V = D.r[ri], T = V && V[1][di], LIM = 60;
+    const cnt = (t) => t[3].length ? `${t[3].length} ta joy` : "";
+    const el = HUD.sheet(`<h3>${T ? "📍 " + esc(T[0]) : V ? "🗺 " + esc(V[0]) : "🇺🇿 Viloyatlar"}</h3><input class="vq" type="search" autocomplete="off" placeholder="🔎 ${T ? "Mahalla yoki qishloq" : "Tuman, shahar yoki mahalla"} nomi" style="width:100%;box-sizing:border-box;margin-bottom:8px;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:#fff;font-size:16px"><div class="vl"></div>${V ? `<button class="cl" data-b="1">‹ Orqaga</button>` : vRow('data-h="1"', "🏡", "Mahallamga qaytish")}<button class="cl">Yopish</button>`);
+    const box = el.querySelector(".vl"), inp = el.querySelector(".vq"); el.scrollTop = 0;
+    function list(q) { let H = "", n = 0, more = false; const add = (r, d, p) => { const t = D.r[r][1][d], a = t[3][p]; if (n++ < LIM) H += vRow(`data-p="${r},${d},${p}"`, KN[a[3]], a[0], q ? `${KT[a[3]]} · ${t[0]}, ${D.r[r][0]}` : KT[a[3]]); else more = true; };
+      if (!q) { if (T) { H = vRow(`data-t="${ri},${di}"`, "🚗", T[0] + " markazi", "Shu yerdan boshlash"); T[3].forEach((_, p) => add(ri, di, p)); } else if (V) H = V[1].map((t, d) => vRow(`data-d="${ri},${d}"`, /shahri$/.test(t[0]) ? "🏙" : "📍", t[0], cnt(t))).join(""); else H = D.r.map((r, k) => vRow(`data-r="${k}"`, "🗺", r[0], `${r[1].length} ta tuman va shahar`)).join(""); }
+      else { D.r.forEach((r, k) => { if (V && k !== ri) return; r[1].forEach((t, d) => { if (T && d !== di) return; if (!T && vNorm(t[0]).includes(q) && n++ < LIM) H += vRow(`data-d="${k},${d}"`, "📍", t[0], r[0]); }); });
+        const hit = []; D.r.forEach((r, k) => { if (V && k !== ri) return; r[1].forEach((t, d) => { if (T && d !== di) return; t[3].forEach((a, p) => { const m = vNorm(a[0]).indexOf(q); if (m >= 0) hit.push([m, a[3], k, d, p]); }); }); });
+        hit.sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach((h) => add(h[2], h[3], h[4])); if (!n) H = `<p style="opacity:.75">Topilmadi. Boshqacha yozib ko'ring.</p>`; }
+      box.innerHTML = H + (more ? `<p style="opacity:.7;font-size:12px;margin:4px 2px 8px">Yana bor — nomini yozib qidiring (${n} ta).</p>` : ""); }
+    list(""); inp.oninput = () => list(vNorm(inp.value)); inp.onkeydown = inp.onkeyup = (e) => e.stopPropagation();
+    el.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; const s = b.dataset, go = (k) => { if (job) return X.toast("Avval buyurtmani tugating"); HUD.sheet(null); X.travel(k); };
+      if (s.b) return T ? vils(ri) : vils(); if (b.classList.contains("cl")) return HUD.sheet(null); if (s.h) return go("home"); if (s.r) return vils(+s.r); if (s.d) return vils(...s.d.split(",").map(Number));
+      if (s.t || s.p) { const [r, d, p] = (s.t || s.p).split(",").map(Number), t = D.r[r][1][d], a = p == null ? t : t[3][p]; go({ lat: a[1] / 1e4, lon: a[2] / 1e4, n: a[0], fb: p == null ? null : { lat: t[1] / 1e4, lon: t[2] / 1e4, n: t[0] } }); } };
   }
   let lmSeen = null;
   function lmCard() { const P = ped || me; let L = null, d = 1e9; for (const Q of (X.lmIn ? X.lmIn() : [])) { const dd = Math.hypot(Q.x - P.x, Q.z - P.z) - Q.h; if (dd < d) { d = dd; L = Q; } } if (!L) return; d += L.h; if (d < L.h + 45 && lmSeen !== L.key) { lmSeen = L.key; HUD.set("hWarn", `🏛 <b>${esc(L.n)}</b><br><small>${esc(L.f)}${L.m ? `<br>🚇 Metro: ${esc(L.m)}` : ""}</small>`, true); msgT = 9; AU.coin(); } else if (d > L.h + 150) lmSeen = null; }
@@ -282,7 +298,7 @@ ${Object.entries(TAR).map(([k, v]) => `<div class="it"><div><b>${v.n}${v.m > 1 ?
     HUD.sheet(`<h3>⚙️ Sozlamalar va ishlar</h3>
 <div class="it"><div style="font-size:28px">🧑‍💼</div><div><b>Hayotim</b><small>Kasb tanlash va o'z biznesingiz · har soat daromad</small></div><button data-s="life">Ochish</button></div><div class="it"><div style="font-size:28px">💼</div><div><b>Taksi va yetkazish</b><small>Tejamkor, Komfort, Premium, ovqat yetkazish · kuniga 15 ta</small></div><button data-s="jobs">Ochish</button></div>
 ${X.inCity && X.inCity() ? `<div class="it"><div style="font-size:28px">🏡</div><div><b>Mahallamga qaytish</b><small>Oqoltin xaritasiga qaytasiz</small></div><button data-s="home">Qaytish</button></div>` : `<div class="it"><div style="font-size:28px">🏙</div><div><b>Toshkentga borish</b><small>Shahar markazi, mashhur binolar xaritada</small></div><button data-s="city">Borish</button></div>`}
-<div class="it"><div style="font-size:28px">🇺🇿</div><div><b>Viloyatlar</b><small>12 viloyat, Qoraqalpog'iston va Toshkent — haqiqiy ko'chalar</small></div><button data-s="vil">Ochish</button></div>
+<div class="it"><div style="font-size:28px">🇺🇿</div><div><b>Viloyatlar</b><small>Barcha tuman, shahar va mahallalar — haqiqiy ko'chalar</small></div><button data-s="vil">Ochish</button></div>
 <div class="it"><div style="font-size:28px">🚗</div><div><b>Garaj</b><small>${curCar().n} · yangi mashinalar o'yin tangasiga</small></div><button data-s="gar">Ochish</button></div>
 ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z mashinamga qaytish</b><small>Taksini qoldirib, mashinangizga o'tasiz</small></div><button data-s="back">O'tish</button></div>` : ""}
 <div class="it"><div style="font-size:28px">🚦</div><div><b>Qoidabuzarliklarni qayd etish</b><small>Jarima tangadan yechiladi: tezlik 250, qarama-qarshi 400, qizil 500 🪙. Tezlik belgisini bosib o‘chirsa bo‘ladi</small></div><button data-s="viol" style="${S.viol ? "" : "background:#4b5563"}">${S.viol ? "Yoqilgan" : "O'chirilgan"}</button></div>
@@ -302,7 +318,7 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
   }
   function street() { let b = null, bd = 1e9; for (const g of segs2d) { if (Math.min(g[0], g[2]) > me.x + 40 || Math.max(g[0], g[2]) < me.x - 40 || Math.min(g[1], g[3]) > me.z + 40 || Math.max(g[1], g[3]) < me.z - 40) continue;
       const dx = g[2] - g[0], dz = g[3] - g[1], l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((me.x - g[0]) * dx + (me.z - g[1]) * dz) / l2)), d = Math.hypot(g[0] + dx * t - me.x, g[1] + dz * t - me.z); if (d < bd) { bd = d; b = g; } }
-    HUD.set("hSt", "📍 " + (b && bd < 30 ? esc(b[6]) : "Mahalla ichi") + (b && bd < 30 && b[7] ? " · ⛔ bir tomonlama" : ""));
+    const pn = X.placeAt ? X.placeAt(me.x, me.z) : ""; HUD.set("hSt", "📍 " + (b && bd < 30 ? esc(b[6]) + (pn ? " · " + pn : "") : pn || "Mahalla ichi") + (b && bd < 30 && b[7] ? " · ⛔ bir tomonlama" : ""));
     const on = b && bd < 12 && S.mode === "car", L = HUD.el("hLim"); if (L) { L.style.display = on ? "" : "none"; if (on) L.textContent = b[8]; }
     if (!on) { S.overT = 0; return; } const now = S.t * 1000, kmh = Math.abs(me.v) * 3.6;
     // tezlik chegarasi: 10 km/soatdan ko'p oshsa 2 soniyadan keyin jarima
