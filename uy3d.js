@@ -312,7 +312,7 @@ U3.create = function (canvas) {
     const hd = E.head; gl.uniform4fv(u.uHd, hd ? [hd.x, hd.z, Math.sin(hd.a), Math.cos(hd.a)] : [0, 0, 0, 1]); gl.uniform2f(u.uHdOn, hd ? hd.on : 0, hd ? hd.br : 0);
     { const n = Math.min(6, E.carS.length), a = new Float32Array(24); for (let i = 0; i < n; i++) { const q = E.carS[i]; a.set([q.x, q.z, Math.sin(q.a), Math.cos(q.a)], i * 4); } gl.uniform4fv(u.uCars, a); gl.uniform1i(u.uCarN, n); }
     // eng yaqin 8 ta chiroq — haqiqiy nuqtali yorug'lik
-    const near = E.tod ? [...(E.dynL || []), ...E.lights.map((l) => [(l.p[0] - c.tx) ** 2 + (l.p[2] - c.tz) ** 2, l]).sort((a, b) => a[0] - b[0]).slice(0, 8).map((x) => x[1])].slice(0, 8) : [];
+    const near = E.tod ? [...(E.dynL || []), ...E.lights.map((l) => [(l.p[0] - c.tx) ** 2 + (l.p[2] - c.tz) ** 2, l]).sort((a, b) => a[0] - b[0]).slice(0, 8).map((x) => x[1])].slice(0, 8) : (E.dynL || []).filter((l) => l.always);
     const lpA = new Float32Array(24), lcA = new Float32Array(24); near.forEach((l, i) => { lpA.set(l.p, i * 3); lcA.set(l.c, i * 3); }); gl.uniform3fv(u.uLP, lpA); gl.uniform3fv(u.uLC, lcA); gl.uniform1i(u.uLN, near.length);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, shT); gl.uniform1i(u.uSh, 1); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uTex, 0);
     for (const l in E.groups) { if (E.hidden[l]) continue; const hn = l === E.hideLayer ? E.hideN || 0 : 0; gl.uniform1i(u.uHideN, hn); if (hn) gl.uniform4fv(u.uHide, E.hideV);

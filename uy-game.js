@@ -35,7 +35,7 @@
     let [sx, sz] = X.homeXZ() || [E.cam.tx, E.cam.tz]; const n0 = G.near(sx, sz), nb = G.adj[n0][0]; const A = G.N[n0], B = G.N[nb ? nb[0] : n0];
     S.mode = "car"; ped = null; UY.ped.load(E); const SP = nb ? TR.laneP(G, n0, nb[0], G.lo(n0, nb[0])) : A, SB = nb ? TR.laneP(G, n0, nb[0], 0) : A; me = CAR.mk("player", SP[0] - (B[0] - A[0]) * .5 + (SP[0] - SB[0]) * 0, SP[1] - (B[1] - A[1]) * .5, Math.atan2(B[0] - A[0], B[1] - A[1]) || 0); me.layer = "car"; applyCar(); X.E.hidden.car_in = true; loadGlb(); X.api("uy_garage", { act: "list" }).then((r) => { if (r && r.gar) { S.gar = r.gar; if (me && me.layer === "car") applyCar(); } });
     S.cy = 0; S.cp = .2; S.dist = 9.2; S.camA = me.a; S.cam = "out"; S.gear = "D"; HUD.setGear("D"); S.stars = 0; E.cam.ty = 1.3; E.cam.fov0 = E.cam.fov0 || E.cam.fov;
-    loadBus(); spawnTraffic(); spawnNPC(); placeRadars(); placeLights(); placeStops(); nav = null; S.rev = S.revArm = S.hand = false; S.sig = 0; HUD.pop(null); job = null; taxi = null; park = null; chase = null;
+    loadBus(); setTimeout(loadGar, 8000); spawnTraffic(); spawnNPC(); placeRadars(); placeLights(); placeStops(); nav = null; S.rev = S.revArm = S.hand = false; S.sig = 0; HUD.pop(null); job = null; taxi = null; park = null; chase = null;
     HUD.show(true); HUD.foot(false); HUD.set("hJob", "", false); HUD.set("hWarn", "", false); HUD.set("hCtx", "", false); bal(); stars();
     X.toast("🕹 GAZ / TORMOZ — pedallar. To'xtab, tormozni qayta bossangiz — orqaga. 🗺 Minimapni bosing — xarita"); return true;
   }
@@ -48,11 +48,16 @@
   const curCar = () => GARC.find((g) => g.id === S.gar.sel) || GARC[0];
   async function loadGelik() { if (S.glbG !== undefined) return; S.glbG = null; const r = await UY.glb.load("/models/gelik.glb?v=1", { tex: "gel_", E: X.E, len: 4.75 }); if (r && !r.err) { S.glbG = r; if (S.on && me && me.layer === "car" && S.gar.sel === "s4") applyCar(); } }
   function applyCar() { const g = curCar(); if (g.id === "s4") loadGelik(); me.spd = g.spd; me.acc = g.acc; setLayer("car", g.id === "s0" ? "player" : g.id, true); }
-  function garage() {
+  // 🛠 3D garaj: Garaj ochilganda mashina garaj ichida turadi, kamera ichkarida aylanadi
+  function loadGar() { if (S.garG === undefined) { S.garG = null; UY.glb.load("/models/garaj.glb?v=1", { tex: "gar_", E: X.E, keepScale: true }).then((r) => { if (r && !r.err) { S.garG = r; if (S.g3) gar3(true); } }); } }
+  function gar3(on) { const E = X.E; if (!on) { if (S.g3) { E.inst.gar3 = []; S.cam = S.g3.cam || "out"; S.g3 = null; E.dirty = true; } return; }
+    if (!S.g3) { if (S.mode !== "car" || !me || me.layer !== "car" || job) return; me.v = 0; S.g3 = { x: me.x, z: me.z, a: me.a, cam: S.cam }; S.cam = "gar"; }
+    loadGar(); if (!S.garG) return; const c = Math.cos(S.g3.a), sn = Math.sin(S.g3.a); E.setLayer("gar3", S.garG.body); E.inst.gar3 = [new Float32Array([c, 0, -sn, 0, 0, 1, 0, 0, sn, 0, c, 0, S.g3.x, 0, S.g3.z, 1])]; E.dirty = true; }
+  function garage() { gar3(true);
     const own = S.gar.own, row = (g) => `<div class="it"><div style="width:44px;height:26px;border-radius:8px;background:${g.col};border:1px solid rgba(255,255,255,.3);flex:none"></div><div><b>${g.n}</b><small>${TIER[g.t]} · tezlik ${Math.round(90 * g.spd)} · tezlanish ${Math.round(g.acc * 100)}%</small></div>
 ${S.gar.sel === g.id ? `<button style="background:#16a34a">✓ Tanlangan</button>` : own.includes(g.id) ? `<button data-g="${g.id}" data-a="sel">Tanlash</button>` : `<button data-g="${g.id}" data-a="buy">🪙 ${fmt(g.c)}</button>`}</div>`;
-    HUD.sheet(`<h3>🚗 Garaj</h3><p style="margin:0 0 10px;font-size:13px;opacity:.8">Mashinalar faqat o'yin tangalariga olinadi. Tangani taksi va yetkazishda topasiz. Balans: 🪙 ${fmt(X.bal())}</p>${GARC.map(row).join("")}<button class="cl">Yopish</button>`).onclick = async (e) => {
-      const b = e.target.closest("button"); if (!b) return; if (b.classList.contains("cl")) return HUD.sheet(null); const id = b.dataset.g; if (!id) return;
+    const sh = HUD.sheet(`<h3>🚗 Garaj</h3><p style="margin:0 0 10px;font-size:13px;opacity:.8">Mashinalar faqat o'yin tangalariga olinadi. Tangani taksi va yetkazishda topasiz. Balans: 🪙 ${fmt(X.bal())}</p>${GARC.map(row).join("")}<button class="cl">Yopish</button>`); if (S.g3) { sh.style.maxHeight = "46vh"; sh.style.overflowY = "auto"; } sh.onclick = async (e) => {
+      const b = e.target.closest("button"); if (!b) return; if (b.classList.contains("cl")) { gar3(false); return HUD.sheet(null); } const id = b.dataset.g; if (!id) return;
       if (job) return X.toast("Avval buyurtmani tugating"); if (S.mode !== "car" || me.layer !== "car") return X.toast("O'z mashinangizda bo'ling");
       b.disabled = true; const r = await X.api("uy_garage", { act: b.dataset.a, id }); if (r.msg) { X.toast(r.msg); b.disabled = false; return; }
       S.gar = r.gar; if (r.me) { X.setMe(r.me); bal(); AU.coin(); X.confetti && X.confetti(); X.toast(`🎉 ${curCar().n} sizniki!`); } applyCar(); garage(); };
@@ -367,7 +372,7 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
     if (S.mode === "car" && gas > .5 && Math.abs(me.v) < .6) S.stuckT += dt; else if (Math.abs(me.v) > 2) S.stuckT = 0;
     if (frame % 6 === 0) { const nb = HUD.el("hNit"); if (nb) nb.style.width = Math.round((me.nitro == null ? 1 : me.nitro) * 100) + "%"; }
     if (S.mode === "foot") { me.v = 0; UY.ped.step(ped, j, S.camA + Math.PI + S.cy, !!hd.run, dt, (x, z) => hitW(x, z) || carHit(me, x, z) || cars.some((c) => carHit(c, x, z)) || (taxi && !taxi.mine && carHit(taxi, x, z)) || (park && carHit(park, x, z))); }
-    else { const k = CAR.step(me, inp, dt, hitAll, wet); if (k > 4) { S.shake = .35; AU.hit(k); X.hap("heavy"); } }
+    else if (S.g3) { me.v = 0; } else { const k = CAR.step(me, inp, dt, hitAll, wet); if (k > 4) { S.shake = .35; AU.hit(k); X.hap("heavy"); } }
     // yo'l harakati
     const all = [...cars, me]; if (taxi && !taxi.mine) all.push(taxi); if (ped) all.push({ x: ped.x, z: ped.z, v: 0 }); for (const n of npcs) all.push({ x: n.x, z: n.z, v: 0 });
     for (const c of cars) { if (c === pol && chase) continue; TR.drive(G, c, dt, all); if (Math.hypot(c.x - me.x, c.z - me.z) > 420) spawnAt(c, 140, 300); }
@@ -437,7 +442,7 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
     if (nav) { const pl = 1 + Math.sin(S.t * 3) * .12; G2.push({ p: [nav.dest[0], 3, nav.dest[1]], c: [.2, 1.2, .4], s: 8 * pl }); }
     for (const r of radars) if (r.flash > 0) G2.push({ p: [r.px, 4.2, r.pz], c: [3, 3, 3], s: 9 });
     if (job) { const pl = 1 + Math.sin(S.t * 4) * .15, T = jtg(); G2.push({ p: [T[0], 2.5, T[1]], c: [1, .75, .1], s: 9 * pl }, { p: [T[0], 7, T[1]], c: [1, .6, .05], s: 5 * pl }); }
-    E.dynG = G2; E.dynL = L.slice(0, 3);
+    E.dynG = G2; E.dynL = L.slice(0, 3); if (S.g3) { E.dynL.unshift({ p: [S.g3.x, 2.6, S.g3.z], c: [1.6, 1.25, .9], always: 1 }); G2.push({ p: [S.g3.x, 2.75, S.g3.z], c: [1, .85, .6], s: .6 }); }
   }
   function camera(dt) {
     const E = X.E, C = E.cam, k = 1 - Math.exp(-10 * dt);
@@ -446,6 +451,7 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
       C.tx += (ped.x - C.tx) * k; C.tz += (ped.z - C.tz) * k; C.ty = 1.5 + ped.y; C.yaw = S.camA + Math.PI + S.cy; C.pitch += (S.cp - C.pitch) * k; C.dist += (S.fd2 + (ped.run ? .8 : 0) - C.dist) * k; C.fov = E.cam.fov0 || C.fov; return; }
     let da = me.a - S.camA; da = Math.atan2(Math.sin(da), Math.cos(da)); S.camA += da * (1 - Math.exp(-4 * dt));
     if (performance.now() - S.lastDrag > 2500) S.cy *= Math.pow(.3, dt);
+    if (S.cam === "gar" && S.g3) { if (!document.querySelector(".sheet")) gar3(false); else { if (S.garG && !(X.E.inst.gar3 && X.E.inst.gar3.length)) gar3(true); C.tx = S.g3.x; C.tz = S.g3.z; C.ty = .35 + me.y; C.yaw = S.g3.a + .62 + Math.sin(S.t * .25) * .12; C.pitch = .3; C.dist = 3.55; C.fov = 1.45; return; } }
     if (S.cam === "in") { const t = CAR.w(me, -.38 * -1, 1.0, 12); C.tx = t[0]; C.tz = t[2]; C.ty = 1.0 + me.y; C.yaw = me.a + Math.PI + S.cy * .5; C.pitch = .03; C.dist = 11.6; C.fov = 1.1; }
     else if (S.cam === "side") { C.tx += (me.x - C.tx) * k; C.tz += (me.z - C.tz) * k; C.ty = 1.0 + me.y; C.yaw = S.camA + Math.PI / 2 + S.cy; C.pitch += (.16 - C.pitch) * k; C.dist += (8 - C.dist) * k; C.fov = E.cam.fov0 || C.fov; }
     else if (S.cam === "free") { C.tx += (me.x - C.tx) * k; C.tz += (me.z - C.tz) * k; C.ty = 1.3; C.yaw = S.fy; C.pitch = S.fp; C.dist = S.fd; C.fov = E.cam.fov0 || C.fov; }
