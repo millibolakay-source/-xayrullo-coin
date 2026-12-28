@@ -60,12 +60,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 <div class="osm">© OpenStreetMap hissadorlari</div>
 <div class="sheet" id="sh"></div>
 <div class="load" id="load"><div class="spin"></div><div id="loadT">Yuklanmoqda…</div></div>
-<script src="/uy3d.js?v=30"></script><script src="/uy-glb.js?v=16"></script><script src="/uy-car.js?v=17"></script><script src="/uy-ped.js?v=14"></script><script src="/uy-city.js?v=1"></script><script src="/uy-traffic.js?v=17"></script><script src="/uy-audio.js?v=14"></script><script src="/uy-hud.js?v=19"></script><script src="/uy-game.js?v=37"></script>
+<script src="/uy3d.js?v=30"></script><script src="/uy-glb.js?v=16"></script><script src="/uy-car.js?v=17"></script><script src="/uy-ped.js?v=14"></script><script src="/uy-city.js?v=1"></script><script src="/uy-traffic.js?v=17"></script><script src="/uy-audio.js?v=14"></script><script src="/uy-hud.js?v=19"></script><script src="/uy-game.js?v=38"></script>
 <script>
 (function(){
 const TG=window.Telegram&&Telegram.WebApp;try{TG.ready();TG.expand();TG.disableVerticalSwipes&&TG.disableVerticalSwipes()}catch(e){}
 let SESS="";try{SESS=localStorage.getItem("xc_sess")||""}catch(e){}
-const INIT=TG&&TG.initData?TG.initData:(SESS?"sess:"+SESS:"");
+const INIT=TG&&TG.initData?TG.initData:(SESS?"sess:"+SESS:"");const MPURL=(()=>{try{return localStorage.getItem("uy_mp")||""}catch(e){return ""}})()||""; // 🌆 shahar serveri manzili (keyin qo'yiladi)
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n||0).toLocaleString("ru-RU");
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -435,7 +435,7 @@ let PREV="pick";
 const GCTX={E,RW,api,toast,hap,hit:hitBld,
  roads:()=>AREA.r.map(([t,ll,n,ow,mx])=>[t,ll.map(([a,b])=>toXZ(a,b)),n||"",ow||0,mx||0]),
  pois:()=>(AREA.p||[]).filter(p=>p[1]).map(([k,n,la,lo])=>{const[x,z]=toXZ(la,lo);return{x,z,name:n}}),
- garage:()=>GARS&&GARM&&GARM.body?GARS:null,homeXZ:()=>{if(!HOME||!HOME.lat)return null;const h=toXZ(HOME.lat,HOME.lon);return Math.hypot(h[0],h[1])<1500?h:null},travel,vils:()=>VIL.map(v=>v[0]),lms:()=>LMS,lmIn:()=>LMA,lmAll:()=>Object.entries(LMS).map(([k,v])=>{const[x,z]=toXZ(v.ll[0],v.ll[1]);const on=LMA.find(L=>L.key===k);return{key:k,n:v.n,m:v.m,x:on?on.x:x,z:on?on.z:z,here:!!on}}),inCity:()=>LMA.length>0,bal:()=>ME&&ME.bal,setMe:m=>{if(m){ME=m;showBal()}},confetti:()=>confetti(innerWidth/2,innerHeight*.4),
+ toLL:(x,z)=>[O.lat-z/O.k2,O.lon+x/O.k1],toXZ:(a,b)=>toXZ(a,b),init:()=>INIT,mpURL:()=>MPURL,garage:()=>GARS&&GARM&&GARM.body?GARS:null,homeXZ:()=>{if(!HOME||!HOME.lat)return null;const h=toXZ(HOME.lat,HOME.lon);return Math.hypot(h[0],h[1])<1500?h:null},travel,vils:()=>VIL.map(v=>v[0]),lms:()=>LMS,lmIn:()=>LMA,lmAll:()=>Object.entries(LMS).map(([k,v])=>{const[x,z]=toXZ(v.ll[0],v.ll[1]);const on=LMA.find(L=>L.key===k);return{key:k,n:v.n,m:v.m,x:on?on.x:x,z:on?on.z:z,here:!!on}}),inCity:()=>LMA.length>0,bal:()=>ME&&ME.bal,setMe:m=>{if(m){ME=m;showBal()}},confetti:()=>confetti(innerWidth/2,innerHeight*.4),
  onExit:()=>{if(TRAV)return;MODE=PREV;Object.assign(E.cam,{dist:46,pitch:.55});if(MODE==="build"&&HOME)sheetBuild();else if(MODE==="pick")sheetPick();else sheetStart();E.dirty=true}};
 $("cityb").onclick=()=>{if(!CAT){toast("Biroz kuting");return}hap("medium");PREV=MODE==="drive"?PREV:MODE;travel("city")};
 $("car").onclick=()=>{if(!AREA){toast("Avval xarita yuklansin");return}PREV=MODE;MODE="drive";SEL=null;rebuildMine();if(!UY.game.start(GCTX)){MODE=PREV;return}hap("heavy")};

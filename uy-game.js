@@ -40,7 +40,7 @@
     X.toast("🕹 GAZ / TORMOZ — pedallar. To'xtab, tormozni qayta bossangiz — orqaga. 🗺 Minimapni bosing — xarita"); return true;
   }
   function stop() {
-    if (!S.on) return; S.on = false; const E = X.E; AU.stop();
+    if (!S.on) return; S.on = false; const E = X.E; AU.stop(); if (MP.ws) try { MP.ws.onclose = null; MP.ws.close(); } catch (e) {} MP.ws = null; MP.peers.clear(); const tg = document.getElementById("mpTags"); if (tg) tg.innerHTML = "";
     for (const l of ["car", "car_in", "park", "taxi", "radar", "tlight", "stop", "tb", ...cars.map((c) => c.layer)]) { E.setLayer(l, {}); delete E.xf[l]; delete E.hidden[l]; }
     cars = []; pol = null; taxi = null; UY.ped.hide(true); ped = null; npcs = []; S.mode = "car"; E.dynG = []; E.dynL = []; E.dynP = []; E.carS = []; E.head = null; E.shTight = false; E.cam.ty = 0; if (E.cam.fov0) E.cam.fov = E.cam.fov0; HUD.sheet(null); HUD.pop(null); HUD.show(false); bubbles.forEach((b) => b.el.remove()); bubbles = [];
     if (job) X.api("uy_job", { act: "cancel" }); job = null; X.onExit && X.onExit(me);
@@ -211,8 +211,37 @@ ${Object.entries(TAR).map(([k, v]) => `<div class="it"><div><b>${v.n}${v.m > 1 ?
     if (!force && document.querySelector(".hud .pop")) return HUD.pop(null);
     const b = (k, i, t, on, cl) => `<button data-m="${k}" class="${on ? "on" : ""} ${cl || ""}">${i}<span>${t}</span></button>`;
     HUD.pop(b("sigL", "⬅️", "Chap", S.sig === -1) + b("hazard", "⚠️", "Avariya", S.sig === 2, "red") + b("sigR", "➡️", "O'ng", S.sig === 1) + b("hand", "🅿️", "Qo'l t.", S.hand)
-      + b("light", "💡", "Fara", S.fara) + b("beam", "🔦", "Ishora") + b("horn", "📯", "Signal") + b("jobs", "💼", "Ish") + b("map", "🗺", "Xarita") + b("city", "🏙", "Toshkent") + b("unstuck", "↺", "Yo'lga") + b("x", "✖️", "Yopish")).onclick = (e) => { const t = e.target.closest("[data-m]"); if (!t) return; const k = t.dataset.m; if (k === "x") return HUD.pop(null); act(k); if (k !== "map" && k !== "jobs" && k !== "city") more(true); };
+      + b("light", "💡", "Fara", S.fara) + b("beam", "🔦", "Ishora") + b("horn", "📯", "Signal") + b("jobs", "💼", "Ish") + b("chat", "💬", "Chat") + b("map", "🗺", "Xarita") + b("city", "🏙", "Toshkent") + b("unstuck", "↺", "Yo'lga") + b("x", "✖️", "Yopish")).onclick = (e) => { const t = e.target.closest("[data-m]"); if (!t) return; const k = t.dataset.m; if (k === "x") return HUD.pop(null); act(k); if (k !== "map" && k !== "jobs" && k !== "city" && k !== "chat") more(true); };
   }
+  // 🌆 do'stlar bilan bitta shahar: boshqa o'yinchilar real vaqtda (city/ server). ID yuborilmaydi — faqat ism.
+  const MP = { ws: null, peers: new Map(), log: [], room: "", st: 0, try: 0, lay: {}, peds: [] };
+  function mpRoom() { if (!me && !ped) return ""; const P = S.mode === "car" ? me : ped, [la, lo] = X.toLL(P.x, P.z); return `c${Math.floor(la / .03)}_${Math.floor(lo / .03)}`; }
+  function mpConn() { const U = X.mpURL && X.mpURL(); if (!U || !X.init || !X.init()) return; const room = mpRoom(); if (!room) return;
+    if (MP.ws && MP.room === room && MP.ws.readyState <= 1) return; if (MP.ws) try { MP.ws.onclose = null; MP.ws.close(); } catch (e) {} MP.peers.clear(); MP.room = room; MP.try++;
+    let ws; try { ws = new WebSocket(U.replace(/^http/, "ws").replace(/\/$/, "") + `/ws?room=${room}&init=${encodeURIComponent(X.init())}`); } catch (e) { return; } MP.ws = ws;
+    ws.onmessage = (e) => { let d; try { d = JSON.parse(e.data); } catch (er) { return; }
+      if (d.t === "hi") { MP.try = 0; for (const p of d.list || []) mpUp(p); X.toast(`🌆 Shaharda: ${d.list.length + 1} kishi`); }
+      else if (d.t === "p") mpUp(d); else if (d.t === "bye") MP.peers.delete(d.s);
+      else if (d.t === "c") { MP.log.push([d.n, d.txt]); if (MP.log.length > 30) MP.log.shift(); const p = MP.peers.get(d.s); if (p) bub(d.txt.slice(0, 60), p); if (d.s !== MP.me) X.toast(`💬 ${d.n}: ${d.txt}`); if (document.querySelector(".sheet [data-chat]")) chat(); } if (d.t === "hi") MP.me = d.me; };
+    ws.onclose = () => { MP.ws = null; MP.peers.clear(); }; }
+  function mpUp(d) { const [x, z] = X.toXZ(d.la, d.lo); let p = MP.peers.get(d.s); if (!p) { p = { x, z, a: d.a, y: 0 }; MP.peers.set(d.s, p); } Object.assign(p, { n: d.n, tx: x, tz: z, ta: d.a, v: d.v, m: d.m, k: d.k, c: d.c, seen: S.t }); }
+  function mpStep(dt) { const U = X.mpURL && X.mpURL(); if (!U) return; MP.st -= dt;
+    if (MP.st <= 0) { MP.st = .25; if (!MP.ws || MP.room !== mpRoom()) { if (S.t > (MP.next || 0)) { MP.next = S.t + Math.min(30, 2 + MP.try * 3); mpConn(); } }
+      else if (MP.ws.readyState === 1) { const P = S.mode === "car" ? me : ped, [la, lo] = X.toLL(P.x, P.z), t = tune(); MP.ws.send(JSON.stringify({ t: "p", la, lo, a: P.a, v: P.v || 0, m: S.mode === "car" ? "car" : "ped", k: S.gar.sel, c: t.col >= 0 ? TCOL[t.col][0] : "" })); } }
+    const E = X.E, L = {}; MP.peds = []; for (const [s, p] of MP.peers) { if (S.t - p.seen > 8) { MP.peers.delete(s); continue; } const f = Math.min(1, dt * 8); p.x += (p.tx - p.x) * f; p.z += (p.tz - p.z) * f; let da = p.ta - p.a; da = Math.atan2(Math.sin(da), Math.cos(da)); p.a += da * f;
+      if (p.m !== "car") { const q = p.pd || (p.pd = UY.ped.mk(p.x, p.z, p.a)); q.x = p.x; q.z = p.z; q.a = p.a; q.v = p.v || 0; q.run = q.v > 3; q.ph += q.v * dt * 2.6; MP.peds.push(q); continue; }
+      const k = p.k === "s0" || !p.k ? "player" : p.k, ly = "mp_" + k; if (!MP.lay[ly]) { MP.lay[ly] = 1; setLayer(ly, k); }
+      const c = Math.cos(p.a), sn = Math.sin(p.a); (L[ly] = L[ly] || { m: [], t: [] }).m.push(new Float32Array([c, 0, -sn, 0, 0, 1, 0, 0, sn, 0, c, 0, p.x, 0, p.z, 1])); L[ly].t.push(p.c ? [...hex3(p.c), -1] : [1, 1, 1, 0]); }
+    for (const ly in MP.lay) { E.inst[ly] = L[ly] ? L[ly].m : []; E.tint[ly] = L[ly] ? L[ly].t : null; } mpTags(); }
+  function mpTags() { let box = document.getElementById("mpTags"); if (!box) { box = document.createElement("div"); box.id = "mpTags"; box.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:5"; document.body.appendChild(box); }
+    let h = ""; for (const [, p] of MP.peers) { const q = X.E.project([p.x, p.m === "car" ? 2 : 2.1, p.z]); if (!q || q[2] > 120) continue; h += `<div style="position:absolute;left:${q[0]}px;top:${q[1]}px;transform:translate(-50%,-100%);background:rgba(0,0,0,.55);color:#fff;font:600 12px system-ui;padding:2px 7px;border-radius:8px;white-space:nowrap">${esc(p.n || "")}</div>`; } box.innerHTML = h; }
+  function chat() { const on = MP.ws && MP.ws.readyState === 1, U = X.mpURL && X.mpURL();
+    const sh = HUD.sheet(`<h3 data-chat>💬 Shahar chati</h3><p style="font-size:13px;opacity:.8">${!U ? "Shahar serveri hali ulanmagan." : on ? `Yoningizda: ${MP.peers.size} o'yinchi. Xabar shu hududdagi hammaga boradi.` : "Ulanmoqda…"}</p>
+      <div style="max-height:30vh;overflow:auto;font-size:14px;margin-bottom:8px">${MP.log.map(([n, t]) => `<div style="margin:3px 0"><b>${esc(n)}:</b> ${esc(t)}</div>`).join("") || "<i style=\"opacity:.6\">Hali xabar yo'q</i>"}</div>
+      <div style="display:flex;gap:6px"><input id="mpIn" maxlength="160" placeholder="Xabar yozing…" style="flex:1;padding:10px;border-radius:10px;border:0;background:rgba(255,255,255,.1);color:#fff;font-size:16px"><button data-send style="flex:none;width:auto;padding:10px 14px">Yuborish</button></div><button class="cl">Yopish</button>`);
+    const inp = sh.querySelector("#mpIn"), send = () => { const v = inp.value.trim(); if (!v || !on) return; MP.ws.send(JSON.stringify({ t: "c", txt: v })); inp.value = ""; };
+    inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") send(); }; inp.onkeyup = (e) => e.stopPropagation();
+    sh.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.classList.contains("cl")) return HUD.sheet(null); if (b.dataset.send !== undefined) send(); }; }
   // ↺ tiqilib qolganda: eng yaqin yo'lga qaytarish
   function unstuck() { if (S.mode !== "car") return; const n = G.near(me.x, me.z); if (n < 0) return; const nb = G.adj[n][0] || [...und[n]].map((v) => [v])[0]; const B = nb ? G.N[nb[0]] : null; const [x, z] = nb ? TR.laneP(G, nb[0], n, G.lo(nb[0], n)) : G.N[n];
     me.x = x; me.z = z; if (B) me.a = me.h = Math.atan2(x - B[0], z - B[1]); me.v = 0; S.rev = false; S.stuckT = 0; HUD.set("hCtx", "", false); X.hap("medium"); X.toast("↺ Yo'lga qaytdingiz"); }
@@ -230,6 +259,7 @@ ${Object.entries(TAR).map(([k, v]) => `<div class="it"><div><b>${v.n}${v.m > 1 ?
     if (a === "cam") { const L = ["out", "side", "in", "free"], i = (L.indexOf(S.cam) + 1) % L.length; S.cam = L[i]; if (S.cam === "free") { S.fd = 40; S.fy = E.cam.yaw; S.fp = .7; } HUD.set("hCam", ["🎥", "↔️", "🪑", "🕊"][i]); return X.toast({ out: "🎥 Tashqi kamera", side: "↔️ Yon kamera", in: "🪑 Salon ko'rinishi", free: "🕊 Erkin kamera — barmoq bilan aylantiring" }[S.cam]); }
     if (a === "set") return settings();
     if (a === "more") return more();
+    if (a === "chat") { HUD.pop(null); return chat(); }
     if (a === "map") { HUD.pop(null); return bigMap(); }
     if (a === "close") { HUD.pop(null); HUD.sheet(null); return; }
     if (a === "lim") { S.viol = !S.viol; try { localStorage.setItem("uy_viol", S.viol ? "1" : "0"); } catch (_) {} limCls(); X.hap(); return X.toast(S.viol ? "🚦 Qoidabuzarliklarni qayd etish: YOQILGAN" : "😌 Qoidabuzarliklarni qayd etish: O'CHIRILGAN — jarima va radar yo'q"); }
@@ -378,7 +408,7 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
   function carHit(c, x, z) { if (!c) return false; const dx = x - c.x, dz = z - c.z, co = Math.cos(c.a), si = Math.sin(c.a); return Math.abs(dx * co - dz * si) < (c.bus ? 1.4 : 1.15) && Math.abs(dx * si + dz * co) < (c.bus ? 6.1 : 2.45); }
   function hitAll(x, z) { if (hitW(x, z)) return true; if (park && Math.hypot(park.x - x, park.z - z) < 2.3) return true; for (const c of cars) if (c !== me && carHit(c, x, z)) return true; if (taxi && !taxi.mine && taxi !== me && carHit(taxi, x, z)) return true; return false; }
   function step(dt) {
-    if (!S.on) return; const E = X.E, j = HUD.joy, wet = E.weather === "rain"; frame++; perf(); S.t += dt; boostCd = Math.max(0, boostCd - dt);
+    if (!S.on) return; const E = X.E, j = HUD.joy, wet = E.weather === "rain"; frame++; perf(); S.t += dt; boostCd = Math.max(0, boostCd - dt); try { mpStep(dt); } catch (e) {}
     // soat: 4 soniya = 1 o'yin daqiqasi
     S.clock = (S.clock + dt * .25) % 1440; const ph = phase(); if (ph !== (E.tod || 0)) tod(ph);
     if (frame % 15 === 0) { HUD.set("hClk", `🕘 ${String(Math.floor(S.clock / 60)).padStart(2, "0")}:${String(Math.floor(S.clock % 60)).padStart(2, "0")}`); street(); }
@@ -404,7 +434,7 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
     if (taxi && !taxi.mine) { if (!taxi.arrived && Math.hypot(taxi.x - me.x, taxi.z - me.z) > 11) TR.drive(G, taxi, dt, all); else { taxi.v = 0; taxi.arrived = true; } }
     // to'qnashuv: o'yinchi vs mashinalar
     for (const c of all) { if (c === me) continue; const d = Math.hypot(c.x - me.x, c.z - me.z); if (d < 3) { const kk = Math.abs(me.v - c.v * 0); if (kk > 3) { S.shake = .4; AU.hit(kk); X.hap("heavy"); } const nx = (me.x - c.x) / (d || 1), nz = (me.z - c.z) / (d || 1); me.x += nx * (3 - d) * .6; me.z += nz * (3 - d) * .6; me.v *= -.3; c.v = 0; } }
-    npcStep(dt); { const P = ped || me; UY.ped.draw([...(ped ? [ped] : []), ...npcs.filter((n) => Math.abs(n.x - P.x) < 130 && Math.abs(n.z - P.z) < 130)]); }
+    npcStep(dt); { const P = ped || me; UY.ped.draw([...(ped ? [ped] : []), ...MP.peds, ...npcs.filter((n) => Math.abs(n.x - P.x) < 130 && Math.abs(n.z - P.z) < 130)]); }
     radarCheck(dt); chaseStep(dt); lightsStep(); busStep(dt); navStep(); if (frame % 20 === 0) lmCard();
     // qatlamlar
     E.xf[me.layer] = CAR.xf(me); E.xf[me.layer + "_in"] = E.xf[me.layer]; for (const c of cars) E.xf[c.layer] = CAR.xf(c); if (taxi && !taxi.mine) E.xf.taxi = CAR.xf(taxi);
@@ -489,5 +519,5 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
   function drag(dx, dy) { S.lastDrag = performance.now(); if (S.cam === "free") { S.fy -= dx * .006; S.fp = Math.min(1.45, Math.max(.08, S.fp + dy * .004)); } else { S.cy -= dx * .006; S.cp = Math.min(.95, Math.max(.06, S.cp + dy * .004)); } }
   function pinch(f) { if (S.mode === "foot") { S.fd2 = Math.max(2.5, Math.min(14, S.fd2 * f)); return; } if (S.cam === "free") S.fd = Math.max(8, Math.min(220, S.fd * f)); else S.dist = Math.max(6, Math.min(40, S.dist * f)); }
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  UY.game = { start, stop, step, drag, pinch, get on() { return S.on; }, get dbg() { return { me, taxi, cars, G, job, S, X, npcs, ped }; } };
+  UY.game = { start, stop, step, drag, pinch, get on() { return S.on; }, get dbg() { return { me, taxi, cars, G, job, S, X, npcs, ped, MP }; } };
 })();
