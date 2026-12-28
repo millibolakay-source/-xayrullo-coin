@@ -409,6 +409,8 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
   function hitAll(x, z) { if (hitW(x, z)) return true; if (park && Math.hypot(park.x - x, park.z - z) < 2.3) return true; for (const c of cars) if (c !== me && carHit(c, x, z)) return true; if (taxi && !taxi.mine && taxi !== me && carHit(taxi, x, z)) return true; return false; }
   function step(dt) {
     if (!S.on) return; const E = X.E, j = HUD.joy, wet = E.weather === "rain"; frame++; perf(); S.t += dt; boostCd = Math.max(0, boostCd - dt); try { mpStep(dt); } catch (e) {}
+    { const P = S.mode === "car" ? me : ped; if (P && !job && !S.g3 && X.recenter) { const d = Math.hypot(P.x, P.z), fx = P.x + Math.sin(P.a) * 300, fz = P.z + Math.cos(P.a) * 300;
+      if (d > 430 && S.t > (S.pfT || 0)) { S.pfT = S.t + 6; X.prefetch(fx, fz); } if (d > 640 && S.t > (S.rcT || 0)) { S.rcT = S.t + 20; X.toast("🛣 Keyingi hudud…"); return X.recenter(P.x + Math.sin(P.a) * 120, P.z + Math.cos(P.a) * 120, P.a); } } }
     // soat: 4 soniya = 1 o'yin daqiqasi
     S.clock = (S.clock + dt * .25) % 1440; const ph = phase(); if (ph !== (E.tod || 0)) tod(ph);
     if (frame % 15 === 0) { HUD.set("hClk", `🕘 ${String(Math.floor(S.clock / 60)).padStart(2, "0")}:${String(Math.floor(S.clock % 60)).padStart(2, "0")}`); street(); }
@@ -519,5 +521,6 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
   function drag(dx, dy) { S.lastDrag = performance.now(); if (S.cam === "free") { S.fy -= dx * .006; S.fp = Math.min(1.45, Math.max(.08, S.fp + dy * .004)); } else { S.cy -= dx * .006; S.cp = Math.min(.95, Math.max(.06, S.cp + dy * .004)); } }
   function pinch(f) { if (S.mode === "foot") { S.fd2 = Math.max(2.5, Math.min(14, S.fd2 * f)); return; } if (S.cam === "free") S.fd = Math.max(8, Math.min(220, S.fd * f)); else S.dist = Math.max(6, Math.min(40, S.dist * f)); }
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  UY.game = { start, stop, step, drag, pinch, get on() { return S.on; }, get dbg() { return { me, taxi, cars, G, job, S, X, npcs, ped, MP }; } };
+  UY.game = { start, stop, step, drag, pinch, get on() { return S.on; }, face(a) { if (me && S.mode === "car") { me.a = me.h = a; S.camA = a; } },
+    get dbg() { return { me, taxi, cars, G, job, S, X, npcs, ped, MP }; } };
 })();
