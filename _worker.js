@@ -1538,6 +1538,13 @@ async function onRequest({ request, env, params }) {
       return json({ cat: { stages: UY.stages, decor: UY.decor, walls: UY.walls, roofs: UY.roofs }, oqoltin: c ? JSON.parse(c) : UY.oqoltin, home: h ? { ...pub(h), place: h.place || "" } : null, me: publicState(u) });
     }
     if (path === "uy_geo") { const q = String(body.q || "").trim().slice(0, 80); if (q.length < 2) return json({ list: [] }); return json({ list: await osmGeo(q) }); }
+    if (path === "uy_place") { // 📍 shahar/tuman joyi: OpenStreetMap Nominatim, keshlanadi
+      const n = String(body.n || "").slice(0, 40), v = String(body.v || "").slice(0, 40), k = body.k === "t" ? "t" : "s"; if (!n) return json({ msg: "Joy nomi yo'q" });
+      const key = `geo1_${k}_${v}_${n}`, c = await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(key).first(); if (c && c.v) { const o = JSON.parse(c.v); return json({ ok: true, ...o }); }
+      const base = n.replace(/[ʻʼ‘’`]/g, "'"), vv = v.replace(/[ʻʼ‘’`]/g, "'").replace(/ viloyati$/, ""), qs = k === "t" ? [`${base} tumani, ${vv}`, `${base} district, Uzbekistan`, `${base}, ${vv}, Uzbekistan`] : [`${base}, ${vv}, Uzbekistan`, `${base}, Uzbekistan`];
+      for (const q of qs) { try { const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=uz&q=${encodeURIComponent(q)}`, { headers: OSM_UA, signal: AbortSignal.timeout(8000) }); if (!r.ok) continue; const a = await r.json(); if (a && a[0]) { const o = { lat: +(+a[0].lat).toFixed(5), lon: +(+a[0].lon).toFixed(5) }; await db.prepare(`INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(key, JSON.stringify(o)).run(); return json({ ok: true, ...o }); } } catch (e) {} }
+      return json({ msg: "Joy topilmadi, keyinroq urinib ko'ring" });
+    }
     if (path === "uy_area") {
       const lat = Number(body.lat), lon = Number(body.lon);
       if (!(Math.abs(lat) <= 85 && Math.abs(lon) <= 180)) return json({ msg: "Joy noto'g'ri" });

@@ -60,7 +60,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#0b1020;color:#fff;fon
 <div class="osm">© OpenStreetMap hissadorlari</div>
 <div class="sheet" id="sh"></div>
 <div class="load" id="load"><div class="spin"></div><div id="loadT">Yuklanmoqda…</div></div>
-<script src="/uy3d.js?v=30"></script><script src="/uy-glb.js?v=16"></script><script src="/uy-car.js?v=17"></script><script src="/uy-ped.js?v=14"></script><script src="/uy-city.js?v=1"></script><script src="/uy-traffic.js?v=17"></script><script src="/uy-audio.js?v=14"></script><script src="/uy-hud.js?v=19"></script><script src="/uy-game.js?v=39"></script>
+<script src="/uy3d.js?v=30"></script><script src="/uy-glb.js?v=16"></script><script src="/uy-car.js?v=17"></script><script src="/uy-ped.js?v=14"></script><script src="/uy-city.js?v=1"></script><script src="/uy-traffic.js?v=17"></script><script src="/uy-audio.js?v=14"></script><script src="/uy-hud.js?v=19"></script><script src="/uy-game.js?v=40"></script>
 <script>
 (function(){
 const TG=window.Telegram&&Telegram.WebApp;try{TG.ready();TG.expand();TG.disableVerticalSwipes&&TG.disableVerticalSwipes()}catch(e){}
@@ -443,6 +443,7 @@ async function placeAll(){for(const L of LMA){E.setLayer("lm_"+L.key,{});E.inst[
   const ly="lm_"+key;E.setLayer(ly,r.body);const c=Math.cos(a),sn=Math.sin(a);E.inst[ly]=[new Float32Array([c,0,-sn,0,0,1,0,0,sn,0,c,0,x,0,z,1])];LMA.push({key,x,z,a,h:Math.max(sx,sz)/2+3,size:r.size,...L})}h1Last="";if(typeof MOD!=="undefined"&&MOD.some(o=>LMA.some(Q=>Math.hypot(o.x-Q.x,o.z-Q.z)<Q.h*1.42+Math.hypot(o.w,o.d)/2)))buildWorld();E.dirty=true}
 async function travel(key){TRAV=true;UY.game.stop();TRAV=false;let ok,foc=null;TKEY=key==="home"?null:key;
  if(key==="home"){for(const L of LMA){E.setLayer("lm_"+L.key,{});E.inst["lm_"+L.key]=[]}LMA=[];ok=HOME&&HOME.lat?await loadArea(HOME.lat,HOME.lon,HOME.place):await loadArea(CAT.oqoltin[0],CAT.oqoltin[1],"Oqoltin MFY");if(ok&&HOME&&HOME.lat){const[x,z]=toXZ(HOME.lat,HOME.lon);Object.assign(E.cam,{tx:x,tz:z})}}
+ else if(/^geo:/.test(key)){let q;try{q=JSON.parse(key.slice(4))}catch(e){q=null}loading(true,"📍 Joy qidirilmoqda…");const r=q&&await api("uy_place",q);if(!r||!r.ok){loading(false);toast((r&&r.msg)||"Joy topilmadi");sheetPick();return}TKEY=null;ok=await loadArea(r.lat,r.lon,q.n+(q.k==="t"?" tumani":""));if(ok){await placeAll();Object.assign(E.cam,{tx:0,tz:0})}}
  else{const vi=/^vil:/.test(key)?VIL[+key.slice(4)]:null,ll=vi?[vi[1],vi[2]]:key==="city"?TC:LMS[key].ll;ok=await loadArea(ll[0],ll[1],vi?vi[0]:key==="city"?"Toshkent markazi":LMS[key].n);if(ok){await placeAll();foc=LMA.find(L=>L.key===key)||LMA[0];if(foc)Object.assign(E.cam,{tx:foc.x+Math.sin(foc.a+1.57)*(foc.h+25),tz:foc.z+Math.cos(foc.a+1.57)*(foc.h+25)});else Object.assign(E.cam,{tx:0,tz:0})}}
  if(!ok){sheetPick();return}MODE="drive";SEL=null;if(!UY.game.start(GCTX)){sheetPick();return}hap("heavy")}
 // 🛣 uzluksiz dunyo: hudud chetiga yetganda keyingi hudud oldindan yuklanadi va o'tiladi
