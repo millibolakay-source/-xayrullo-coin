@@ -1587,6 +1587,10 @@ async function onRequest({ request, env, params }) {
         if (body.act === "buy") { const it = GAR[id]; if (!it) return json({ msg: "Topilmadi" }); if (gar.own.includes(id)) return json({ msg: "Bu mashina sizda bor" });
           if (!(await spend(it.c))) return json({ msg: "Tanga yetmaydi 🙂 Taksi va yetkazishda ishlang" }); gar.own.push(id); gar.sel = id; await putk(GK, gar);
           const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return json({ ok: true, gar, me: publicState(f) }); }
+        if (body.act === "fix") { // 🔧 urilgan mashinani ta'mirlash — faqat o'yin tangasi (1% = 50 tanga)
+          const d = Math.max(0, Math.min(100, Math.round(Number(body.dmg) || 0))); if (d < 1) return json({ msg: "Mashina butun 🙂" }); const cost = d * 50;
+          if (!(await spend(cost))) return json({ msg: `Ta'mirlashga ${cost} tanga kerak 🙂 Taksi va yetkazishda ishlang` });
+          const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); return json({ ok: true, cost, me: publicState(f) }); }
         if (body.act === "sel") { if (!gar.own.includes(id)) return json({ msg: "Avval sotib oling" }); gar.sel = id; await putk(GK, gar); }
         if (body.act === "tune") { // 🔧 tuning: rang, dvigatel, turbo — faqat o'yin tangalariga
           if (!gar.own.includes(id)) return json({ msg: "Avval sotib oling" }); const k = String(body.k || ""), v = Math.floor(Number(body.v)); gar.tune = gar.tune || {}; const t = gar.tune[id] || { col: -1, eng: 0, tur: 0 };

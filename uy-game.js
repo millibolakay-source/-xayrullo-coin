@@ -50,7 +50,7 @@
   // 🔧 tuning: rang (10 xil), dvigatel va turbo darajalari
   const TCOL = [["#d8dde3", "Kumush"], ["#0f0f12", "Qora"], ["#c40d0d", "Qizil"], ["#e2571f", "To'q sariq"], ["#e8c21a", "Sariq"], ["#1f8a3c", "Yashil"], ["#13b5c9", "Moviy"], ["#1a47b8", "Ko'k"], ["#6a2bb5", "Binafsha"], ["#e23f8f", "Pushti"]];
   const tune = (id) => (S.gar.tune && S.gar.tune[id || S.gar.sel]) || { col: -1, eng: 0, tur: 0 }, hex3 = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-  const PAL0 = {}; function applyCar() { const g = curCar(), t = tune(g.id); if (g.id === "s4") loadGelik(); me.spd = g.spd * (1 + .06 * t.eng); me.acc = g.acc * (1 + .1 * t.tur);
+  const PAL0 = {}; function applyCar() { const g = curCar(), t = tune(g.id); if (g.id === "s4") loadGelik(); me.spd = me.spdB = g.spd * (1 + .06 * t.eng); me.acc = g.acc * (1 + .1 * t.tur);
     const glb = g.id === "s0" || g.id === "s4", col = t.col >= 0 ? hex3(TCOL[t.col][0]) : null; if (!glb && CAR.PAL[g.id]) { PAL0[g.id] = PAL0[g.id] || CAR.PAL[g.id]; CAR.PAL[g.id] = col ? col.map((v) => Math.pow(v, 1.4)) : PAL0[g.id]; }
     setLayer("car", g.id === "s0" ? "player" : g.id, true); X.E.tint.car = glb && col ? [[...col, -1]] : null; X.E.dirty = true; }
   // 🛠 3D garaj: Garaj ochilganda mashina garaj ichida turadi, kamera ichkarida aylanadi
@@ -227,7 +227,7 @@ ${Object.entries(TAR).map(([k, v]) => `<div class="it"><div><b>${v.n}${v.m > 1 ?
     if (!force && document.querySelector(".hud .pop")) return HUD.pop(null);
     const b = (k, i, t, on, cl) => `<button data-m="${k}" class="${on ? "on" : ""} ${cl || ""}">${i}<span>${t}</span></button>`;
     HUD.pop(b("sigL", "⬅️", "Chap", S.sig === -1) + b("hazard", "⚠️", "Avariya", S.sig === 2, "red") + b("sigR", "➡️", "O'ng", S.sig === 1) + b("hand", "🅿️", "Qo'l t.", S.hand)
-      + b("light", "💡", "Fara", S.fara) + b("beam", "🔦", "Ishora") + b("horn", "📯", "Signal") + b("jobs", "💼", "Ish") + b("chat", "💬", "Chat") + b("map", "🗺", "Xarita") + b("city", "🏙", "Toshkent") + b("unstuck", "↺", "Yo'lga") + b("x", "✖️", "Yopish")).onclick = (e) => { const t = e.target.closest("[data-m]"); if (!t) return; const k = t.dataset.m; if (k === "x") return HUD.pop(null); act(k); if (k !== "map" && k !== "jobs" && k !== "city" && k !== "chat") more(true); };
+      + b("light", "💡", "Fara", S.fara) + b("beam", "🔦", "Ishora") + b("horn", "📯", "Signal") + b("jobs", "💼", "Ish") + b("chat", "💬", "Chat") + b("map", "🗺", "Xarita") + b("city", "🏙", "Toshkent") + b("fix", "🔧", "Ta'mir" + (S.dmg >= 1 ? " " + Math.round(S.dmg) + "%" : "")) + b("unstuck", "↺", "Yo'lga") + b("x", "✖️", "Yopish")).onclick = (e) => { const t = e.target.closest("[data-m]"); if (!t) return; const k = t.dataset.m; if (k === "x") return HUD.pop(null); act(k); if (k !== "map" && k !== "jobs" && k !== "city" && k !== "chat" && k !== "fix") more(true); };
   }
   // 🌆 do'stlar bilan bitta shahar: boshqa o'yinchilar real vaqtda (city/ server). ID yuborilmaydi — faqat ism.
   const MP = { ws: null, peers: new Map(), log: [], room: "", st: 0, try: 0, lay: {}, peds: [] };
@@ -263,8 +263,16 @@ ${Object.entries(TAR).map(([k, v]) => `<div class="it"><div><b>${v.n}${v.m > 1 ?
     me.x = x; me.z = z; if (B) me.a = me.h = Math.atan2(x - B[0], z - B[1]); me.v = 0; S.rev = false; S.stuckT = 0; HUD.set("hCtx", "", false); X.hap("medium"); X.toast("↺ Yo'lga qaytdingiz"); }
 
   // --- tugmalar ---
+  // 💥 urilish: shikast to'planadi (tezlik pasayadi), Yana → 🔧 Ta'mir — o'yin tangasiga
+  try { S.dmg = Math.min(100, +localStorage.getItem("uy_dmg") || 0); } catch (e) { S.dmg = 0; }
+  function hurt(k) { if (S.mode !== "car" || me.layer !== "car") return; const was = S.dmg || 0; S.dmg = Math.min(100, was + Math.min(18, (k - 3) * 1.3)); try { localStorage.setItem("uy_dmg", S.dmg.toFixed(1)); } catch (e) {}
+    if (Math.floor(S.dmg / 10) > Math.floor(was / 10)) { HUD.set("hWarn", `💥 Mashina shikastlandi: ${Math.round(S.dmg)}% · Ta'mirlash: ${Math.round(S.dmg) * 50} tanga`, true); msgT = 3.5; } }
+  async function fixCar(go) { const d = Math.round(S.dmg || 0); if (d < 1) return X.toast("🔧 Mashina butun"); if (S.mode !== "car" || me.layer !== "car") return X.toast("O'z mashinangizda bo'ling");
+    if (!go) { HUD.sheet(`<h3>🔧 Ta'mirlash</h3><p>Shikast: <b>${d}%</b>. Tezlik ${Math.round(d / 2.6)}% ga kamaygan.</p><button class="go" data-fix>🔧 Ta'mirlash — ${d * 50} tanga</button><button class="go2" data-x>Keyinroq</button>`).onclick = (e) => { if (e.target.closest("[data-fix]")) fixCar(1); else if (e.target.closest("[data-x]")) HUD.sheet(null); }; return; }
+    const r = await X.api("uy_garage", { act: "fix", dmg: d }); if (!r || r.msg) return X.toast((r && r.msg) || "Xato"); S.dmg = 0; try { localStorage.setItem("uy_dmg", "0"); } catch (e) {} if (r.me) { X.setMe(r.me); bal(); AU.coin(); } HUD.sheet(null); X.toast(`✅ Mashina tuzatildi (−${r.cost} tanga)`); X.hap("medium"); }
   function act(a, v) {
     const E = X.E;
+    if (a === "fix") return fixCar();
     if (a === "touch") return AU.init();
     if (a === "exit") return stop();
     if (a === "out") { if (S.mode !== "car") return ctx(); if (Math.abs(me.v) > 2) return X.toast("🛑 Avval to'xtang"); const p = CAR.w(me, 1.45, 0, .2); ped = UY.ped.mk(p[0], p[2], me.a); S.mode = "foot"; me.v = 0; S.cam = "out"; S.cy = 0; S.cp = .22; S.camA = me.a; HUD.foot(true); HUD.set("hCam", "🎥"); X.hap("medium"); return; }
@@ -445,13 +453,13 @@ ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z ma
     if (S.mode === "car" && gas > .5 && Math.abs(me.v) < .6) S.stuckT += dt; else if (Math.abs(me.v) > 2) S.stuckT = 0;
     if (frame % 6 === 0) { const nb = HUD.el("hNit"); if (nb) nb.style.width = Math.round((me.nitro == null ? 1 : me.nitro) * 100) + "%"; }
     if (S.mode === "foot") { me.v = 0; UY.ped.step(ped, j, S.camA + Math.PI + S.cy, !!hd.run, dt, (x, z) => hitW(x, z) || carHit(me, x, z) || cars.some((c) => carHit(c, x, z)) || (taxi && !taxi.mine && carHit(taxi, x, z)) || (park && carHit(park, x, z))); }
-    else if (S.g3) { me.v = 0; } else { const k = CAR.step(me, inp, dt, hitAll, wet); if (k > 4) { S.shake = .35; AU.hit(k); X.hap("heavy"); } }
+    else if (S.g3) { me.v = 0; } else { if (me.spdB) me.spd = me.spdB * (1 - (S.dmg || 0) / 260); const k = CAR.step(me, inp, dt, hitAll, wet); if (k > 4) { S.shake = .35; AU.hit(k); X.hap("heavy"); hurt(k); } }
     // yo'l harakati
     const all = [...cars, me]; if (taxi && !taxi.mine) all.push(taxi); if (ped) all.push({ x: ped.x, z: ped.z, v: 0 }); for (const n of npcs) all.push({ x: n.x, z: n.z, v: 0 });
     for (const c of cars) { if (c === pol && chase) continue; TR.drive(G, c, dt, all); if (Math.hypot(c.x - me.x, c.z - me.z) > 420) spawnAt(c, 140, 300); }
     if (taxi && !taxi.mine) { if (!taxi.arrived && Math.hypot(taxi.x - me.x, taxi.z - me.z) > 11) TR.drive(G, taxi, dt, all); else { taxi.v = 0; taxi.arrived = true; } }
     // to'qnashuv: o'yinchi vs mashinalar
-    for (const c of all) { if (c === me) continue; const d = Math.hypot(c.x - me.x, c.z - me.z); if (d < 3) { const kk = Math.abs(me.v - c.v * 0); if (kk > 3) { S.shake = .4; AU.hit(kk); X.hap("heavy"); } const nx = (me.x - c.x) / (d || 1), nz = (me.z - c.z) / (d || 1); me.x += nx * (3 - d) * .6; me.z += nz * (3 - d) * .6; me.v *= -.3; c.v = 0; } }
+    for (const c of all) { if (c === me) continue; const d = Math.hypot(c.x - me.x, c.z - me.z); if (d < 3) { const kk = Math.abs(me.v - c.v * 0); if (kk > 3) { S.shake = .4; AU.hit(kk); X.hap("heavy"); hurt(kk); } const nx = (me.x - c.x) / (d || 1), nz = (me.z - c.z) / (d || 1); me.x += nx * (3 - d) * .6; me.z += nz * (3 - d) * .6; me.v *= -.3; c.v = 0; } }
     npcStep(dt); { const P = ped || me; UY.ped.draw([...(ped ? [ped] : []), ...MP.peds, ...npcs.filter((n) => Math.abs(n.x - P.x) < 130 && Math.abs(n.z - P.z) < 130)]); }
     radarCheck(dt); chaseStep(dt); lightsStep(); busStep(dt); navStep(); if (frame % 20 === 0) lmCard();
     // qatlamlar
