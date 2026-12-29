@@ -125,7 +125,9 @@ void main(){if(uMir>.5&&vW.y<.16)discard;for(int i=0;i<10;i++){if(i>=uHideN)brea
  vec3 hemi=mix(uGnd,uSky,N.y*.5+.5);float sp=pow(max(dot(N,H),0.),mix(220.,6.,rough))*(1.-rough*.85);float f0=max(uF0,.05*wt);float fr=f0+(1.-f0)*pow(1.-max(dot(N,V),0.),5.);
  vec3 dif=al*(1.-uMetal*.8);vec3 col=dif*(uSunC*nl*sh+hemi)+uSunC*sp*fr*sh*nl*1.5*(1.-uMetal);
  if(uMetal>.01){vec3 F=mix(vec3(.05),al,uMetal);float nv=max(dot(N,V),0.);F+=(1.-F)*pow(1.-nv,5.)*(1.-rough);float a2=rough*rough;a2*=a2;float nh=max(dot(N,H),0.),dn=nh*nh*(a2-1.)+1.;
-  col+=skyc(reflect(-V,N))*F+uSunC*F*nl*sh*min(a2/(3.14*dn*dn)*.25,6.);}
+  col+=skyc(reflect(-V,N))*F+uSunC*F*nl*sh*min(a2/(3.14*dn*dn)*.25,6.);
+  if(uMetal>.86){vec3 R=reflect(-V,N);float cc=.04+.96*pow(1.-nv,5.);col=col*(1.-cc*.5)+skyc(R)*cc*1.1+uSunC*pow(nh,900.)*sh*nl*7.;
+   vec3 q=floor(vW*90.);float fl=fract(sin(dot(q,vec3(12.9898,78.233,37.719)))*43758.5453);col+=uSunC*al*step(.93,fl)*pow(nh,30.)*sh*nl*2.2;}}
  if(uGlass>.5){vec3 R=reflect(-V,N);vec3 env=skyc(R);col=mix(al*.25*(uSunC*.3+uSky),env,clamp(fr+.22,0.,1.))+uSunC*sp*sh*2.;}
  for(int i=0;i<8;i++){if(i>=uLN)break;vec3 d=uLP[i]-vW;float dd=dot(d,d);float att=1./(1.+dd*.045);vec3 Lp=normalize(d);col+=al*uLC[i]*max(dot(N,Lp),0.)*att*3.;col+=uLC[i]*pow(max(dot(N,normalize(Lp+V)),0.),mix(260.,8.,rough))*(1.-rough*.85)*att*(1.5+wt*22.);}
  if(wt>0.){vec3 R=reflect(-V,N);vec3 en=skyc(R);float rk=fr*wt*.9;
@@ -240,7 +242,7 @@ U3.create = function (canvas) {
     plaster: { t: "plaster", r: .85, f0: .03, snow: 1 }, brick: { t: "brick", r: .9, f0: .03, snow: 1 }, tiles: { t: "tiles", r: .55, f0: .05, snow: .45, wet: .4 },
     metal: { t: "metal", r: .4, f0: .3, snow: .5 }, concrete: { t: "concrete", r: .9, f0: .03, snow: 1, wet: .5 }, wood: { t: "wood", r: .7, f0: .03, snow: .8 },
     bark: { t: "bark", r: .95, f0: .02, snow: .6 }, needles: { t: "needles", r: .9, f0: .02, snow: 1 }, window: { t: "window", r: .3, f0: .04, snow: 0 },
-    glass: { t: "white", r: .05, f0: .08, snow: 0, glass: 1 }, carpaint: { t: "white", r: .25, f0: .05, snow: 0, metal: .65 }, glassled: { t: "white", r: .3, f0: .04, snow: 0 }, tint: { t: "white", r: .08, f0: .06, snow: 0 }, curtain: { t: "white", r: .5, f0: .04, snow: 0, fac: 1 }, panel: { t: "concrete", r: .85, f0: .03, snow: 0, fac: 2 }, tire: { t: "white", r: .95, f0: .02, snow: .15 }, paint: { t: "white", r: .5, f0: .04, snow: .9 }, iron: { t: "white", r: .35, f0: .25, snow: .9 },
+    glass: { t: "white", r: .05, f0: .08, snow: 0, glass: 1 }, carpaint: { t: "white", r: .2, f0: .05, snow: 0, metal: .9 }, glassled: { t: "white", r: .3, f0: .04, snow: 0 }, tint: { t: "white", r: .08, f0: .06, snow: 0 }, curtain: { t: "white", r: .5, f0: .04, snow: 0, fac: 1 }, panel: { t: "concrete", r: .85, f0: .03, snow: 0, fac: 2 }, tire: { t: "white", r: .95, f0: .02, snow: .15 }, paint: { t: "white", r: .5, f0: .04, snow: .9 }, iron: { t: "white", r: .35, f0: .25, snow: .9 },
   };
   const E = { gl, ok: true, groups: {}, W: 0, H: 0, dpr: 1, night: 0, snowOn: 1, lights: [], glows: [], pools: null, t0: performance.now() };
   E.cam = { tx: 0, ty: 0, tz: 0, dist: 120, yaw: .7, pitch: .62, fov: 50 * Math.PI / 180 };
