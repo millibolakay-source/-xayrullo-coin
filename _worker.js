@@ -110,7 +110,7 @@ const CARDS = [
 ];
 const CARD_BY_ID = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 const cardCost = (c, lv) => Math.round((c.bc * 1.6 ** lv) / 10) * 10;          // keyingi darajaga narx
-const cardGain = (c, lv) => Math.round(c.bp * 1.18 ** lv * .5); // 30-dek 2026: soatlik daromad 50% ga kamaytirildi                     // keyingi daraja qo'shadigan soatlik daromad
+const cardGain = (c, lv) => Math.round(c.bp * 1.18 ** lv * .25); // 30-dek 2026: soatlik daromad ikki marta 50% dan kamaytirildi (×0.25)                     // keyingi daraja qo'shadigan soatlik daromad
 const cardPph = (c, lv) => { let s = 0; for (let k = 0; k < lv; k++) s += cardGain(c, k); return s; };
 
 const maxEnergy = (u) => 250 + u.en_lv * 250;
@@ -247,6 +247,18 @@ async function halveMigrate(db) {
     db.prepare(`UPDATE users SET bal = CAST(bal / 2 AS INTEGER), spent = CAST(COALESCE(spent, 0) / 2 AS INTEGER), pph = CAST(COALESCE(pph, 0) / 2 AS INTEGER), hv = 1`),
   ]);
   globalThis.__halve1 = true;
+}
+
+// ---- 30-dek 2026, 2-marta: yana 50% (nusxa bak_halve2_20261230), hv=2 ----
+async function halveMigrate2(db) {
+  if ((await db.prepare(`SELECT v FROM kv WHERE k='halve2_20261230'`).first())?.v) { globalThis.__halve2 = true; return; }
+  const lock = await db.prepare(`INSERT OR IGNORE INTO kv (k, v) VALUES ('halve2_20261230', ?)`).bind(String(Date.now())).run();
+  if (!lock.meta?.changes) { globalThis.__halve2 = true; return; }
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS bak_halve2_20261230 AS SELECT id, bal, spent, pph FROM users`),
+    db.prepare(`UPDATE users SET bal = CAST(bal / 2 AS INTEGER), spent = CAST(COALESCE(spent, 0) / 2 AS INTEGER), pph = CAST(COALESCE(pph, 0) / 2 AS INTEGER), hv = 2`),
+  ]);
+  globalThis.__halve2 = true;
 }
 
 async function noTillaMigrate(db) {
@@ -745,6 +757,7 @@ async function onRequest({ request, env, params }) {
   }
   if (!globalThis.__noTilla) await noTillaMigrate(db).catch(() => {});
   if (!globalThis.__halve1) await halveMigrate(db).catch(() => {});
+  if (!globalThis.__halve2) await halveMigrate2(db).catch(() => {});
   let tg = await verify(body.initData, env.BOT_TOKEN);
   if (!tg && /^sess:/.test(body.initData || "")) tg = await sessVerify(env, db, body.initData.slice(5));
   if (!tg) return json({ error: "Telegram orqali oching" }, 401);
@@ -1583,7 +1596,7 @@ async function onRequest({ request, env, params }) {
       const getk = async (k) => { const v = (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(k).first())?.v; return v ? JSON.parse(v) : null; };
       const putk = (k, v) => db.prepare(`INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k, JSON.stringify(v)).run();
       const LK = `life_${u.id}`, L = (await getk(LK)) || { kasb: "", kn: 0, biz: {} }, KASB = ["haydovchi", "kuryer", "tadbirkor"];
-      const BIZ = { choy: { c: 20000, h: 150 }, dokon: { c: 50000, h: 400 }, yuvish: { c: 120000, h: 1000 }, osh: { c: 250000, h: 2250 } }, now = Date.now();
+      const BIZ = { choy: { c: 20000, h: 75 }, dokon: { c: 50000, h: 200 }, yuvish: { c: 120000, h: 500 }, osh: { c: 250000, h: 1125 } }, now = Date.now();
       const inc = (id, b) => Math.floor(BIZ[id].h * (1 + .5 * (b.lv - 1)) * (L.kasb === "tadbirkor" ? 1.2 : 1) * Math.min(12, (now - b.t) / 36e5));
       const out = async (extra) => { const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); const ready = {}; for (const id in L.biz) ready[id] = inc(id, L.biz[id]); return json({ ok: true, life: L, ready, me: publicState(f), ...(extra || {}) }); };
       if (body.act === "kasb") { const k = String(body.k || ""); if (!KASB.includes(k)) return json({ msg: "Topilmadi" }); if (k === L.kasb) return json({ msg: "Siz shu kasbdasiz" });
