@@ -110,7 +110,7 @@ const CARDS = [
 ];
 const CARD_BY_ID = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 const cardCost = (c, lv) => Math.round((c.bc * 1.6 ** lv) / 10) * 10;          // keyingi darajaga narx
-const cardGain = (c, lv) => Math.round(c.bp * 1.18 ** lv * .25); // 30-dek 2026: soatlik daromad ikki marta 50% dan kamaytirildi (×0.25)                     // keyingi daraja qo'shadigan soatlik daromad
+const cardGain = (c, lv) => Math.round(c.bp * 1.18 ** lv); // 30-dek 2026: kamaytirish bekor qilindi, asl holiga qaytdi                     // keyingi daraja qo'shadigan soatlik daromad
 const cardPph = (c, lv) => { let s = 0; for (let k = 0; k < lv; k++) s += cardGain(c, k); return s; };
 
 const maxEnergy = (u) => 250 + u.en_lv * 250;
@@ -261,6 +261,20 @@ async function halveMigrate2(db) {
   globalThis.__halve2 = true;
 }
 
+// ---- 30-dek 2026: ikkala 50% kamaytirish bekor qilindi — olingan tangalar qaytariladi (shu orada topilgani saqlanadi), hv=3 ----
+async function unhalveMigrate(db) {
+  if ((await db.prepare(`SELECT v FROM kv WHERE k='unhalve_20261230'`).first())?.v) { globalThis.__unhalve = true; return; }
+  const lock = await db.prepare(`INSERT OR IGNORE INTO kv (k, v) VALUES ('unhalve_20261230', ?)`).bind(String(Date.now())).run();
+  if (!lock.meta?.changes) { globalThis.__unhalve = true; return; }
+  const back = (c) => `COALESCE((SELECT COALESCE(b.${c}, 0) - CAST(COALESCE(b.${c}, 0) / 2 AS INTEGER) FROM bak_halve_20261230 b WHERE b.id = users.id), 0) + COALESCE((SELECT COALESCE(b.${c}, 0) - CAST(COALESCE(b.${c}, 0) / 2 AS INTEGER) FROM bak_halve2_20261230 b WHERE b.id = users.id), 0)`;
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS bak_unhalve_20261230 AS SELECT id, bal, spent, pph FROM users`),
+    db.prepare(`UPDATE users SET bal = bal + ${back("bal")}, pph = COALESCE(pph, 0) + ${back("pph")},
+      spent = CASE WHEN COALESCE(spent, 0) = 0 AND (SELECT b.spent FROM bak_halve_20261230 b WHERE b.id = users.id) IS NULL AND EXISTS (SELECT 1 FROM bak_halve_20261230 b WHERE b.id = users.id) THEN NULL ELSE COALESCE(spent, 0) + ${back("spent")} END, hv = 3`),
+  ]);
+  globalThis.__unhalve = true;
+}
+
 async function noTillaMigrate(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
   if ((await db.prepare(`SELECT v FROM kv WHERE k='no_tilla'`).first())?.v) { globalThis.__noTilla = true; return; }
@@ -321,6 +335,7 @@ function tick(u) {
   else if (!rs || now >= rs + REFILL_MS) { u.refills = REFILLS_PER_DAY; u.refill_day = ""; }
   if (u.combo_day !== d) { u.combo_day = d; u.combo_got = ""; }
   // Passiv (soatlik) daromad — ko'pi bilan 3 soat to'planadi
+  { const own = parseCards(u); if (Object.keys(own).length) u.pph = totalPph(own); }
   u.earned = 0;
   if (!u.pt) u.pt = now;
   else if (u.pph > 0) {
@@ -758,6 +773,7 @@ async function onRequest({ request, env, params }) {
   if (!globalThis.__noTilla) await noTillaMigrate(db).catch(() => {});
   if (!globalThis.__halve1) await halveMigrate(db).catch(() => {});
   if (!globalThis.__halve2) await halveMigrate2(db).catch(() => {});
+  if (!globalThis.__unhalve) await unhalveMigrate(db).catch(() => {});
   let tg = await verify(body.initData, env.BOT_TOKEN);
   if (!tg && /^sess:/.test(body.initData || "")) tg = await sessVerify(env, db, body.initData.slice(5));
   if (!tg) return json({ error: "Telegram orqali oching" }, 401);
@@ -1596,7 +1612,7 @@ async function onRequest({ request, env, params }) {
       const getk = async (k) => { const v = (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(k).first())?.v; return v ? JSON.parse(v) : null; };
       const putk = (k, v) => db.prepare(`INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k, JSON.stringify(v)).run();
       const LK = `life_${u.id}`, L = (await getk(LK)) || { kasb: "", kn: 0, biz: {} }, KASB = ["haydovchi", "kuryer", "tadbirkor"];
-      const BIZ = { choy: { c: 20000, h: 75 }, dokon: { c: 50000, h: 200 }, yuvish: { c: 120000, h: 500 }, osh: { c: 250000, h: 1125 } }, now = Date.now();
+      const BIZ = { choy: { c: 20000, h: 300 }, dokon: { c: 50000, h: 800 }, yuvish: { c: 120000, h: 2000 }, osh: { c: 250000, h: 4500 } }, now = Date.now();
       const inc = (id, b) => Math.floor(BIZ[id].h * (1 + .5 * (b.lv - 1)) * (L.kasb === "tadbirkor" ? 1.2 : 1) * Math.min(12, (now - b.t) / 36e5));
       const out = async (extra) => { const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); const ready = {}; for (const id in L.biz) ready[id] = inc(id, L.biz[id]); return json({ ok: true, life: L, ready, me: publicState(f), ...(extra || {}) }); };
       if (body.act === "kasb") { const k = String(body.k || ""); if (!KASB.includes(k)) return json({ msg: "Topilmadi" }); if (k === L.kasb) return json({ msg: "Siz shu kasbdasiz" });
