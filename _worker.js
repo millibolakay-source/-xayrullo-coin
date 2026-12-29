@@ -110,7 +110,7 @@ const CARDS = [
 ];
 const CARD_BY_ID = Object.fromEntries(CARDS.map((c) => [c.id, c]));
 const cardCost = (c, lv) => Math.round((c.bc * 1.6 ** lv) / 10) * 10;          // keyingi darajaga narx
-const cardGain = (c, lv) => Math.round(c.bp * 1.18 ** lv);                     // keyingi daraja qo'shadigan soatlik daromad
+const cardGain = (c, lv) => Math.round(c.bp * 1.18 ** lv * .5); // 30-dek 2026: soatlik daromad 50% ga kamaytirildi                     // keyingi daraja qo'shadigan soatlik daromad
 const cardPph = (c, lv) => { let s = 0; for (let k = 0; k < lv; k++) s += cardGain(c, k); return s; };
 
 const maxEnergy = (u) => 250 + u.en_lv * 250;
@@ -179,6 +179,7 @@ async function ensureSchema(db) {
   const add = [
     ["cards", "TEXT NOT NULL DEFAULT '{}'"],
     ["pph", "INTEGER NOT NULL DEFAULT 0"],
+    ["hv", "INTEGER NOT NULL DEFAULT 0"],
     ["pt", "INTEGER NOT NULL DEFAULT 0"],
     ["streak", "INTEGER NOT NULL DEFAULT 0"],
     ["streak_day", "TEXT"],
@@ -233,6 +234,21 @@ async function sessVerify(env, db, tok) {
 
 // ---- 🚫 Tilla o'yindan olib tashlandi: bir martalik ko'chirish ----
 // Auksiondagi ochiq tikishlar qaytariladi, keyin hammaning tillasi tangaga aylantiriladi (1 tilla = 10 mln, reytingga ta'sir qilmaydi)
+// ---- 30-dek 2026: hamma o'yinchilar tangasi, reyting soni va soatlik daromadi 50% ga kamaytirildi (bir marta) ----
+// Avval nusxa: bak_halve_20261230 (id, bal, spent, pph). hv=1 — eski o'qilgan holat ustiga yozib yubormasligi uchun.
+async function halveMigrate(db) {
+  await ensureSchema(db);
+  await db.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
+  if ((await db.prepare(`SELECT v FROM kv WHERE k='halve_20261230'`).first())?.v) { globalThis.__halve1 = true; return; }
+  const lock = await db.prepare(`INSERT OR IGNORE INTO kv (k, v) VALUES ('halve_20261230', ?)`).bind(String(Date.now())).run();
+  if (!lock.meta?.changes) { globalThis.__halve1 = true; return; }
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS bak_halve_20261230 AS SELECT id, bal, spent, pph FROM users`),
+    db.prepare(`UPDATE users SET bal = CAST(bal / 2 AS INTEGER), spent = CAST(COALESCE(spent, 0) / 2 AS INTEGER), pph = CAST(COALESCE(pph, 0) / 2 AS INTEGER), hv = 1`),
+  ]);
+  globalThis.__halve1 = true;
+}
+
 async function noTillaMigrate(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
   if ((await db.prepare(`SELECT v FROM kv WHERE k='no_tilla'`).first())?.v) { globalThis.__noTilla = true; return; }
@@ -641,9 +657,9 @@ function publicState(u) {
 async function save(db, u) {
   await db.prepare(
     `UPDATE users SET bal=?, tap_lv=?, en_lv=?, energy=?, t=?, refills=?, refill_day=?, bonus_day=?,
-       cards=?, pph=?, pt=?, streak=?, streak_day=?, combo_day=?, combo_got=?, spent=?, bank=? WHERE id=?`
+       cards=?, pph=?, pt=?, streak=?, streak_day=?, combo_day=?, combo_got=?, spent=?, bank=? WHERE id=? AND COALESCE(hv, 0)=?`
   ).bind(u.bal, u.tap_lv, u.en_lv, u.energy, u.t, u.refills, u.refill_day, u.bonus_day,
-    u.cards || "{}", u.pph || 0, u.pt || 0, u.streak || 0, u.streak_day || null, u.combo_day || null, u.combo_got || "", u.spent ?? calcSpent(u), u.bank || "{}", u.id).run();
+    u.cards || "{}", u.pph || 0, u.pt || 0, u.streak || 0, u.streak_day || null, u.combo_day || null, u.combo_got || "", u.spent ?? calcSpent(u), u.bank || "{}", u.id, u.hv || 0).run();
 }
 
 async function login(db, tg) {
@@ -728,6 +744,7 @@ async function onRequest({ request, env, params }) {
     return json({ sess: await sessMake(env, row.uid) });
   }
   if (!globalThis.__noTilla) await noTillaMigrate(db).catch(() => {});
+  if (!globalThis.__halve1) await halveMigrate(db).catch(() => {});
   let tg = await verify(body.initData, env.BOT_TOKEN);
   if (!tg && /^sess:/.test(body.initData || "")) tg = await sessVerify(env, db, body.initData.slice(5));
   if (!tg) return json({ error: "Telegram orqali oching" }, 401);
@@ -1566,7 +1583,7 @@ async function onRequest({ request, env, params }) {
       const getk = async (k) => { const v = (await db.prepare(`SELECT v FROM kv WHERE k=?`).bind(k).first())?.v; return v ? JSON.parse(v) : null; };
       const putk = (k, v) => db.prepare(`INSERT INTO kv (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v`).bind(k, JSON.stringify(v)).run();
       const LK = `life_${u.id}`, L = (await getk(LK)) || { kasb: "", kn: 0, biz: {} }, KASB = ["haydovchi", "kuryer", "tadbirkor"];
-      const BIZ = { choy: { c: 20000, h: 300 }, dokon: { c: 50000, h: 800 }, yuvish: { c: 120000, h: 2000 }, osh: { c: 250000, h: 4500 } }, now = Date.now();
+      const BIZ = { choy: { c: 20000, h: 150 }, dokon: { c: 50000, h: 400 }, yuvish: { c: 120000, h: 1000 }, osh: { c: 250000, h: 2250 } }, now = Date.now();
       const inc = (id, b) => Math.floor(BIZ[id].h * (1 + .5 * (b.lv - 1)) * (L.kasb === "tadbirkor" ? 1.2 : 1) * Math.min(12, (now - b.t) / 36e5));
       const out = async (extra) => { const f = await db.prepare(`SELECT * FROM users WHERE id=?`).bind(u.id).first(); tick(f); const ready = {}; for (const id in L.biz) ready[id] = inc(id, L.biz[id]); return json({ ok: true, life: L, ready, me: publicState(f), ...(extra || {}) }); };
       if (body.act === "kasb") { const k = String(body.k || ""); if (!KASB.includes(k)) return json({ msg: "Topilmadi" }); if (k === L.kasb) return json({ msg: "Siz shu kasbdasiz" });
