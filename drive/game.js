@@ -1,0 +1,391 @@
+// Shahar haydovchisi v1.1 — Three.js. Koordinata: metr, y yuqoriga. Bosh ko'cha (prospekt) z bo'ylab, kesishuvchi ko'chalar x bo'ylab.
+import * as T from "./vendor/three-r188.min.js";
+import { buildCell, buildShared, CX, CZ } from "./world.js?v=1.1.0";
+import { makeSedan, makeVan, loadHeroCar, makePerson, loadPeople, plateTexture, drawPlate, glowTexture, softTexture } from "./actors.js?v=1.1.0";
+
+const $ = (i) => document.getElementById(i), Q = new URLSearchParams(location.search);
+export const CONFIG = {
+  car: "./assets/car.glb",
+  plate: { on: Q.get("plate") !== "0", text: (Q.get("plateText") || "01 777 UZB").slice(0, 12) }, // namunaviy raqam
+  cash: 45210, clock: 16 * 60 + 42, stars: 1, maxDpr: 2, minutesPerSec: .1,
+};
+const AVE = ["Amir Temur shoh ko'chasi", "Navoiy ko'chasi", "Bobur ko'chasi", "Mustaqillik ko'chasi", "Beruniy ko'chasi"];
+const STR = ["Furqat ko'chasi", "Uvaysiy ko'chasi", "Nodira ko'chasi", "Bog'ishamol ko'chasi", "Istiqlol ko'chasi", "Do'stlik ko'chasi"];
+const mod = (a, n) => ((a % n) + n) % n, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
+const angD = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const LANE = [3.3, 6.7, 10.1], SLANE = [1.75, 5.1];
+
+let R = null, G = null, raf = 0, quality = "auto", weather = "bulut";
+const inp = { gaz: 0, brake: 0, drift: 0, nitro: 0, steer: 0, keyL: 0, keyR: 0, drag: null };
+
+// ---------- render ----------
+function makeRenderer() {
+  const cv = $("cv");
+  if (Q.has("nogl")) throw Object.assign(new Error("WEBGL2_YOQ"), { gl: 1 });
+  const at = { antialias: true, alpha: false, powerPreference: "high-performance", stencil: false };
+  const gl = cv.getContext("webgl2", at); if (!gl) throw Object.assign(new Error("WEBGL2_YOQ"), { gl: 1 });
+  const r = new T.WebGLRenderer({ canvas: cv, context: gl, ...at });
+  r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; r.outputColorSpace = T.SRGBColorSpace;
+  r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.info.autoReset = false;
+  return r;
+}
+function resize() {
+  if (!R || !G) return; const s = $("stage"), w = s.clientWidth, h = s.clientHeight, dpr = Math.min(CONFIG.maxDpr, G.dpr, window.devicePixelRatio || 1);
+  R.setPixelRatio(dpr); R.setSize(w, h, false); G.cam.aspect = w / h; G.cam.fov = w / h < .8 ? 58 : 46; G.cam.updateProjectionMatrix();
+  if (G.mirror) { const k = Math.min(1, 640 / w); G.mirror.rt.setSize(Math.round(w * k), Math.round(h * k)); }
+}
+
+// Bulutli osmon: bir marta GPU'da chiziladi, keyin oddiy tekstura
+const SKY_GLSL = `precision highp float;varying vec2 v;
+float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<6;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}return s;}
+void main(){float az=v.x*6.2831853,el=max(v.y,0.)*1.5707963;vec3 d=vec3(cos(el)*sin(az),sin(el),cos(el)*cos(az));
+ vec2 p=d.xz/(d.y+.22)*1.15;float w=fb(p*.8+3.);float c=fb(p+w*1.4);float c2=fb(p*2.3-w);
+ float k=smoothstep(.30,.72,c)*.75+c2*.25;vec3 lo=vec3(.098,.112,.128),hi=vec3(.40,.425,.45);vec3 col=mix(lo,hi,k);
+ vec3 hz=vec3(.330,.352,.374);col=mix(hz,col,smoothstep(.0,.30,d.y));gl_FragColor=vec4(col,1.);}`;
+function bakeSky(r) {
+  const rt = new T.WebGLRenderTarget(1536, 768, { depthBuffer: false, type: T.HalfFloatType, generateMipmaps: false });
+  rt.texture.wrapS = T.RepeatWrapping;
+  const s = new T.Scene(), c = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), g = new T.PlaneGeometry(2, 2);
+  const m = new T.ShaderMaterial({ vertexShader: "varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}", fragmentShader: SKY_GLSL, depthTest: false, depthWrite: false, toneMapped: false });
+  s.add(new T.Mesh(g, m)); r.setRenderTarget(rt); r.render(s, c); r.setRenderTarget(null); g.dispose(); m.dispose(); return rt;
+}
+function skyDome(rt) {
+  const g = new T.SphereGeometry(150, 48, 24), p = g.attributes.position, uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 150; uv.setY(i, Math.asin(clamp(y, 0, 1)) / (Math.PI / 2)); }
+  const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: rt.texture, side: T.BackSide, fog: false, depthWrite: false })); m.renderOrder = -10; m.frustumCulled = false; return m;
+}
+
+// Ho'l yo'l: ko'zgu tasviri (past o'lchamda) + shovqinli ko'lmaklar
+function roadMaterial(sh, mir) {
+  const m = new T.MeshStandardMaterial({ map: sh.tex.asphalt, roughness: .62, metalness: 0, envMapIntensity: .55 });
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, mir.u);
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vW;varying vec4 vM;uniform mat4 uMir;")
+      .replace("#include <project_vertex>", "#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;vM=uMir*vec4(vW,1.);");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
+varying vec3 vW;varying vec4 vM;uniform sampler2D uRef;uniform float uWet,uHas,uSnow,uNight;
+float rh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
+float rn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh(i),rh(i+vec2(1,0)),f.x),mix(rh(i+vec2(0,1)),rh(i+vec2(1,1)),f.x),f.y);}
+float gPud,gDamp;`)
+      .replace("#include <map_fragment>", `#include <map_fragment>
+ {float a=rn(vW.xz*vec2(.34,.17))*.62+rn(vW.xz*vec2(.95,.6)+9.)*.27+rn(vW.xz*3.1)*.11;gPud=smoothstep(.655,.70,a)*uWet;gDamp=smoothstep(.30,.66,a)*uWet;
+ float big=rn(vW.xz*.05+4.);diffuseColor.rgb*=mix(1.,.86+.26*big,1.);diffuseColor.rgb*=1.-.46*uWet-.18*gDamp-.26*gPud;
+ float sn=uSnow*smoothstep(.34,.62,rn(vW.xz*.5)*.5+rn(vW.xz*2.3)*.3+.18);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.83,.87),sn*.8);gPud*=1.-sn;}`)
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(.86,.50,gDamp),.07,gPud);")
+      .replace("#include <opaque_fragment>", `
+ {vec3 V=normalize(cameraPosition-vW);float cz=clamp(V.y,0.,1.);float fr=.02+.98*pow(1.-cz,5.);
+ vec2 q=vM.xy/vM.w;vec2 j=(vec2(rn(vW.xz*7.),rn(vW.xz*7.+31.))-.5);float far=clamp(vM.w/60.,0.,1.);
+ vec3 sharp=texture2D(uRef,q+j*.0035).rgb;
+ vec3 bl=vec3(0.);bl+=texture2D(uRef,q+j*.03,2.2).rgb*.34;bl+=texture2D(uRef,q+vec2(j.x*.03,.030),3.).rgb*.26;bl+=texture2D(uRef,q+vec2(j.x*.03,-.035),3.).rgb*.22;bl+=texture2D(uRef,q+vec2(-j.x*.04,.075),3.6).rgb*.18;
+ float kp=clamp(fr*1.25+.10,0.,.86),kd=clamp(fr*.62+.018,0.,.46)*(.45+.55*gDamp);
+ {vec2 c=vec2(vW.x-240.*floor(vW.x/240.+.5),vW.z-200.*floor(vW.z/200.+.5));float z=abs(c.y);float dz=z<12.?12.+27.-z:abs(mod(z-12.,30.)-15.);float dx=abs(abs(c.x)-10.5);outgoingLight+=diffuseColor.rgb*vec3(1.,.72,.42)*uNight*2.2*exp(-(dx*dx*.022+dz*dz*.016));}
+ outgoingLight=mix(outgoingLight,bl,kd*uWet*uHas*(1.-gPud));outgoingLight=mix(outgoingLight,sharp,kp*gPud*uHas);}
+#include <opaque_fragment>`);
+  };
+  return m;
+}
+function makeMirror() {
+  const type = R.extensions.has("EXT_color_buffer_float") || R.extensions.has("EXT_color_buffer_half_float") ? T.HalfFloatType : T.UnsignedByteType;
+  const rt = new T.WebGLRenderTarget(360, 640, { type, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter });
+  const cam = new T.PerspectiveCamera(), mat = new T.Matrix4(), t = new T.Vector3(), d = new T.Vector3();
+  const u = { uRef: { value: rt.texture }, uMir: { value: mat }, uWet: { value: 1 }, uHas: { value: 1 }, uSnow: { value: 0 }, uNight: { value: 0 } };
+  return { rt, u, draw(g) {
+    const c = g.cam; c.getWorldDirection(d); t.copy(c.position).add(d); cam.position.copy(c.position); cam.position.y *= -1; t.y *= -1; cam.up.set(0, -1, 0); cam.up.set(0, 1, 0); cam.lookAt(t);
+    cam.fov = c.fov; cam.aspect = c.aspect; cam.near = c.near; cam.far = 170; cam.updateProjectionMatrix(); cam.layers.set(0); cam.updateMatrixWorld();
+    mat.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(cam.projectionMatrix).multiply(cam.matrixWorldInverse);
+    const sh = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = false; R.setRenderTarget(rt); R.clear(); R.render(g.scene, cam); R.setRenderTarget(null); R.shadowMap.autoUpdate = sh;
+  } };
+}
+
+// ---------- o'yin holati ----------
+function newGame() {
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(58, .56, .25, 460); cam.layers.enable(1);
+  const g = { scene, cam, fx: LANE[0], fz: 38, fh: Math.PI, dead: false, t: 0, dpr: g0dpr(), low: quality === "past", fT: 0, fN: 0, cash: CONFIG.cash, clock: CONFIG.clock, stars: CONFIG.stars, starT: 14, health: 1, nitro: 1, fuel: .82, mode: "car", fara: false, dest: null, route: [], deliveries: 0, npcs: [], peds: [], cells: [], smoke: [], own: [] };
+  G = g; g.shared = buildShared(T); g.sky = bakeSky(R); g.dome = skyDome(g.sky); scene.add(g.dome);
+  scene.fog = new T.Fog(0xb4bbc0, 45, 440); g.fogBase = new T.Color(.330, .352, .374); scene.fog.color.copy(g.fogBase); scene.background = scene.fog.color;
+  // atrof-muhit aksi (bo'yoq va oynalar uchun)
+  const pm = new T.PMREMGenerator(R), es = new T.Scene(), ed = skyDome(g.sky), fl = new T.Mesh(new T.PlaneGeometry(900, 900), new T.MeshBasicMaterial({ color: new T.Color(.10, .105, .11) })); fl.rotation.x = -Math.PI / 2; fl.position.y = -2; es.add(ed, fl);
+  g.env = pm.fromScene(es, .02, 1, 1000); pm.dispose(); [ed, fl].forEach((o) => { o.geometry.dispose(); o.material.dispose(); }); scene.environment = g.env.texture;
+  g.hemi = new T.HemisphereLight(0xdfe6ec, 0x55534e, .62); scene.add(g.hemi);
+  const sun = g.sun = new T.DirectionalLight(0xf3f4f2, .85); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22, near: 1, far: 90 }); sun.shadow.radius = 5; sun.shadow.bias = -.0006; sun.shadow.normalBias = .04; scene.add(sun, sun.target);
+  g.mirror = makeMirror(); g.roadMat = roadMaterial(g.shared, g.mirror);
+  const rg = new T.PlaneGeometry(1200, 1200, 1, 1); { const uv = rg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 100, uv.getY(i) * 100); }
+  g.road = new T.Mesh(rg, g.roadMat); g.road.rotation.x = -Math.PI / 2; g.road.receiveShadow = true; g.road.layers.set(1); scene.add(g.road);
+  for (let k = 0; k < 15; k++) { const c = { i: 1e9, j: 1e9, v: -1, group: null }; g.cells.push(c); }
+  g.variants = [0, 1, 2].map((v) => buildCell(T, g.shared, v)); // har variant uchun geometriya bir marta quriladi
+  // qahramon mashina
+  g.glow = glowTexture(T); g.soft = softTexture(T); g.plateTex = plateTexture(T); drawPlate(g.plateTex, CONFIG.plate.text);
+  g.me = { x: LANE[0], z: 38, h: Math.PI, v: 0, vx: 0, vz: 0, gear: "D", st: 0, rpm: .8, drive: 1, pitch: 0, roll: 0, brake: false };
+  g.carRoot = new T.Group(); scene.add(g.carRoot); setHero(g, makeSedan(T, { color: 0xf3f4f3, hero: true, plate: g.plateTex, glow: g.glow, soft: g.soft }));
+  g.carKind = "protsedura";
+  loadHeroCar(T, CONFIG.car, g).then((c) => { if (g.dead) { c && c.dispose(); return; } if (c) { setHero(g, c); g.carKind = "glb"; } });
+  const spot = g.spot = new T.SpotLight(0xfff1d6, 0, 46, .5, .7, 1.2); spot.position.set(0, .75, 2.0); spot.target.position.set(0, .05, 16); g.carRoot.add(spot, spot.target);
+  // transport
+  const mk = [() => makeVan(T, { glow: g.glow, soft: g.soft, taxi: true }), () => makeSedan(T, { color: 0x15171a, glow: g.glow, soft: g.soft }), () => makeSedan(T, { color: 0xeeefec, glow: g.glow, soft: g.soft }), () => makeSedan(T, { color: 0x8b9196, glow: g.glow, soft: g.soft }), () => makeSedan(T, { color: 0xeeefec, glow: g.glow, soft: g.soft }), () => makeSedan(T, { color: 0x5d2326, glow: g.glow, soft: g.soft }), () => makeVan(T, { glow: g.glow, soft: g.soft, color: 0xe9eae6 }), () => makeSedan(T, { color: 0x263a55, glow: g.glow, soft: g.soft }), () => makeSedan(T, { color: 0xd9dbd8, glow: g.glow, soft: g.soft }), () => makeSedan(T, { color: 0x2a2d30, glow: g.glow, soft: g.soft })];
+  const start = [["z", 0, -1, 0, 23.5], ["z", 0, -1, 1, 18], ["z", 0, 1, 0, -2], ["z", 0, 1, 1, -58], ["z", 0, 1, 0, -96], ["z", 0, -1, 1, -70], ["x", 0, 1, 1, -40], ["x", 0, -1, 0, 46], ["z", 0, -1, 0, -118], ["z", 0, 1, 1, 150]];
+  mk.forEach((f, k) => { const o = f(), [ax, r, d, l, s] = start[k]; scene.add(o.root); g.npcs.push({ o, ax, r, d, l, s, v: k > 1 ? 9 : 0, vm: 10.5 + (k * 37 % 5), hit: 0, off: 0 }); });
+  // piyodalar (o'yin modellaridan; bo'lmasa oddiy shakl)
+  const walks = [[14.6, 20, -1], [15.6, 17.5, -1], [-14.8, 8, 1], [14.9, -38, 1]];
+  walks.forEach(([x, z, d], k) => { const p = makePerson(T, g.soft, k); scene.add(p.root); g.peds.push({ p, x, z, d, v: 1.15 + k * .08, ph: k * 2 }); });
+  g.man = makePerson(T, g.soft, 9); g.man.root.visible = false; scene.add(g.man.root); g.manS = { x: 0, z: 0, h: 0, v: 0, ph: 0 };
+  loadPeople(T, "../models/", g).catch(() => {});
+  // tutun
+  const sm = g.smokeTex = g.soft; for (let i = 0; i < 26; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map: sm, color: 0xb9bec2, transparent: true, opacity: 0, depthWrite: false })); s.visible = false; scene.add(s); g.smoke.push({ s, l: 0, m: 1, vx: 0, vy: 0, vz: 0, k: 0 }); }
+  // yog'in
+  const N = 2600, pg = new T.BufferGeometry(), pa = new Float32Array(N * 3); for (let i = 0; i < N; i++) { pa[i * 3] = Math.random() * 44 - 22; pa[i * 3 + 1] = Math.random() * 18; pa[i * 3 + 2] = Math.random() * 44 - 22; }
+  pg.setAttribute("position", new T.BufferAttribute(pa, 3)); g.fall = new T.Points(pg, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, c: { value: new T.Vector3() }, sn: { value: 1 }, px: { value: 1 } },
+    vertexShader: `uniform float t,sn,px;uniform vec3 c;varying float a;void main(){vec3 p=position;float sp=mix(15.,1.7,sn)*(.8+.4*fract(p.x*7.7));p.y=mod(p.y-t*sp,18.);p.x+=sn*sin(t*.9+p.z*3.)*.5;p.x=mod(p.x-c.x+22.,44.)-22.+c.x;p.z=mod(p.z-c.z+22.,44.)-22.+c.z;vec4 m=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*m;a=smoothstep(26.,8.,-m.z)*smoothstep(.6,1.6,-m.z);gl_PointSize=px*mix(130.,84.,sn)*(.6+.6*fract(p.z*3.3))/max(-m.z,.8);}`,
+    fragmentShader: `uniform float sn;varying float a;void main(){vec2 q=gl_PointCoord-.5;float k=sn>.5?smoothstep(.5,.15,length(q)):smoothstep(.022,.0,abs(q.x))*smoothstep(.5,.1,abs(q.y));gl_FragColor=vec4(mix(vec3(.80,.84,.88),vec3(1.),sn),k*a*mix(.42,.92,sn));}` })); g.fall.frustumCulled = false; g.fall.layers.set(1); g.fall.renderOrder = 9; scene.add(g.fall);
+  // manzil belgisi
+  const bg = new T.CylinderGeometry(3, 3, 1, 40, 1, true), bc = document.createElement("canvas"); bc.width = 4; bc.height = 64; { const x = bc.getContext("2d"), gr = x.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, "rgba(88,183,255,0)"); gr.addColorStop(1, "rgba(88,183,255,.85)"); x.fillStyle = gr; x.fillRect(0, 0, 4, 64); }
+  g.mark = new T.Mesh(bg, new T.MeshBasicMaterial({ map: new T.CanvasTexture(bc), transparent: true, depthWrite: false, side: T.DoubleSide, toneMapped: false })); g.mark.scale.y = 3; g.mark.position.y = 1.5; scene.add(g.mark);
+  pickDest(g, true); applyWeather(); placeCells(g, true); placeNpcs(g); camUpdate(g, 1, true); resize(); hudInit(g); updateHud(g, true);
+  return g;
+}
+const g0dpr = () => quality === "past" ? 1.25 : 2;
+function setHero(g, c) { if (g.hero) { g.carRoot.remove(g.hero.root); g.hero.dispose(); } g.hero = c; g.carRoot.add(c.root); c.plate(CONFIG.plate.on); }
+
+function disposeTree(o) {
+  const M = new Set(), X = new Set(), GG = new Set();
+  o.traverse((n) => { if (n.geometry) GG.add(n.geometry); if (n.isInstancedMesh) n.dispose(); if (n.material) (Array.isArray(n.material) ? n.material : [n.material]).forEach((m) => M.add(m)); if (n.shadow && n.shadow.dispose) n.shadow.dispose(); });
+  M.forEach((m) => { for (const k in m) if (m[k] && m[k].isTexture) X.add(m[k]); m.dispose(); }); GG.forEach((x) => x.dispose()); X.forEach((x) => { x.dispose(); const im = x.source && x.source.data; if (im && im.close) im.close(); });
+}
+// Barcha GPU resurslarini bo'shatish (qayta boshlash va sahifadan chiqishda)
+function destroy(g) {
+  if (!g || g.dead) return; g.dead = true; g.scene.environment = null; g.scene.background = null;
+  g.variants.forEach((v) => disposeTree(v)); g.cells.forEach((c) => c.group && c.group.removeFromParent()); disposeTree(g.scene); g.shared.dispose(); g.peopleDispose && g.peopleDispose();
+  g.mirror.rt.dispose(); g.sky.dispose(); g.env.dispose(); [g.glow, g.soft, g.plateTex].forEach((t) => t.dispose()); g.scene.clear(); R.renderLists.dispose(); if (G === g) G = null;
+}
+
+// ---------- dunyo ----------
+const varOf = (i, j) => mod(i * 7 + j * 5 + (i * j & 1), 3);
+function placeCells(g, force) {
+  const ci = Math.round(g.fx / CX), cj = Math.round(g.fz / CZ); if (!force && ci === g.ci && cj === g.cj) return; g.ci = ci; g.cj = cj;
+  const need = []; for (let a = -1; a <= 1; a++) for (let b = -2; b <= 2; b++) need.push([ci + a, cj + b]);
+  const free = g.cells.filter((c) => !need.some(([i, j]) => i === c.i && j === c.j));
+  for (const [i, j] of need) { if (g.cells.some((c) => c.i === i && c.j === j)) continue; const v = varOf(i, j); let k = free.findIndex((c) => c.v === v); if (k < 0) k = 0; const c = free.splice(k, 1)[0]; if (c.v !== v) { if (c.group) g.scene.remove(c.group); c.group = g.variants[v].clone(); g.scene.add(c.group); c.v = v; } c.i = i; c.j = j; c.group.position.set(i * CX, 0, j * CZ); }
+}
+const CYC = 27; // svetofor: prospekt yashil -> sariq -> ko'cha yashil -> sariq
+function light(t, ax) { const c = mod(t + 23.5, CYC); if (ax === "z") return c < 12 ? "g" : c < 14 ? "y" : "r"; return c >= 15 && c < 23 ? "g" : c >= 23 && c < 25 ? "y" : "r"; }
+const roadAt = (x, z) => { const ax = x - Math.round(x / CX) * CX, sz = z - Math.round(z / CZ) * CZ; return { ax, sz, i: Math.round(x / CX), j: Math.round(z / CZ), onAve: Math.abs(ax) < 12, onStr: Math.abs(sz) < 7, name: Math.abs(ax) < 18 && !(Math.abs(sz) < 7 && Math.abs(ax) > 12) ? AVE[mod(Math.round(x / CX), 5)] : STR[mod(Math.round(z / CZ), 6)] }; };
+
+function npcPose(n) {
+  if (n.ax === "z") return [n.r * CX - n.d * LANE[n.l] + n.off, n.s, n.d > 0 ? 0 : Math.PI];
+  return [n.s, n.r * CZ + n.d * SLANE[n.l] + n.off, n.d > 0 ? Math.PI / 2 : -Math.PI / 2];
+}
+function placeNpcs(g) { for (const n of g.npcs) { const [x, z, h] = npcPose(n); n.x = x; n.z = z; n.h = h; n.o.root.position.set(x, 0, z); n.o.root.rotation.y = h; } }
+function stepNpcs(g, dt) {
+  const F = { x: g.fx, z: g.fz }, me = g.me;
+  for (const n of g.npcs) {
+    const P = n.ax === "z" ? CZ : CX, line = n.ax === "z" ? 14.6 : 19.2; let want = n.vm; if (n.hit > 0) { n.hit -= dt; want = 0; }
+    // svetofor
+    const c = Math.round(n.s / P) * P, before = (c - n.s) * n.d - line; if (light(g.t, n.ax) !== "g" && before > -1.2 && before < 34) want = Math.min(want, before < 1 ? 0 : Math.sqrt(2 * 3.2 * Math.max(0, before - .6)));
+    // oldindagi transport va o'yinchi
+    let gap = 1e9, ov = 0; for (const m of g.npcs) if (m !== n && m.ax === n.ax && m.r === n.r && m.d === n.d && m.l === n.l) { const q = (m.s - n.s) * n.d; if (q > 0 && q < gap) { gap = q; ov = m.v; } }
+    const fx = Math.sin(n.h), fz = Math.cos(n.h), dx = me.x - n.x, dz = me.z - n.z, a = dx * fx + dz * fz, b = Math.abs(dx * fz - dz * fx); if (a > 0 && a < gap && b < 1.9) { gap = a; ov = Math.max(0, me.vx * fx + me.vz * fz); }
+    if (g.mode === "foot") { const ex = g.manS.x - n.x, ez = g.manS.z - n.z, ea = ex * fx + ez * fz; if (ea > 0 && ea < gap && Math.abs(ex * fz - ez * fx) < 1.8) { gap = ea + 1.5; ov = 0; } }
+    if (gap < 40) want = Math.min(want, Math.max(0, ov + (gap - 6.6) * .7)); if (gap < 6) want = 0;
+    const o = n.v; n.v += clamp(want - n.v, -7.5 * dt, 2.3 * dt); if (n.v < .02) n.v = 0; n.s += n.v * n.d * dt; n.off *= Math.exp(-dt * .8); n.o.brake(want < o - .4 || n.v < .3);
+    // uzoqlashganini boshqa joyga ko'chirish
+    const [x, z, h] = npcPose(n), far = Math.hypot(x - F.x, z - F.z); n.x = x; n.z = z; n.h = h;
+    if (far > 250) respawn(g, n);
+    n.o.root.position.set(n.x, 0, n.z); n.o.root.rotation.y = n.h;
+  }
+}
+function respawn(g, n) {
+  const ri = Math.round(g.fx / CX), rj = Math.round(g.fz / CZ);
+  for (let k = 0; k < 8; k++) {
+    if (Math.random() < .74) { n.ax = "z"; n.r = ri; n.d = Math.random() < .5 ? 1 : -1; n.l = Math.random() < .55 ? 0 : 1; n.s = g.fz + (Math.random() < .72 ? Math.cos(g.fh) >= 0 ? 1 : -1 : Math.cos(g.fh) >= 0 ? -1 : 1) * (150 + Math.random() * 85); }
+    else { n.ax = "x"; n.r = rj + (Math.random() < .5 ? 0 : Math.cos(g.fh) > 0 ? 1 : -1); n.d = Math.random() < .5 ? 1 : -1; n.l = Math.random() < .5 ? 0 : 1; n.s = g.fx + (Math.random() < .5 ? 1 : -1) * (75 + Math.random() * 90); }
+    const P = n.ax === "z" ? CZ : CX; if (Math.abs(n.s - Math.round(n.s / P) * P) < 22) n.s += 40;
+    if (!g.npcs.some((m) => m !== n && m.ax === n.ax && m.r === n.r && m.d === n.d && m.l === n.l && Math.abs(m.s - n.s) < 14)) break;
+  }
+  n.v = n.vm * .8; n.off = 0; const [x, z, h] = npcPose(n); n.x = x; n.z = z; n.h = h;
+}
+
+// ---------- marshrut ----------
+function pickDest(g, first) {
+  const ri = Math.round((g.me ? g.me.x : 0) / CX), rj = Math.round((g.me ? g.me.z : 0) / CZ), s = first ? 1 : Math.random() < .5 ? 1 : -1, d = first ? -1 : Math.random() < .7 ? -1 : 1;
+  g.dest = { x: ri * CX + s * 86, z: (rj + d) * CZ + s * SLANE[1] }; g.mark.position.x = g.dest.x; g.mark.position.z = g.dest.z;
+}
+function route(g) {
+  const p = g.mode === "foot" ? g.manS : g.me, r = roadAt(p.x, p.z), D = g.dest, dj = Math.round(D.z / CZ) * CZ, L = [[p.x, p.z]];
+  if (Math.abs(r.ax) < 18) { const ax = r.i * CX; if (Math.abs(p.z - dj) > 9) { L.push([ax, p.z], [ax, dj]); } else L.push([p.x, dj]); }
+  else { const sz = r.j * CZ; L.push([p.x, sz]); if (r.j * CZ !== dj) { const f = p.x / CX, a = (D.x > p.x ? Math.ceil(f) : Math.floor(f)) * CX; L.push([a, sz], [a, dj]); } }
+  L.push([D.x, dj]); return L;
+}
+
+// ---------- o'yinchi ----------
+const TH = [0, 15, 28, 40, 50];
+function steerIn() { const k = inp.keyR - inp.keyL; return clamp(k || inp.steer, -1, 1); }
+function stepCar(g, dt) {
+  const m = g.me, act = g.mode === "car", gz = act ? inp.gaz : 0, br = act ? inp.brake : 1, dr = act && inp.drift, st = act ? steerIn() : 0;
+  const fx = Math.sin(m.h), fz = Math.cos(m.h); let vl = m.vx * fx + m.vz * fz, vs = m.vx * fz - m.vz * fx; const kmh = Math.abs(vl) * 3.6;
+  const nit = act && inp.nitro && g.nitro > .01 && gz && m.gear === "D"; g.nitro = clamp(g.nitro + (nit ? -dt / 3.6 : dt / 16), 0, 1); g.nit = nit;
+  const top = (nit ? 195 : 160) / 3.6, has = g.fuel > 0 && g.health > .02; let a = 0;
+  if (gz && has) { if (m.gear === "D") a = (nit ? 9.5 : 5.4) * (1 - Math.pow(clamp(vl / top, 0, 1), 2)); else if (m.gear === "R") a = -3.6 * (1 - clamp(-vl / 8.5, 0, 1)); }
+  else if (m.gear === "D" && !br && act && has && vl < 1.6) a = .9; // avtomat uzatma: sekin siljish
+  if (m.gear === "P") a = -Math.sign(vl) * 12; a -= vl * .035 + Math.sign(vl) * (Math.abs(vl) > .1 ? .25 : 0);
+  let nv = vl + a * dt; if (br) nv = Math.abs(vl) < 9.5 * dt ? 0 : vl - Math.sign(vl) * 9.5 * dt; if (m.gear === "P" && Math.abs(nv) < .4) nv = 0; if (dr) nv *= 1 - .22 * dt;
+  m.st += (st - m.st) * Math.min(1, dt * 7); const lim = lerp(.56, .10, clamp(kmh / 120, 0, 1)) * (dr ? 1.75 : 1);
+  m.h -= nv / 2.62 * Math.tan(m.st * lim) * dt;
+  const grip = dr ? 1.5 : lerp(9, 5.5, clamp(kmh / 130, 0, 1)); vs *= Math.exp(-grip * dt);
+  // yo'nalish o'zgardi: tezlikni yangi o'qqa qayta qo'yish (sirpanish shu yerda paydo bo'ladi)
+  const gx = Math.sin(m.h), gz2 = Math.cos(m.h), wx = fx * nv + fz * vs, wz = fz * nv - fx * vs; const ovl = wx * gx + wz * gz2, ovs = wx * gz2 - wz * gx; m.vx = gx * ovl + gz2 * ovs; m.vz = gz2 * ovl - gx * ovs;
+  const px = m.x, pz = m.z; m.x += m.vx * dt; m.z += m.vz * dt; collide(g, m, px, pz, dt);
+  const sp = m.vx * gx + m.vz * gz2; m.acc = lerp(m.acc || 0, (sp - vl) / dt, .15); m.v = sp; m.brake = !!br && act; m.slip = Math.abs(m.vx * gz2 - m.vz * gx);
+  g.fuel = clamp(g.fuel - dt * (gz ? .00075 : .0001) * (nit ? 2 : 1), 0, 1);
+  g.warn = (g.warn || 0) - dt;
+  if (g.warn <= 0 && act && (g.fuel < .1 || g.health <= .02)) { g.warn = 9; toast(g.health <= .02 ? "Mashina buzildi. Tuzatish uchun spidometrni bosing" : g.fuel <= 0 ? "Yoqilg'i tugadi. Spidometrni bosing" : "Yoqilg'i kam. To'xtab, spidometrni bosing"); }
+  const s = Math.abs(sp) * 3.6; m.dg = 1; for (let k = 0; k < 5; k++) if (s >= TH[k]) m.dg = k + 1; const lo = TH[m.dg - 1], hi = m.dg < 5 ? TH[m.dg] : 185, base = m.dg === 1 ? .8 : 2.1; let rp = base + (s - lo) / (hi - lo) * (m.dg === 5 ? 4.9 : 2.3); if ((m.gear === "N" || m.gear === "P") && gz) rp = 4.6; if (gz) rp += .5; m.rpm += (clamp(rp, .7, 7.8) - m.rpm) * Math.min(1, dt * 6);
+  m.pitch += (clamp(-m.acc * .0055, -.04, .045) - m.pitch) * Math.min(1, dt * 6); m.roll += (clamp(m.st * kmh * .00055, -.05, .05) - m.roll) * Math.min(1, dt * 6);
+  // qoida: qizil chiroq
+  const r = roadAt(m.x, m.z), q = roadAt(px, pz); if (act && kmh > 6) { if (Math.abs(r.ax) < 12 && Math.abs(q.sz) >= 12.6 && Math.abs(r.sz) < 12.6 && light(g.t, "z") === "r") fine(g, "Qizil chiroq! −$50", 50); else if (Math.abs(r.sz) < 7 && Math.abs(q.ax) >= 17.2 && Math.abs(r.ax) < 17.2 && light(g.t, "x") === "r") fine(g, "Qizil chiroq! −$50", 50); }
+  if (act && Math.hypot(m.x - g.dest.x, m.z - g.dest.z) < 5.5) { const w = 350 + Math.round(g.health * 150); g.cash += w; g.deliveries++; toast(`Manzilga yetdingiz! +$${w}`); g.health = Math.min(1, g.health + .25); g.stars = Math.max(0, g.stars - 1); pickDest(g); }
+}
+function fine(g, t, c) { g.stars = Math.min(5, g.stars + 1); g.starT = 18; g.cash = Math.max(0, g.cash - c); toast(t); }
+const POLES = [[13.1, 27], [13.1, 57], [13.1, 87], [13.1, -27], [13.1, -57], [13.1, -87], [-13.1, 27], [-13.1, 57], [-13.1, 87], [-13.1, -27], [-13.1, -57], [-13.1, -87], [13.4, -12.2], [-13.4, 12.2]];
+function walls(r) { // bino chizig'i: prospekt yo'lagi ±20.5, ko'cha ±12.5
+  return Math.abs(r.ax) < 20.5 || Math.abs(r.sz) < 12.5;
+}
+function collide(g, m, px, pz, dt) {
+  const sp = Math.hypot(m.vx, m.vz), bump = (nx, nz, k) => { const d = m.vx * nx + m.vz * nz; if (d < 0) { m.vx -= nx * d * (1 + k); m.vz -= nz * d * (1 + k); if (-d > 2.5) { g.health = clamp(g.health - (-d - 2) * .012, .0, 1); g.shake = Math.min(.5, -d * .04); } return -d; } return 0; };
+  let r = roadAt(m.x, m.z); if (!walls(r)) { const a = roadAt(px, m.z), b = roadAt(m.x, pz); if (walls(a)) { bump(m.x > px ? -1 : 1, 0, .25); m.x = px; } else if (walls(b)) { bump(0, m.z > pz ? -1 : 1, .25); m.z = pz; } else { m.x = px; m.z = pz; m.vx *= -.2; m.vz *= -.2; } r = roadAt(m.x, m.z); }
+  // bordyur va o'rta ajratgich: sekinlatadi va silkitadi
+  const up = (Math.abs(r.ax) < 1.5 && Math.abs(r.sz) > 14) || (Math.abs(r.ax) > 12 && Math.abs(r.sz) > 7); if (up !== !!m.up) { m.up = up; if (sp > 1) { g.shake = Math.max(g.shake || 0, Math.min(.3, sp * .02)); m.vx *= .86; m.vz *= .86; } } if (up) { m.vx *= 1 - .5 * dt; m.vz *= 1 - .5 * dt; }
+  m.y = lerp(m.y || 0, up ? .15 : 0, Math.min(1, dt * 14));
+  for (const [x, z] of POLES) { const dx = r.ax - x, dz = r.sz - z, d = Math.hypot(dx, dz); if (d < 1.15 && d > .001) { bump(dx / d, dz / d, .3); m.x += dx / d * (1.15 - d); m.z += dz / d * (1.15 - d); } }
+  const fx = Math.sin(m.h), fz = Math.cos(m.h); for (const n of g.npcs) { if (Math.abs(n.x - m.x) + Math.abs(n.z - m.z) > 9) continue; const ex = Math.sin(n.h), ez = Math.cos(n.h); for (const a of [-1.25, 0, 1.25]) for (const b of [-1.25, 0, 1.25]) { const dx = m.x + fx * a - n.x - ex * b, dz = m.z + fz * a - n.z - ez * b, d = Math.hypot(dx, dz); if (d < 1.72 && d > .001) { const nx = dx / d, nz = dz / d, rel = (m.vx - ex * n.v) * nx + (m.vz - ez * n.v) * nz; m.x += nx * (1.72 - d); m.z += nz * (1.72 - d); if (rel < 0) { m.vx -= nx * rel * 1.15; m.vz -= nz * rel * 1.15; if (rel < -2.2 && n.hit <= 0) { g.health = clamp(g.health + rel * .014, 0, 1); g.shake = Math.min(.5, -rel * .05); n.hit = 3; fine(g, "To'qnashuv! −$120", 120); } n.v = Math.max(0, n.v + rel * .3); } } } }
+}
+function stepMan(g, dt) {
+  const s = g.manS, run = inp.nitro, f = inp.gaz ? (run ? 4.8 : 1.7) : inp.brake ? -1.1 : 0; s.v += (f - s.v) * Math.min(1, dt * 7); s.h -= steerIn() * 2.4 * dt; const x = s.x + Math.sin(s.h) * s.v * dt, z = s.z + Math.cos(s.h) * s.v * dt;
+  const ok = (a, b) => walls(roadAt(a, b)) && Math.hypot(a - g.me.x, b - g.me.z) > 1.25 && !g.npcs.some((n) => Math.hypot(a - n.x, b - n.z) < 1.3); if (ok(x, z)) { s.x = x; s.z = z; } else if (ok(x, s.z)) s.x = x; else if (ok(s.x, z)) s.z = z; else s.v = 0;
+  s.ph += s.v * dt * (run ? 2.7 : 3.5); const r = roadAt(s.x, s.z); g.man.pose(s.x, Math.abs(r.ax) > 12.1 && Math.abs(r.sz) > 7.1 ? .15 : 0, s.z, s.h, s.ph, Math.min(1, Math.abs(s.v) / 1.7) * (run ? .85 : .5));
+}
+function toggleFoot() {
+  const g = G; if (!g) return; const m = g.me; if (g.mode === "car") { if (Math.abs(m.v) > 1.2) return toast("Avval to'xtang"); m.gear = "P"; m.vx = m.vz = 0; const s = g.manS; s.h = m.h; s.v = 0; for (const k of [1.75, -1.75]) { s.x = m.x + Math.cos(m.h) * k; s.z = m.z - Math.sin(m.h) * k; if (!g.npcs.some((n) => Math.hypot(s.x - n.x, s.z - n.z) < 1.6)) break; } g.mode = "foot"; g.man.root.visible = true; stepMan(g, .001); }
+  else { if (Math.hypot(g.manS.x - m.x, g.manS.z - m.z) > 3.6) return toast("Mashinangizga yaqinroq boring"); g.mode = "car"; g.man.root.visible = false; m.gear = "D"; }
+  const f = g.mode === "foot"; $("tushish").textContent = f ? "Minish" : "Tushish"; $("gaz").textContent = f ? "YUR" : "GAZ"; $("tormoz").textContent = f ? "ORQAGA" : "TORMOZ"; $("nitro").textContent = f ? "YUGUR" : "NITRO"; $("drift").hidden = f; $("prnd").hidden = f; $("fara").hidden = f; updateHud(g, true);
+}
+
+// Spidometr bosilganda: yoqilg'i to'ldirish va ta'mirlash (o'yin puliga)
+function service() {
+  const g = G; if (!g || g.mode !== "car") return;
+  const c = Math.round((1 - g.fuel) * 60 + (1 - g.health) * 200);
+  if (c < 5) return toast("Yoqilg'i to'la, mashina soz");
+  if (Math.abs(g.me.v) > 1.5) return toast("Avval to'xtang");
+  g.cash = Math.max(0, g.cash - c); g.fuel = 1; g.health = 1; g.warn = 0; toast(`Yoqilg'i va ta'mir −$${c}`); updateHud(g);
+}
+// ---------- tutun, kamera, muhit ----------
+function puff(g, x, y, z, o) { const p = g.smoke.find((q) => q.l <= 0); if (!p) return; p.l = p.m = o.l; p.vx = o.vx + (Math.random() - .5) * .25; p.vy = o.vy; p.vz = o.vz + (Math.random() - .5) * .25; p.k = o.k; p.g = o.g; p.s.position.set(x, y, z); p.s.scale.setScalar(o.s); p.s0 = o.s; p.s.visible = true; p.s.material.rotation = Math.random() * 6; }
+function stepSmoke(g, dt) {
+  const m = g.me, fx = Math.sin(m.h), fz = Math.cos(m.h); g.sT = (g.sT || 0) - dt; if (g.sT <= 0) { const load = g.mode === "car" && inp.gaz; g.sT = load ? .07 : .16; if (g.mode === "car" || m.gear !== "P") { const lx = -.52; puff(g, m.x - fx * 2.22 + fz * -lx, .3, m.z - fz * 2.22 - fx * -lx, { l: load ? 1.1 : 1.5, vx: m.vx * .35 - fx * .55, vz: m.vz * .35 - fz * .55, vy: .28, k: g.nit ? .62 : .46, g: 1.15, s: .26 }); } }
+  if (m.slip > 2.2) for (const s of [-.75, .75]) puff(g, m.x - fx * 1.3 + fz * s, .22, m.z - fz * 1.3 - fx * s, { l: .9, vx: m.vx * .2, vz: m.vz * .2, vy: .5, k: .34, g: 2.2, s: .5 });
+  for (const p of g.smoke) { if (p.l <= 0) continue; p.l -= dt; const a = 1 - p.l / p.m; p.s.position.x += p.vx * dt; p.s.position.y += p.vy * dt; p.s.position.z += p.vz * dt; p.s.scale.setScalar(p.s0 + p.g * a); p.s.material.opacity = p.k * Math.sin(Math.min(1, a * 5) * 1.57) * (1 - a); if (p.l <= 0) p.s.visible = false; }
+}
+const _t = new T.Vector3();
+function camUpdate(g, dt, snap) {
+  const f = g.mode === "foot", p = f ? g.manS : g.me, dist = f ? 4.1 : 9.0 + clamp(Math.abs(g.me.v) * .022, 0, .9) + (g.nit ? .5 : 0), hgt = f ? 1.95 : 2.35; const back = !f && g.me.gear === "R" && g.me.v < -.6 ? 0 : 0;
+  let want = p.h + back; if (!f && g.me.slip > .5 && g.me.v > 3) want = lerpA(want, Math.atan2(g.me.vx, g.me.vz), .45); g.ch = snap ? want : g.ch + angD(want - g.ch) * Math.min(1, dt * (f ? 5 : 4.2)); g.cd = snap ? dist : lerp(g.cd, dist, Math.min(1, dt * 3));
+  g.shake = (g.shake || 0) * Math.exp(-dt * 6); const sx = (Math.random() - .5) * g.shake, sy = (Math.random() - .5) * g.shake; g.cam.position.set(p.x - Math.sin(g.ch) * g.cd + sx, hgt + sy, p.z - Math.cos(g.ch) * g.cd);
+  _t.set(p.x + Math.sin(g.ch) * 9, f ? 1.35 : 1.42, p.z + Math.cos(g.ch) * 9); g.cam.lookAt(_t); g.cam.updateMatrixWorld();
+}
+const lerpA = (a, b, k) => a + angD(b - a) * k;
+function applyWeather() { if (!G) return; const s = weather === "qor"; G.fall.visible = weather !== "bulut"; G.fall.material.uniforms.sn.value = s ? 1 : 0; G.mirror.u.uSnow.value = s ? 1 : 0; G.shared.snow(s); G.scene.fog.near = weather === "bulut" ? 45 : 14; G.scene.fog.far = weather === "bulut" ? 440 : s ? 230 : 270; $("mW").textContent = { bulut: "Bulutli", yomgir: "Yomg'ir", qor: "Qor" }[weather]; }
+function stepLight(g) { // soatga qarab qorong'ilashadi
+  const h = mod(g.clock, 1440) / 60, d = h < 6 ? 0 : h < 8 ? (h - 6) / 2 : h < 17.2 ? 1 : h < 19.5 ? 1 - (h - 17.2) / 2.3 : 0, k = .26 + .74 * d; if (Math.abs((g.day ?? -1) - d) < .004) return; g.day = d;
+  g.hemi.intensity = .62 * k; g.sun.intensity = .85 * k; g.scene.environmentIntensity = 1.15 * k; g.scene.fog.color.copy(g.fogBase).multiplyScalar(k * k * .75 + k * .25); g.dome.material.color.setScalar(k * k * .75 + k * .25); g.shared.night(1 - d); g.mirror.u.uNight.value = 1 - d; g.smoke.forEach((p) => p.s.material.color.setHex(0xb9bec2).multiplyScalar(.16 + .84 * d));
+}
+
+// ---------- HUD ----------
+let hud = {};
+const SVG = (() => { const P = (a, r) => [60 + Math.cos(a) * r, 60 + Math.sin(a) * r], A = (v) => (135 + v / 8 * 250) * Math.PI / 180, arc = (a, b, r) => { const p = P(a, r), q = P(b, r); return `M${p}A${r} ${r} 0 ${b - a > Math.PI ? 1 : 0} 1 ${q}`; };
+  let s = `<svg viewBox="-6 0 128 122" role="img" aria-label="Spidometr"><circle cx="60" cy="60" r="57" fill="rgba(22,24,27,.8)" stroke="rgba(255,255,255,.2)"/><path d="${arc(A(0), A(6.6), 50)}" stroke="rgba(255,255,255,.28)" stroke-width="5" fill="none"/><path d="${arc(A(6.6), A(8), 50)}" stroke="#7d2422" stroke-width="5" fill="none"/><path id="dA" stroke="#fff" stroke-width="5" fill="none"/>`;
+  for (let i = 0; i <= 8; i++) { const a = A(i), p = P(a, 53), q = P(a, 46), t = P(a, 38.5); s += `<path d="M${p}L${q}" stroke="#fff" stroke-width="1.6"/><text x="${t[0]}" y="${t[1] + 3.2}" font-size="9" font-weight="600" fill="#fff" text-anchor="middle">${i}</text>`; }
+  s += `<path id="dN" d="M60 26L60 12" stroke="#e5342c" stroke-width="2.6" stroke-linecap="round"/><text id="dS" x="60" y="67" font-size="25" font-weight="800" fill="#fff" text-anchor="middle" style="font-variant-numeric:tabular-nums">0</text><text x="60" y="78" font-size="8" fill="#c9cdd1" text-anchor="middle">km/soat</text><text id="dG" x="60" y="104" font-size="16" font-weight="800" fill="#fff" text-anchor="middle">D1</text>`;
+  s += `<path d="${arc(2.55, 3.6, 62)}" stroke="rgba(0,0,0,.5)" stroke-width="4" fill="none" stroke-linecap="round"/><path id="dF" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><g id="dI" transform="translate(-3 104)" fill="none" stroke="#fff" stroke-width="1.5"><path d="M1 13V2.5h7V13M0 13h9M2.5 5h4v2.5h-4zM8 7h2v4.2c0 1.6 2.4 1.6 2.4 0V5L10.6 3"/></g></svg>`; return { s, A, arc }; })();
+function hudInit() { $("dial").innerHTML = SVG.s; hud = {}; $("mT").value = CONFIG.plate.text; $("mP").textContent = CONFIG.plate.on ? "Yoqilgan" : "O'chirilgan"; }
+const put = (id, v) => { if (hud[id] !== v) { hud[id] = v; $(id).textContent = v; } };
+function updateHud(g, all) {
+  const m = g.me, c = mod(Math.floor(g.clock), 1440); put("clock", `${String(c / 60 | 0).padStart(2, "0")}:${String(c % 60).padStart(2, "0")}`); put("cash", Math.round(g.cash).toLocaleString("en-US"));
+  if (hud.st !== g.stars) { hud.st = g.stars; [...$("stars").children].forEach((e, i) => e.classList.toggle("on", i < g.stars)); $("stars").setAttribute("aria-label", `${g.stars} / 5 yulduz`); }
+  const p = g.mode === "foot" ? g.manS : m; put("street", roadAt(p.x, p.z).name); put("dS", String(Math.round(Math.abs(g.mode === "foot" ? g.manS.v : m.v) * 3.6))); put("dG", g.mode === "foot" ? "—" : m.gear === "D" ? "D" + (m.dg || 1) : m.gear);
+  $("dN").setAttribute("transform", `rotate(${225 + m.rpm / 8 * 250} 60 60)`); $("dA").setAttribute("d", SVG.arc(SVG.A(0), SVG.A(Math.max(.05, m.rpm)), 50)); const fk = Math.round(g.fuel * 50) / 50; if (hud.fk !== fk) { hud.fk = fk; $("dF").setAttribute("d", SVG.arc(2.55, 2.56 + 1.04 * fk, 62)); $("dF").setAttribute("stroke", fk < .15 ? "#e5342c" : "#fff"); $("dI").setAttribute("stroke", fk < .15 ? "#e5342c" : "#fff"); }
+  if (all || hud.gr !== m.gear) { hud.gr = m.gear; document.querySelectorAll("#prnd button").forEach((b) => { const on = b.dataset.g === m.gear; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }); }
+  $("bH").style.transform = `scaleX(${g.health})`; $("bN").style.transform = `scaleX(${g.nitro})`; $("bF").style.transform = `scaleX(${g.fuel})`;
+}
+function drawMap(g) {
+  const cv = $("map"), x = cv.getContext("2d"), W = 240, p = g.mode === "foot" ? g.manS : g.me, k = .66, rot = g.ch - Math.PI; x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = "#2b2e32"; x.fillRect(0, 0, W, W);
+  // yengil egilgan ko'rinish: y bo'yicha siqilgan, markaz pastroqda
+  x.translate(W / 2, W * .70); x.scale(1, .78); x.rotate(rot); x.scale(k, k); x.translate(-p.x, -p.z);
+  const ci = Math.round(p.x / CX), cj = Math.round(p.z / CZ); x.fillStyle = "#3d4146"; for (let i = ci - 2; i <= ci + 2; i++) for (let j = cj - 2; j <= cj + 2; j++) { const ox = i * CX, oz = j * CZ; for (const [a, b, w, h] of [[24, 24, 13, 28], [24, 58, 13, 32], [46, 22, 56, 12], [58, 46, 30, 40], [-37, 24, 13, 32], [-37, 62, 13, 28], [-102, 22, 56, 12], [-90, 46, 30, 40], [24, -52, 13, 28], [24, -92, 13, 32], [46, -34, 56, 12], [58, -86, 30, 40], [-37, -56, 13, 32], [-37, -92, 13, 28], [-102, -34, 56, 12], [-90, -86, 30, 40]]) x.fillRect(ox + a, oz + b, w, h); }
+  x.strokeStyle = "#7d8287"; for (let i = ci - 2; i <= ci + 2; i++) { x.lineWidth = 17; x.beginPath(); x.moveTo(i * CX, p.z - 420); x.lineTo(i * CX, p.z + 420); x.stroke(); } for (let j = cj - 2; j <= cj + 2; j++) { x.lineWidth = 11; x.beginPath(); x.moveTo(p.x - 420, j * CZ); x.lineTo(p.x + 420, j * CZ); x.stroke(); }
+  x.strokeStyle = "#55595e"; x.lineWidth = 5; for (let i = ci - 2; i <= ci + 2; i++) for (const o of [CX / 2]) { x.beginPath(); x.moveTo(i * CX + o, p.z - 420); x.lineTo(i * CX + o, p.z + 420); x.stroke(); }
+  x.strokeStyle = "#4db4ff"; x.lineWidth = 9; x.lineJoin = x.lineCap = "round"; x.beginPath(); g.route.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(p.x, p.z)); x.stroke();
+  const scr = (a, b) => { const dx = (a - p.x) * k, dz = (b - p.z) * k, c = Math.cos(rot), s = Math.sin(rot); return [W / 2 + dx * c - dz * s, W * .70 + (dx * s + dz * c) * .78]; }; x.setTransform(1, 0, 0, 1, 0, 0);
+  for (const n of g.npcs) { const [a, b] = scr(n.x, n.z); x.fillStyle = "#e8eaec"; x.fillRect(a - 2.5, b - 2.5, 5, 5); }
+  const D = scr(g.dest.x, g.dest.z), dx = clamp(D[0], 16, W - 16), dy = clamp(D[1], 16, W - 16); x.fillStyle = "#4db4ff"; x.strokeStyle = "#fff"; x.lineWidth = 4; x.beginPath(); x.arc(dx, dy, 9, 0, 7); x.fill(); x.stroke();
+  if (g.mode === "foot") { const [a, b] = scr(g.me.x, g.me.z); x.fillStyle = "#fff"; x.fillRect(clamp(a, 8, W - 8) - 6, clamp(b, 8, W - 8) - 6, 12, 12); }
+  x.save(); x.translate(W / 2, W * .70); x.rotate(-(angD(p.h - g.ch))); x.fillStyle = "#fff"; x.strokeStyle = "#15171a"; x.lineWidth = 3; x.beginPath(); x.moveTo(0, -17); x.lineTo(12, 13); x.lineTo(0, 6); x.lineTo(-12, 13); x.closePath(); x.stroke(); x.fill(); x.restore();
+  { const round = $("mapw").classList.contains("round"), a = rot - Math.PI / 2, r = round ? 98 : 150, nx = clamp(W / 2 + Math.cos(a) * r, 20, W - 20), ny = clamp(W / 2 + Math.sin(a) * r, 20, W - 20); x.fillStyle = "#15171a"; x.beginPath(); x.arc(nx, ny, 15, 0, 7); x.fill(); x.fillStyle = "#fff"; x.font = "700 20px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("N", nx, ny + 1); }
+}
+let tT = 0; function toast(t) { $("toast").textContent = t; $("toast").classList.add("on"); clearTimeout(tT); tT = setTimeout(() => $("toast").classList.remove("on"), 2300); }
+
+// ---------- boshqaruv ----------
+function hold(id, key) { const b = $(id), on = (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} inp[key] = 1; b.classList.add("on"); hideHint(); }, off = () => { inp[key] = 0; b.classList.remove("on"); }; b.addEventListener("pointerdown", on); for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(n, off); }
+let hintOff = false; function hideHint() { if (hintOff) return; hintOff = true; setTimeout(() => { $("hint").style.opacity = 0; }, 2600); }
+function releaseAll() { for (const k of ["gaz", "brake", "drift", "nitro", "steer", "keyL", "keyR"]) inp[k] = 0; inp.drag = null; $("wheel").style.opacity = 0; ["gaz", "tormoz", "drift", "nitro"].forEach((i) => $(i).classList.remove("on")); }
+function setGear(k) { const g = G; if (!g || g.mode !== "car") return; if (k !== g.me.gear && k !== "N" && Math.abs(g.me.v) > 2.2 && !(k === "D" && g.me.gear === "N")) return toast("Avval sekinlang"); g.me.gear = k; updateHud(g); }
+function bind() {
+  hold("gaz", "gaz"); hold("tormoz", "brake"); hold("drift", "drift"); hold("nitro", "nitro"); const cv = $("cv");
+  cv.addEventListener("pointerdown", (e) => { if (inp.drag) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} inp.drag = { id: e.pointerId, x: e.clientX }; const r = $("stage").getBoundingClientRect(), w = $("wheel"); w.style.left = clamp(e.clientX - r.left - w.offsetWidth / 2, 6, r.width - w.offsetWidth - 6) + "px"; w.style.top = Math.max(60, e.clientY - r.top - 56) + "px"; w.style.opacity = 1; hideHint(); });
+  cv.addEventListener("pointermove", (e) => { const d = inp.drag; if (!d || d.id !== e.pointerId) return; const s = clamp((e.clientX - d.x) / 64, -1, 1); inp.steer = Math.sign(s) * Math.pow(Math.abs(s), 1.35); $("wheel").firstElementChild.style.transform = `translateX(${s * 46}%)`; $("wheel").firstElementChild.style.left = 50 + s * 45 + "%"; });
+  for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) cv.addEventListener(n, (e) => { if (inp.drag && inp.drag.id === e.pointerId) { inp.drag = null; inp.steer = 0; $("wheel").style.opacity = 0; $("wheel").firstElementChild.style.left = "50%"; } });
+  $("fara").onclick = () => { if (!G) return; G.fara = !G.fara; $("fara").classList.toggle("on", G.fara); $("fara").setAttribute("aria-pressed", G.fara); }; $("tushish").onclick = toggleFoot; $("dial").onclick = service; $("mapw").onclick = () => $("mapw").classList.toggle("round");
+  document.querySelectorAll("#prnd button").forEach((b) => b.onclick = () => setGear(b.dataset.g));
+  const K = { ArrowUp: "gaz", KeyW: "gaz", ArrowDown: "brake", KeyS: "brake", Space: "drift", ShiftLeft: "nitro", ShiftRight: "nitro", ArrowLeft: "keyL", KeyA: "keyL", ArrowRight: "keyR", KeyD: "keyR" };
+  addEventListener("keydown", (e) => { if (e.target.tagName === "INPUT") return; if (K[e.code]) { inp[K[e.code]] = 1; e.preventDefault(); hideHint(); } else if (!e.repeat && e.code === "KeyL") $("fara").click(); else if (!e.repeat && e.code === "KeyF") toggleFoot(); else if (!e.repeat && e.code === "KeyR" && G) setGear(G.me.gear === "R" ? "D" : "R"); }); addEventListener("keyup", (e) => { if (K[e.code]) inp[K[e.code]] = 0; });
+  $("gear").onclick = () => { releaseAll(); $("menu").hidden = false; }; $("mX").onclick = () => { $("mT").blur(); $("menu").hidden = true; };
+  $("mW").onclick = () => { weather = { bulut: "yomgir", yomgir: "qor", qor: "bulut" }[weather]; applyWeather(); };
+  $("mP").onclick = () => { CONFIG.plate.on = !CONFIG.plate.on; $("mP").textContent = CONFIG.plate.on ? "Yoqilgan" : "O'chirilgan"; G && G.hero.plate(CONFIG.plate.on); };
+  $("mT").oninput = () => { CONFIG.plate.text = $("mT").value.toUpperCase().slice(0, 12); if (G) drawPlate(G.plateTex, CONFIG.plate.text); };
+  $("mQ").onclick = () => { quality = { auto: "yuqori", yuqori: "past", past: "auto" }[quality]; $("mQ").textContent = { auto: "Avto", yuqori: "Yuqori", past: "Past" }[quality]; if (G) { G.dpr = g0dpr(); G.low = quality === "past"; resize(); } };
+  $("mR").onclick = () => { $("menu").hidden = true; restart(); };
+  addEventListener("resize", resize); document.addEventListener("visibilitychange", () => { releaseAll(); last = 0; }); addEventListener("blur", releaseAll);
+  addEventListener("pagehide", (e) => { if (!e.persisted) { cancelAnimationFrame(raf); destroy(G); R && R.dispose(); } });
+  $("cv").addEventListener("webglcontextlost", (e) => { e.preventDefault(); cancelAnimationFrame(raf); window.driveFail("WEBGL_UZILDI", "Telefon xotirasi to'lib, 3D grafika to'xtadi. Boshqa ilovalarni yopib, qayta urinib ko'ring."); });
+}
+export function restart() { cancelAnimationFrame(raf); if (G && G.mode === "foot") toggleBack(); destroy(G); releaseAll(); $("fara").classList.remove("on"); newGame(); last = 0; raf = requestAnimationFrame(frame); }
+function toggleBack() { G.mode = "car"; $("tushish").textContent = "Tushish"; $("gaz").textContent = "GAZ"; $("tormoz").textContent = "TORMOZ"; $("nitro").textContent = "NITRO"; ["drift", "prnd", "fara"].forEach((i) => { $(i).hidden = false; }); }
+
+// ---------- tsikl ----------
+let last = 0, fc = 0;
+export function step(dt) {
+  const g = G; if (!g) return; g.t += dt; g.clock += dt * CONFIG.minutesPerSec; g.starT -= dt; if (g.starT <= 0 && g.stars > 0) { g.stars--; g.starT = 18; }
+  stepCar(g, dt); if (g.mode === "foot") stepMan(g, dt); const p = g.mode === "foot" ? g.manS : g.me; g.fx = p.x; g.fz = p.z; g.fh = p.h; stepNpcs(g, dt); placeCells(g);
+  for (const q of g.peds) { q.ph += q.v * dt * 3.5; q.z += q.d * q.v * dt; const b = roadAt(q.x, q.z); if (Math.abs(q.z - g.fz) > 95) { q.z = g.fz + (Math.cos(g.fh) >= 0 ? 1 : -1) * (40 + Math.random() * 45); q.x = Math.round(g.fx / CX) * CX + (Math.random() < .6 ? 1 : -1) * (14.2 + Math.random() * 1.8); q.d = Math.random() < .5 ? 1 : -1; } q.p.pose(q.x, Math.abs(b.sz) > 7 ? .15 : 0, q.z, q.d > 0 ? 0 : Math.PI, q.ph, .5); }
+  const m = g.me; g.carRoot.position.set(m.x, m.y || 0, m.z); g.carRoot.rotation.set(0, m.h, 0); g.hero.body(m.pitch, m.roll); g.hero.wheels(m.v * dt / .32, m.st * .45); g.hero.brake(m.brake || (g.mode === "car" && m.gear === "R"), g.fara || g.day < .5); g.hero.head(g.fara); g.spot.intensity = g.fara ? 95 : 0;
+  g.shared.lights(light(g.t, "z"), light(g.t, "x"), g.t); stepSmoke(g, dt); stepLight(g); camUpdate(g, dt);
+  g.mark.material.opacity = .75 + .25 * Math.sin(g.t * 3); g.dome.position.set(g.cam.position.x, 0, g.cam.position.z); g.road.position.set(Math.round(g.fx / 12) * 12, 0, Math.round(g.fz / 12) * 12); g.sun.target.position.set(g.fx + Math.sin(g.ch) * 9, 0, g.fz + Math.cos(g.ch) * 9); g.sun.position.copy(g.sun.target.position).add(_t.set(12, 40, 9));
+  const u = g.fall.material.uniforms; u.t.value = g.t; u.c.value.copy(g.cam.position); u.px.value = R.getPixelRatio();
+}
+export function draw() { const g = G; if (!g) return; R.info.reset(); const m = !g.low; g.mirror.u.uHas.value = m ? 1 : 0; if (m) g.mirror.draw(g); R.render(g.scene, g.cam); }
+function frame(now) {
+  raf = requestAnimationFrame(frame); const g = G; if (!g || document.hidden || !$("menu").hidden) { last = now; return; }
+  const ms = last ? now - last : 16; last = now; step(Math.min(.05, ms / 1000)); draw(); fc++;
+  if (fc % 3 === 0) updateHud(g); if (fc % 4 === 0) { if (fc % 24 === 0 || !g.route.length) g.route = route(g); drawMap(g); }
+  // sekin telefonda: avval aniqlik, keyin yo'l aksi kamayadi
+  if (quality === "auto" && ms < 400) { g.fT += ms; if (++g.fN === 70) { const a = g.fT / 70; g.fT = g.fN = 0; if (a > 30 && g.t > 4) { if (g.dpr > 1.3) { g.dpr = Math.max(1.25, Math.min(g.dpr, window.devicePixelRatio) - .35); resize(); } else if (!g.low) g.low = true; } } }
+}
+export const dbg = { get G() { return G; }, get R() { return R; }, inp, CONFIG, light, setWeather(w) { weather = w; applyWeather(); }, stop() { cancelAnimationFrame(raf); }, step, draw, restart, updateHud: () => updateHud(G, true), drawMap: () => { G.route = route(G); drawMap(G); }, toggleFoot, camSnap: () => camUpdate(G, 1, true), fx() { const p = G.mode === "foot" ? G.manS : G.me; G.fx = p.x; G.fz = p.z; G.fh = p.h; placeCells(G, true); } };
+
+function boot() {
+  try { R = makeRenderer(); } catch (e) { window.driveFail(e.gl ? "WEBGL2_YOQ" : ("GL: " + e.message).slice(0, 120)); return; }
+  try {
+    bind(); G = null; newGame(); step(.001); R.compile(G.scene, G.cam); draw(); const err = R.getContext().getError(); if (err && err !== R.getContext().CONTEXT_LOST_WEBGL) console.warn("GL xato", err);
+    window.__driveReady = true; if (Q.has("dbg")) window.__drive = dbg; $("load").hidden = true; raf = requestAnimationFrame(frame);
+  } catch (e) { console.error(e); window.driveFail(("O'YIN: " + e.message).slice(0, 160), "O'yin sahnasi qurilmadi. Qayta urinib ko'ring."); }
+}
+boot();

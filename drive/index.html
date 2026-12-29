@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#23262a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Shahar haydovchisi</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:#15171a;color:#fff;overflow:hidden;overscroll-behavior:none;font-family:-apple-system,BlinkMacSystemFont,Roboto,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+/* 9:16 sahna: telefonda to'liq ekran, keng ekranda o'rtada */
+#stage{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(100vw,62vh);--u:1px;overflow:hidden;background:#8d9499}
+@media (max-width:500px){#stage{width:100vw}}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.h{position:absolute;z-index:3;pointer-events:none}
+.g{background:rgba(22,24,27,.74)}
+#stat{top:calc(10px + env(safe-area-inset-top) + var(--tg,0px));right:calc(var(--u)*10);width:calc(var(--u)*104);border-radius:0 calc(var(--u)*5) calc(var(--u)*5) 0;background:linear-gradient(90deg,rgba(22,24,27,0),rgba(22,24,27,.82) 48%);text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+#stat>div{padding:calc(var(--u)*5) calc(var(--u)*7);font-size:calc(var(--u)*14);line-height:1.15}
+#stat>div+div{border-top:1px solid rgba(255,255,255,.17)}
+#stat b{color:#5fcf6a;font-weight:700}
+#stars{letter-spacing:calc(var(--u)*.6);color:rgba(8,9,10,.85)}#stars i{font-style:normal}#stars i.on{color:#fff}
+#street{left:calc(var(--u)*10);bottom:calc(var(--sb) + var(--u)*131);font-size:calc(var(--u)*11.5);font-weight:600;padding:calc(var(--u)*5) calc(var(--u)*6);border-radius:calc(var(--u)*4);max-width:calc(var(--u)*160);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mapw{left:calc(var(--u)*10);bottom:calc(var(--sb) + var(--u)*10);width:calc(var(--u)*92);pointer-events:auto;border:0;background:none;padding:0;display:block}
+#map{display:block;width:100%;aspect-ratio:1/1;border-radius:calc(var(--u)*4);background:#26292d}
+#mapw.round #map{border-radius:50%}
+#bars{display:flex;gap:2px;height:calc(var(--u)*4);margin-top:calc(var(--u)*4)}
+#bars span{flex:1;background:rgba(0,0,0,.55);overflow:hidden}#bars span:first-child{flex:2}
+#bars i{display:block;height:100%;width:100%;transform-origin:0 50%}
+.b{position:absolute;z-index:4;border:1px solid rgba(255,255,255,.34);background:rgba(28,30,33,.72);color:#fff;border-radius:50%;font-family:inherit;font-weight:600;font-size:calc(var(--u)*11);line-height:1;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none}
+.b.on{background:rgba(255,255,255,.9);color:#15171a}
+.b:focus-visible,#prnd button:focus-visible,#menu button:focus-visible{outline:2px solid #58b7ff;outline-offset:2px}
+.p{width:calc(var(--u)*54);height:calc(var(--u)*54)}
+#gaz{left:calc(var(--u)*110);bottom:calc(var(--sb) + var(--u)*70)}
+#tormoz{left:calc(var(--u)*110);bottom:calc(var(--sb) + var(--u)*9);font-size:calc(var(--u)*10)}
+#drift{right:calc(var(--u)*118);bottom:calc(var(--sb) + var(--u)*70)}
+#nitro{right:calc(var(--u)*118);bottom:calc(var(--sb) + var(--u)*9)}
+.s{width:calc(var(--u)*48);height:calc(var(--u)*48);right:calc(var(--u)*10)}
+#fara{bottom:calc(var(--sb) + var(--u)*182)}
+#tushish{bottom:calc(var(--sb) + var(--u)*126);font-size:calc(var(--u)*10.5)}
+#dial{right:calc(var(--u)*6);bottom:calc(var(--sb) + var(--u)*6);width:calc(var(--u)*110);pointer-events:auto}
+#dial svg{display:block;width:100%}
+#prnd{position:absolute;z-index:4;left:calc(var(--u)*222);transform:translateX(-50%);bottom:calc(var(--sb) + var(--u)*131);display:flex;border-radius:calc(var(--u)*5);overflow:hidden}
+#prnd button{border:0;background:none;color:rgba(255,255,255,.42);font-family:inherit;font-weight:700;font-size:calc(var(--u)*14);line-height:1;width:calc(var(--u)*25);height:calc(var(--u)*38);touch-action:none}
+#prnd button.on{color:#fff}
+#gear{top:calc(10px + env(safe-area-inset-top) + var(--tg,0px));left:calc(var(--u)*10);width:44px;height:44px}
+#gear svg{width:20px;height:20px}
+#toast{left:50%;transform:translateX(-50%);top:calc(118px + env(safe-area-inset-top) + var(--tg,0px));padding:8px 13px;border-radius:5px;font-size:13px;font-weight:600;opacity:0;transition:opacity .2s;text-align:center;max-width:76%}
+#toast.on{opacity:1}
+#wheel{width:calc(var(--u)*96);height:3px;border-radius:2px;background:rgba(255,255,255,.28);opacity:0;transition:opacity .15s}
+#wheel i{position:absolute;left:50%;top:-5px;width:13px;height:13px;margin-left:-6.5px;border-radius:50%;background:#fff}
+#hint{left:50%;transform:translateX(-50%);top:24%;font-size:13px;font-weight:600;padding:8px 12px;border-radius:5px;white-space:nowrap;transition:opacity .4s}
+#menu{position:absolute;z-index:8;inset:0;background:rgba(12,13,15,.62);display:flex;align-items:center;justify-content:center;padding:16px}
+[hidden]{display:none!important}
+#menu .card{width:100%;max-width:320px;background:#212428;border-radius:8px;padding:16px;touch-action:auto}
+#menu h2{font-size:17px;margin-bottom:8px}
+#menu .r{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;border-top:1px solid rgba(255,255,255,.1);font-size:14.5px}
+#menu button{min-height:40px;min-width:86px;border:0;border-radius:6px;background:#3a3f45;color:#fff;font-family:inherit;font-weight:600;font-size:14px;line-height:1;padding:0 12px}
+#menu button.pri{width:100%;background:#fff;color:#15171a;margin-top:12px;min-height:46px}
+#menu input{width:136px;min-height:40px;border-radius:6px;border:1px solid #5a6068;background:#15171a;color:#fff;font-family:inherit;font-weight:600;font-size:16px;line-height:1;padding:0 9px;-webkit-user-select:text;user-select:text;text-transform:uppercase}
+#load,#fb{position:absolute;z-index:10;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:26px;gap:12px}
+#load{background:#8d9499;color:#1b1e21;font-weight:700;font-size:16px}
+#fb{background:#d9dcde;color:#1b1e21;z-index:20}
+#fb h1{font-size:21px;line-height:1.25}#fb p{font-size:15px;line-height:1.5;max-width:32ch}
+#fb code{font-size:12px;color:#5b6167;max-width:100%;overflow-wrap:anywhere}
+#fb button,#fb a{min-height:46px;min-width:190px;border-radius:6px;border:0;background:#1b1e21;color:#fff;font-family:inherit;font-weight:700;font-size:15px;line-height:46px;text-decoration:none}
+#fb a{background:none;color:#1b1e21;border:1px solid #1b1e21;line-height:44px}
+</style>
+</head>
+<body>
+<div id="stage" style="--sb:env(safe-area-inset-bottom)">
+  <canvas id="cv" aria-label="Haydash o'yini"></canvas>
+
+  <div class="h" id="stat"><div id="clock">16:42</div><div><b>$</b> <span id="cash">45,210</span></div><div id="stars" role="img" aria-label="Yulduzlar"><i>★</i><i>★</i><i>★</i><i>★</i><i>★</i></div></div>
+  <button class="b" id="gear" aria-label="Sozlamalar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="h g" id="toast" role="status"></div>
+  <div class="h g" id="hint">Burish: ekranni chapga yoki o'ngga suring</div>
+  <div class="h" id="wheel"><i></i></div>
+
+  <div class="h g" id="street">Amir Temur shoh ko'chasi</div>
+  <button class="h" id="mapw" aria-label="Xarita shaklini almashtirish"><canvas id="map" width="240" height="240"></canvas><span id="bars" aria-hidden="true"><span><i id="bH" style="background:#5fb45c"></i></span><span><i id="bN" style="background:#3f8fc9"></i></span><span><i id="bF" style="background:#c98a2e"></i></span></span></button>
+  <button class="b p" id="gaz">GAZ</button><button class="b p" id="tormoz">TORMOZ</button>
+  <button class="b p" id="drift">DRIFT</button><button class="b p" id="nitro">NITRO</button>
+  <button class="b s" id="fara">Fara</button><button class="b s" id="tushish">Tushish</button>
+  <div class="g" id="prnd" role="group" aria-label="Uzatma"><button data-g="P">P</button><button data-g="R">R</button><button data-g="N">N</button><button data-g="D">D</button></div>
+  <div class="h" id="dial"></div>
+
+  <div id="menu" hidden><div class="card">
+    <h2>Sozlamalar</h2>
+    <div class="r"><span>Ob-havo</span><button id="mW">Bulutli</button></div>
+    <div class="r"><span>Davlat raqami</span><button id="mP">Yoqilgan</button></div>
+    <div class="r"><label for="mT">Raqam matni</label><input id="mT" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+    <div class="r"><span>Grafika</span><button id="mQ">Avto</button></div>
+    <div class="r"><span>O'yinni boshidan boshlash</span><button id="mR">Boshlash</button></div>
+    <button class="pri" id="mX">Davom etish</button>
+  </div></div>
+
+  <div id="load">Shahar yuklanmoqda…</div>
+  <div id="fb" hidden role="alert"><h1 id="fbT">3D grafika ochilmadi</h1><p id="fbP"></p><code id="fbC"></code><button id="fbR">Qayta urinish</button><a href="/">Bosh sahifa</a></div>
+</div>
+<script>
+// Zaxira ekran: modul yuklanmasa, WebGL bo'lmasa yoki kontekst yo'qolsa ham ishlaydi (qora ekran bo'lmaydi).
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  window.DRIVE_V="1.1.0";
+  window.driveFail=function(code,msg){
+    window.__driveFailed=code;$("load").hidden=true;$("fb").hidden=false;$("fbC").textContent=code;
+    $("fbP").textContent=msg||"Telefoningiz yoki brauzer WebGL 2 ni ochmadi. Boshqa ilovalarni yoping va qayta urinib ko'ring. iPhone'da iOS 15 yoki yangirog'i kerak.";
+  };
+  $("fbR").onclick=function(){location.reload()};
+  window.addEventListener("error",function(e){if(e.target&&/telegram/.test(e.target.src||""))return;if(!window.__driveReady)driveFail(e.message?("JS: "+e.message).slice(0,160):"FAYL_YUKLANMADI","O'yin ishga tushmadi. Internetni tekshirib, qayta urinib ko'ring.")},true);
+  window.addEventListener("unhandledrejection",function(e){if(!window.__driveReady)driveFail(("JS: "+(e.reason&&e.reason.message||e.reason)).slice(0,160),"O'yin ishga tushmadi. Internetni tekshirib, qayta urinib ko'ring.")});
+  setTimeout(function(){if(!window.__driveReady&&!window.__driveFailed)driveFail("VAQT_TUGADI","O'yin juda uzoq yuklanyapti. Internetni tekshirib, qayta urinib ko'ring.")},25000);
+  function fit(){var s=$("stage");s.style.setProperty("--u",Math.min(s.clientWidth/390,1.35)+"px")}
+  fit();addEventListener("resize",fit);
+  ["gesturestart","contextmenu","dblclick"].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault()},{passive:false})});
+  // Telegram skripti kechiksa yoki bloklansa ham o'yin kutmaydi
+  var t=document.createElement("script");t.async=true;t.src="https://telegram.org/js/telegram-web-app.js";t.onerror=function(e){if(e&&e.stopPropagation)e.stopPropagation()};
+  t.onload=function(){try{var W=window.Telegram&&Telegram.WebApp;if(!W||!W.initData)return;W.ready();W.expand();W.disableVerticalSwipes&&W.disableVerticalSwipes();W.setHeaderColor&&W.setHeaderColor("#23262a");
+    W.BackButton.show();W.BackButton.onClick(function(){location.href="/#games"})}catch(e){}};
+  setTimeout(function(){document.head.appendChild(t)},0);
+  if("serviceWorker" in navigator&&!window.TelegramWebviewProxy&&!/tgWebApp/.test(location.hash))navigator.serviceWorker.register("/sw.js").catch(function(){});
+})();
+</script>
+<script type="module" src="./game.js?v=1.1.0"></script>
+</body>
+</html>
