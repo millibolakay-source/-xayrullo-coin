@@ -1596,6 +1596,7 @@ async function onRequest({ request, env, params }) {
           if (!gar.own.includes(id)) return json({ msg: "Avval sotib oling" }); const k = String(body.k || ""), v = Math.floor(Number(body.v)); gar.tune = gar.tune || {}; const t = gar.tune[id] || { col: -1, eng: 0, tur: 0 };
           const LV = { eng: [5000, 12000, 25000], tur: [4000, 10000, 20000] }; let cost;
           if (k === "col") { if (!(v >= -1 && v < 10) || v === t.col) return json({ msg: "Bu rang tanlangan" }); cost = v === -1 ? 0 : 2000; }
+          else if (k === "fin") { if (!(v === 0 || v === 1) || v === (t.fin || 0)) return json({ msg: "Bu sirt tanlangan" }); cost = v === 1 ? 1000 : 0; }
           else if (LV[k]) { if (v !== t[k] + 1 || v > 3) return json({ msg: "Eng yuqori daraja" }); cost = LV[k][v - 1]; }
           else return json({ msg: "Topilmadi" });
           if (cost && !(await spend(cost))) return json({ msg: "Tanga yetmaydi 🙂 Taksi va yetkazishda ishlang" });
