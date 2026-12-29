@@ -1,11 +1,11 @@
 // Shahar haydovchisi v1.1 — Three.js. Koordinata: metr, y yuqoriga. Bosh ko'cha (prospekt) z bo'ylab, kesishuvchi ko'chalar x bo'ylab.
 import * as T from "./vendor/three-r188.min.js";
-import { buildCell, buildShared, CX, CZ } from "./world.js?v=1.1.0";
-import { makeSedan, makeVan, loadHeroCar, makePerson, loadPeople, plateTexture, drawPlate, glowTexture, softTexture } from "./actors.js?v=1.1.0";
+import { buildCell, buildShared, CX, CZ } from "./world.js?v=1.1.1";
+import { makeSedan, makeVan, loadHeroCar, makePerson, loadPeople, plateTexture, drawPlate, glowTexture, softTexture } from "./actors.js?v=1.1.1";
 
 const $ = (i) => document.getElementById(i), Q = new URLSearchParams(location.search);
 export const CONFIG = {
-  car: "./assets/car.glb",
+  car: "./assets/car.glb?v=2",
   plate: { on: Q.get("plate") !== "0", text: (Q.get("plateText") || "01 777 UZB").slice(0, 12) }, // namunaviy raqam
   cash: 45210, clock: 16 * 60 + 42, stars: 1, maxDpr: 2, minutesPerSec: .1,
 };
@@ -68,18 +68,22 @@ function roadMaterial(sh, mir) {
 varying vec3 vW;varying vec4 vM;uniform sampler2D uRef;uniform float uWet,uHas,uSnow,uNight;
 float rh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
 float rn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh(i),rh(i+vec2(1,0)),f.x),mix(rh(i+vec2(0,1)),rh(i+vec2(1,1)),f.x),f.y);}
-float gPud,gDamp;`)
+float gPud,gDamp,gAgg;`)
       .replace("#include <map_fragment>", `#include <map_fragment>
- {float a=rn(vW.xz*vec2(.34,.17))*.62+rn(vW.xz*vec2(.95,.6)+9.)*.27+rn(vW.xz*3.1)*.11;gPud=smoothstep(.655,.70,a)*uWet;gDamp=smoothstep(.30,.66,a)*uWet;
+ {float a=rn(vW.xz*vec2(.34,.17))*.62+rn(vW.xz*vec2(.95,.6)+9.)*.27+rn(vW.xz*3.1)*.11;vec2 c=vec2(vW.x-240.*floor(vW.x/240.+.5),vW.z-200.*floor(vW.z/200.+.5));
+ float ax=abs(c.x),ln=ax<5.?3.3:ax<8.4?6.7:10.1;float tr=exp(-pow((abs(ax-ln)-.78)/.30,2.))*step(14.,abs(c.y))*step(1.6,ax)*step(ax,11.8);
+ float sm2=rn(vW.xz*vec2(1.7,.8)+21.)*.7+rn(vW.xz*4.3+5.)*.3;
+ gPud=max(smoothstep(.638,.685,a),smoothstep(.735,.83,sm2)*.62)*uWet;gDamp=clamp(smoothstep(.28,.64,a)*.8+tr*(.35+.4*rn(vW.xz*vec2(2.,.25))),0.,1.)*uWet;
+ gAgg=clamp((dot(diffuseColor.rgb,vec3(.333))-.14)*5.,-.5,.8);
  float big=rn(vW.xz*.05+4.);diffuseColor.rgb*=mix(1.,.86+.26*big,1.);diffuseColor.rgb*=1.-.46*uWet-.18*gDamp-.26*gPud;
  float sn=uSnow*smoothstep(.34,.62,rn(vW.xz*.5)*.5+rn(vW.xz*2.3)*.3+.18);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.80,.83,.87),sn*.8);gPud*=1.-sn;}`)
-      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(.86,.50,gDamp),.07,gPud);")
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=mix(clamp(mix(.84,.40,gDamp)+gAgg*.22,.22,1.),.05,gPud);")
       .replace("#include <opaque_fragment>", `
  {vec3 V=normalize(cameraPosition-vW);float cz=clamp(V.y,0.,1.);float fr=.02+.98*pow(1.-cz,5.);
  vec2 q=vM.xy/vM.w;vec2 j=(vec2(rn(vW.xz*7.),rn(vW.xz*7.+31.))-.5);float far=clamp(vM.w/60.,0.,1.);
  vec3 sharp=texture2D(uRef,q+j*.0035).rgb;
  vec3 bl=vec3(0.);bl+=texture2D(uRef,q+j*.03,2.2).rgb*.34;bl+=texture2D(uRef,q+vec2(j.x*.03,.030),3.).rgb*.26;bl+=texture2D(uRef,q+vec2(j.x*.03,-.035),3.).rgb*.22;bl+=texture2D(uRef,q+vec2(-j.x*.04,.075),3.6).rgb*.18;
- float kp=clamp(fr*1.25+.10,0.,.86),kd=clamp(fr*.62+.018,0.,.46)*(.45+.55*gDamp);
+ float kp=clamp(fr*1.3+.14,0.,.9),kd=clamp((fr*.80+.022)*(1.-gAgg*.55),0.,.55)*(.38+.62*gDamp);
  {vec2 c=vec2(vW.x-240.*floor(vW.x/240.+.5),vW.z-200.*floor(vW.z/200.+.5));float z=abs(c.y);float dz=z<12.?12.+27.-z:abs(mod(z-12.,30.)-15.);float dx=abs(abs(c.x)-10.5);outgoingLight+=diffuseColor.rgb*vec3(1.,.72,.42)*uNight*2.2*exp(-(dx*dx*.022+dz*dz*.016));}
  outgoingLight=mix(outgoingLight,bl,kd*uWet*uHas*(1.-gPud));outgoingLight=mix(outgoingLight,sharp,kp*gPud*uHas);}
 #include <opaque_fragment>`);
@@ -132,7 +136,7 @@ function newGame() {
   g.man = makePerson(T, g.soft, 9); g.man.root.visible = false; scene.add(g.man.root); g.manS = { x: 0, z: 0, h: 0, v: 0, ph: 0 };
   loadPeople(T, "../models/", g).catch(() => {});
   // tutun
-  const sm = g.smokeTex = g.soft; for (let i = 0; i < 26; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map: sm, color: 0xb9bec2, transparent: true, opacity: 0, depthWrite: false })); s.visible = false; scene.add(s); g.smoke.push({ s, l: 0, m: 1, vx: 0, vy: 0, vz: 0, k: 0 }); }
+  const sm = g.smokeTex = g.soft; for (let i = 0; i < 44; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map: sm, color: 0xb9bec2, transparent: true, opacity: 0, depthWrite: false })); s.visible = false; scene.add(s); g.smoke.push({ s, l: 0, m: 1, vx: 0, vy: 0, vz: 0, k: 0 }); }
   // yog'in
   const N = 2600, pg = new T.BufferGeometry(), pa = new Float32Array(N * 3); for (let i = 0; i < N; i++) { pa[i * 3] = Math.random() * 44 - 22; pa[i * 3 + 1] = Math.random() * 18; pa[i * 3 + 2] = Math.random() * 44 - 22; }
   pg.setAttribute("position", new T.BufferAttribute(pa, 3)); g.fall = new T.Points(pg, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, c: { value: new T.Vector3() }, sn: { value: 1 }, px: { value: 1 } },
@@ -281,16 +285,16 @@ function service() {
 // ---------- tutun, kamera, muhit ----------
 function puff(g, x, y, z, o) { const p = g.smoke.find((q) => q.l <= 0); if (!p) return; p.l = p.m = o.l; p.vx = o.vx + (Math.random() - .5) * .25; p.vy = o.vy; p.vz = o.vz + (Math.random() - .5) * .25; p.k = o.k; p.g = o.g; p.s.position.set(x, y, z); p.s.scale.setScalar(o.s); p.s0 = o.s; p.s.visible = true; p.s.material.rotation = Math.random() * 6; }
 function stepSmoke(g, dt) {
-  const m = g.me, fx = Math.sin(m.h), fz = Math.cos(m.h); g.sT = (g.sT || 0) - dt; if (g.sT <= 0) { const load = g.mode === "car" && inp.gaz; g.sT = load ? .07 : .16; if (g.mode === "car" || m.gear !== "P") { const lx = -.52; puff(g, m.x - fx * 2.22 + fz * -lx, .3, m.z - fz * 2.22 - fx * -lx, { l: load ? 1.1 : 1.5, vx: m.vx * .35 - fx * .55, vz: m.vz * .35 - fz * .55, vy: .28, k: g.nit ? .62 : .46, g: 1.15, s: .26 }); } }
+  const m = g.me, fx = Math.sin(m.h), fz = Math.cos(m.h); g.sT = (g.sT || 0) - dt; if (g.sT <= 0) { const load = g.mode === "car" && inp.gaz; g.sT = load ? .05 : .09; if (g.mode === "car" || m.gear !== "P") { const lx = -.47; puff(g, m.x - fx * 2.26 + fz * -lx, .25, m.z - fz * 2.26 - fx * -lx, { l: load ? 1.2 : 1.9, vx: m.vx * .35 - fx * .42, vz: m.vz * .35 - fz * .42, vy: .20, k: g.nit ? .7 : .52, g: 1.05, s: .26 }); } }
   if (m.slip > 2.2) for (const s of [-.75, .75]) puff(g, m.x - fx * 1.3 + fz * s, .22, m.z - fz * 1.3 - fx * s, { l: .9, vx: m.vx * .2, vz: m.vz * .2, vy: .5, k: .34, g: 2.2, s: .5 });
-  for (const p of g.smoke) { if (p.l <= 0) continue; p.l -= dt; const a = 1 - p.l / p.m; p.s.position.x += p.vx * dt; p.s.position.y += p.vy * dt; p.s.position.z += p.vz * dt; p.s.scale.setScalar(p.s0 + p.g * a); p.s.material.opacity = p.k * Math.sin(Math.min(1, a * 5) * 1.57) * (1 - a); if (p.l <= 0) p.s.visible = false; }
+  for (const p of g.smoke) { if (p.l <= 0) continue; p.l -= dt; const a = 1 - p.l / p.m; p.s.position.x += p.vx * dt; p.s.position.y += p.vy * dt; p.s.position.z += p.vz * dt; p.s.scale.setScalar(p.s0 + p.g * a); p.s.material.opacity = p.k * Math.sin(Math.min(1, a * 2.6) * 1.57) * (1 - a); if (p.l <= 0) p.s.visible = false; }
 }
 const _t = new T.Vector3();
 function camUpdate(g, dt, snap) {
-  const f = g.mode === "foot", p = f ? g.manS : g.me, dist = f ? 4.1 : 9.0 + clamp(Math.abs(g.me.v) * .022, 0, .9) + (g.nit ? .5 : 0), hgt = f ? 1.95 : 2.35; const back = !f && g.me.gear === "R" && g.me.v < -.6 ? 0 : 0;
+  const f = g.mode === "foot", p = f ? g.manS : g.me, dist = f ? 4.1 : 7.7 + clamp(Math.abs(g.me.v) * .022, 0, .9) + (g.nit ? .5 : 0), hgt = f ? 1.95 : 1.88; const back = !f && g.me.gear === "R" && g.me.v < -.6 ? 0 : 0;
   let want = p.h + back; if (!f && g.me.slip > .5 && g.me.v > 3) want = lerpA(want, Math.atan2(g.me.vx, g.me.vz), .45); g.ch = snap ? want : g.ch + angD(want - g.ch) * Math.min(1, dt * (f ? 5 : 4.2)); g.cd = snap ? dist : lerp(g.cd, dist, Math.min(1, dt * 3));
   g.shake = (g.shake || 0) * Math.exp(-dt * 6); const sx = (Math.random() - .5) * g.shake, sy = (Math.random() - .5) * g.shake; g.cam.position.set(p.x - Math.sin(g.ch) * g.cd + sx, hgt + sy, p.z - Math.cos(g.ch) * g.cd);
-  _t.set(p.x + Math.sin(g.ch) * 9, f ? 1.35 : 1.42, p.z + Math.cos(g.ch) * 9); g.cam.lookAt(_t); g.cam.updateMatrixWorld();
+  _t.set(p.x + Math.sin(g.ch) * 9, f ? 1.35 : 1.30, p.z + Math.cos(g.ch) * 9); g.cam.lookAt(_t); g.cam.updateMatrixWorld();
 }
 const lerpA = (a, b, k) => a + angD(b - a) * k;
 function applyWeather() { if (!G) return; const s = weather === "qor"; G.fall.visible = weather !== "bulut"; G.fall.material.uniforms.sn.value = s ? 1 : 0; G.mirror.u.uSnow.value = s ? 1 : 0; G.shared.snow(s); G.scene.fog.near = weather === "bulut" ? 45 : 14; G.scene.fog.far = weather === "bulut" ? 440 : s ? 230 : 270; $("mW").textContent = { bulut: "Bulutli", yomgir: "Yomg'ir", qor: "Qor" }[weather]; }
