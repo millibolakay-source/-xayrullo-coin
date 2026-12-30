@@ -180,6 +180,7 @@ async function ensureSchema(db) {
     ["cards", "TEXT NOT NULL DEFAULT '{}'"],
     ["pph", "INTEGER NOT NULL DEFAULT 0"],
     ["hv", "INTEGER NOT NULL DEFAULT 0"],
+    ["pmul", "REAL NOT NULL DEFAULT 1"],
     ["pt", "INTEGER NOT NULL DEFAULT 0"],
     ["streak", "INTEGER NOT NULL DEFAULT 0"],
     ["streak_day", "TEXT"],
@@ -275,6 +276,37 @@ async function unhalveMigrate(db) {
   globalThis.__unhalve = true;
 }
 
+// ---- 30-dek 2026: faqat egasining (Creed Axi) akkaunti — tanga, reyting va soatlik daromad 50% (bir marta) ----
+async function selfHalfMigrate(db, env) {
+  if ((await db.prepare(`SELECT v FROM kv WHERE k='selfhalf_20261230'`).first())?.v) { globalThis.__selfHalf = true; return; }
+  const rows = (await db.prepare(`SELECT id FROM users WHERE name LIKE '%Creed Axi%'`).all()).results || [];
+  const admin = await getAdmin(env).catch(() => "");
+  const hit = rows.find((r) => String(r.id) === String(admin)) || (rows.length === 1 ? rows[0] : null);
+  if (!hit) { globalThis.__selfHalf = true; return; }
+  const lock = await db.prepare(`INSERT OR IGNORE INTO kv (k, v) VALUES ('selfhalf_20261230', ?)`).bind(JSON.stringify({ id: hit.id, t: Date.now() })).run();
+  if (!lock.meta?.changes) { globalThis.__selfHalf = true; return; }
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS bak_selfhalf_20261230 AS SELECT id, bal, spent, pph, pmul FROM users WHERE id = ?`).bind(hit.id),
+    db.prepare(`UPDATE users SET bal = CAST(bal / 2 AS INTEGER), spent = CAST(COALESCE(spent, 0) / 2 AS INTEGER), pph = CAST(COALESCE(pph, 0) / 2 AS INTEGER), pmul = 0.5, hv = 4 WHERE id = ?`).bind(hit.id),
+  ]);
+  globalThis.__selfHalf = true;
+}
+
+// ---- 30-dek 2026, 2-marta: o'sha akkaunt yana 50% (id birinchi lockdan olinadi) ----
+async function selfHalfMigrate2(db) {
+  if ((await db.prepare(`SELECT v FROM kv WHERE k='selfhalf2_20261230'`).first())?.v) { globalThis.__selfHalf2 = true; return; }
+  const first = (await db.prepare(`SELECT v FROM kv WHERE k='selfhalf_20261230'`).first())?.v;
+  const id = first ? JSON.parse(first).id : null;
+  if (!id) return; // birinchisi hali bajarilmagan
+  const lock = await db.prepare(`INSERT OR IGNORE INTO kv (k, v) VALUES ('selfhalf2_20261230', ?)`).bind(JSON.stringify({ id, t: Date.now() })).run();
+  if (!lock.meta?.changes) { globalThis.__selfHalf2 = true; return; }
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS bak_selfhalf2_20261230 AS SELECT id, bal, spent, pph, pmul FROM users WHERE id = ?`).bind(id),
+    db.prepare(`UPDATE users SET bal = CAST(bal / 2 AS INTEGER), spent = CAST(COALESCE(spent, 0) / 2 AS INTEGER), pph = CAST(COALESCE(pph, 0) / 2 AS INTEGER), pmul = COALESCE(pmul, 1) * 0.5, hv = 5 WHERE id = ?`).bind(id),
+  ]);
+  globalThis.__selfHalf2 = true;
+}
+
 async function noTillaMigrate(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
   if ((await db.prepare(`SELECT v FROM kv WHERE k='no_tilla'`).first())?.v) { globalThis.__noTilla = true; return; }
@@ -335,7 +367,7 @@ function tick(u) {
   else if (!rs || now >= rs + REFILL_MS) { u.refills = REFILLS_PER_DAY; u.refill_day = ""; }
   if (u.combo_day !== d) { u.combo_day = d; u.combo_got = ""; }
   // Passiv (soatlik) daromad — ko'pi bilan 3 soat to'planadi
-  { const own = parseCards(u); if (Object.keys(own).length) u.pph = totalPph(own); }
+  { const own = parseCards(u); if (Object.keys(own).length) u.pph = Math.round(totalPph(own) * (u.pmul ?? 1)); }
   u.earned = 0;
   if (!u.pt) u.pt = now;
   else if (u.pph > 0) {
@@ -358,7 +390,7 @@ function cardsState(u) {
     if (c.req && (own[c.req[0]] || 0) < c.req[1]) lock = `${CARD_BY_ID[c.req[0]].n} ${c.req[1]}-daraja kerak`;
     if (c.fr && (u.invited || 0) < c.fr) lock = `${c.fr} ta do'st taklif qiling (${u.invited || 0}/${c.fr})`;
     return { id: c.id, cat: c.cat, ic: c.ic, img: c.img || null, n: c.n, d: c.d, lv, max: lv >= CARD_MAX_LV,
-      cost: cardCost(c, lv), gain: cardGain(c, lv), pph: cardPph(c, lv), lock };
+      cost: cardCost(c, lv), gain: Math.round(cardGain(c, lv) * (u.pmul ?? 1)), pph: Math.round(cardPph(c, lv) * (u.pmul ?? 1)), lock };
   });
 }
 function dailyState(u) {
@@ -774,6 +806,8 @@ async function onRequest({ request, env, params }) {
   if (!globalThis.__halve1) await halveMigrate(db).catch(() => {});
   if (!globalThis.__halve2) await halveMigrate2(db).catch(() => {});
   if (!globalThis.__unhalve) await unhalveMigrate(db).catch(() => {});
+  if (!globalThis.__selfHalf) await selfHalfMigrate(db, env).catch(() => {});
+  if (!globalThis.__selfHalf2) await selfHalfMigrate2(db).catch(() => {});
   let tg = await verify(body.initData, env.BOT_TOKEN);
   if (!tg && /^sess:/.test(body.initData || "")) tg = await sessVerify(env, db, body.initData.slice(5));
   if (!tg) return json({ error: "Telegram orqali oching" }, 401);
@@ -837,8 +871,8 @@ async function onRequest({ request, env, params }) {
       u.bal -= cardCost(c, lv);
       own[c.id] = lv + 1;
       u.cards = JSON.stringify(own);
-      u.pph = totalPph(own);
-      msg = `${c.ic} ${c.n} ${lv + 1}-daraja! Soatiga +${cardGain(c, lv)}`;
+      u.pph = Math.round(totalPph(own) * (u.pmul ?? 1));
+      msg = `${c.ic} ${c.n} ${lv + 1}-daraja! Soatiga +${Math.round(cardGain(c, lv) * (u.pmul ?? 1))}`;
       // Daily combo
       const got = (u.combo_got || "").split(",").filter(Boolean);
       if (got.length < 3 && comboFor(day()).includes(c.id) && !got.includes(c.id)) {
