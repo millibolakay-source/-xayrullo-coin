@@ -1,6 +1,6 @@
 // Shahrixonning tanish joylari: foydalanuvchi rasmlari bo'yicha qurilgan binolar. Reklama va firma belgisi (logotip) yo'q, faqat joy nomi yoziladi.
 // Mahalliy o'qlar: +z — ko'chaga qaragan old tomon, x — bino bo'ylab, y — yuqoriga. ry — y atrofida burilish.
-import { Build } from "./world.js?v=1.6.0";
+import { Build } from "./world.js?v=1.7.0";
 export const SITES = [
   { k: "hokimiyat", n: "Tuman hokimligi", x: -634.8, z: -339.2, ry: 0.3214, w: 50, d: 54 },
   { k: "saroy", n: "Madaniyat saroyi", x: -648.5, z: -275.8, ry: -2.9131, w: 30, d: 18 },

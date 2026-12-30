@@ -1,6 +1,6 @@
 // Radarlar: asosiy ko'chalarda ustunli kameralar (oldida belgi bor) va belgisiz uchoyoqli ko'chma radarlar. Surat haqiqiy sahnadan olinadi.
-import { Build } from "./world.js?v=1.6.0";
-import { inSite } from "./joylar.js?v=1.6.0";
+import { Build } from "./world.js?v=1.7.0";
+import { inSite } from "./joylar.js?v=1.7.0";
 const xs = (n) => { n = Math.imul(n ^ n >>> 15, 0x2c1b3c6d); n = Math.imul(n ^ n >>> 12, 0x297a2d39); return ((n ^ n >>> 15) >>> 0) / 4294967296; };
 export const RUXSAT = 5; // o'lchov xatosi: radar ko'rsatkichidan 5 km/soat chegiriladi
 export function joylar(CT) { const R = [], ok = (e, d) => { const s = e.len / 2, [x, z, tx, tz] = CT.at(e, s); return !R.some((r) => Math.hypot(r.x - x, r.z - z) < d) && !inSite(x, z, 10) && !CT.sig.some((q) => Math.hypot(q.x - x, q.z - z) < 75) && { x, z, tx, tz, e }; }; const L = CT.E.filter((e) => e.c < 5 && e.main && e.len > 60 && e.w > 6).map((e) => { const [x, z] = CT.at(e, e.len / 2); return [Math.floor(Math.hypot(x, z) / 1300) + xs(e.id), e]; }).sort((a, b) => a[0] - b[0]); for (const [, e] of L) { const q = R.length < 24 && ok(e, 430); if (q) R.push({ ...q, tur: "ustun", cd: 0 }); }

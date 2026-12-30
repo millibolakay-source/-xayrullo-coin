@@ -1,13 +1,16 @@
 // Shahrixon Drive v1.6 — Three.js. Koordinata: metr, y yuqoriga. Haydash dunyosi — haqiqiy Shahrixon (city.js); world.js kvartali faqat bosh ekran sahnasi.
 import * as T from "./vendor/three-r188.min.js";
-import { buildCell, buildShared, CX, CZ } from "./world.js?v=1.6.0";
-import { City, cityKit, buildChunk, freeChunk } from "./city.js?v=1.6.0";
-import { makeSedan, makeVan, loadHeroCar, fitCar, loadFlow, makePerson, loadPeople, plateTexture, drawPlate, dressNational, glowTexture, softTexture } from "./actors.js?v=1.6.0";
-import { Joylar, siteOf, uz2 } from "./joylar.js?v=1.6.0";
-import { makeTartib, QONUN } from "./tartib.js?v=1.6.0";
-import { makeRadar } from "./radar.js?v=1.6.0";
-import { belgila } from "./belgi.js?v=1.6.0";
-import { makeOnlayn } from "./onlayn.js?v=1.6.0";
+import { buildCell, buildShared, CX, CZ } from "./world.js?v=1.7.0";
+import { City, cityKit, buildChunk, freeChunk } from "./city.js?v=1.7.0";
+import { makeSedan, makeVan, loadHeroCar, fitCar, loadFlow, makePerson, loadPeople, plateTexture, drawPlate, dressNational, yuz, glowTexture, softTexture } from "./actors.js?v=1.7.0";
+import { Joylar, siteOf, uz2 } from "./joylar.js?v=1.7.0";
+import { makeGap } from "./gap.js?v=1.7.0";
+import { makeSuhbat } from "./suhbat.js?v=1.7.0";
+import { makeBolim } from "./bolim.js?v=1.7.0";
+import { makeTartib, QONUN } from "./tartib.js?v=1.7.0";
+import { makeRadar } from "./radar.js?v=1.7.0";
+import { belgila } from "./belgi.js?v=1.7.0";
+import { makeOnlayn } from "./onlayn.js?v=1.7.0";
 
 const $ = (i) => document.getElementById(i), Q = new URLSearchParams(location.search);
 export const CONFIG = {
@@ -192,7 +195,7 @@ function newGame() {
   g.road = new T.Mesh(rg, g.roadMat); g.road.rotation.x = -Math.PI / 2; g.road.receiveShadow = true; g.road.layers.set(1); scene.add(g.road);
   for (let k = 0; k < 15; k++) { const c = { i: 1e9, j: 1e9, v: -1, group: null }; g.cells.push(c); }
   g.old = new T.Group(); scene.add(g.old); g.shared.mat.road = g.roadMat; g.kit = cityKit(T, g.shared); g.chunks = new Map(); g.town = new T.Group(); scene.add(g.town); g.joylar = new Joylar(T, g.shared, g.town);
-  { const eg = new T.PlaneGeometry(1400, 1400), uv = eg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 350, uv.getY(i) * 350); g.earth = new T.Mesh(eg, g.shared.mat.grass); g.earth.rotation.x = -Math.PI / 2; g.earth.position.y = -.055; g.earth.receiveShadow = true; g.earth.layers.set(1); g.town.add(g.earth); }
+  { const eg = new T.PlaneGeometry(1400, 1400), uv = eg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 175, uv.getY(i) * 175); g.earth = new T.Mesh(eg, g.shared.mat.yer); g.earth.rotation.x = -Math.PI / 2; g.earth.position.y = -.055; g.earth.receiveShadow = true; g.earth.layers.set(1); g.town.add(g.earth); }
   g.variants = [0, 1, 2].map((v) => buildCell(T, g.shared, v)); // har variant uchun geometriya bir marta quriladi
   // qahramon mashina
   g.glow = glowTexture(T); g.soft = softTexture(T); g.plateTex = plateTexture(T); drawPlate(g.plateTex, CONFIG.plate.text);
@@ -211,8 +214,8 @@ function newGame() {
   g.radar = makeRadar(T, g, CT, { limit: limJoy, jarima: (o, v, l, r) => tartib.radar(o, v, l, r) });
   // piyodalar (o'yin modellaridan; bo'lmasa oddiy shakl)
   const walks = [0, 1, 2, 3, 4, 5];
-  walks.forEach((_, k) => { const p = makePerson(T, g.soft, k); scene.add(p.root); g.peds.push({ p, v: 1.15 + k * .08, ph: k * 2 }); });
-  g.man = makePerson(T, g.soft, 9); g.man.root.visible = false; scene.add(g.man.root); dressNational(T, g.man); g.manS = { x: 0, z: 0, h: 0, v: 0, ph: 0 };
+  walks.forEach((_, k) => { const p = makePerson(T, g.soft, k); scene.add(p.root); yuz(T, p, k % 3); g.peds.push({ p, v: 1.15 + k * .08, ph: k * 2 }); });
+  g.man = makePerson(T, g.soft, 9); g.man.root.visible = false; scene.add(g.man.root); dressNational(T, g.man); yuz(T, g.man, 1); g.manS = { x: 0, z: 0, h: 0, v: 0, ph: 0 };
   loadPeople(T, "../models/", g).catch(() => {});
   // tutun
   const sm = g.smokeTex = g.soft; for (let i = 0; i < 44; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map: sm, color: 0xb9bec2, transparent: true, opacity: 0, depthWrite: false })); s.visible = false; scene.add(s); g.smoke.push({ s, l: 0, m: 1, vx: 0, vy: 0, vz: 0, k: 0 }); }
@@ -242,7 +245,7 @@ function disposeTree(o) {
 }
 // Barcha GPU resurslarini bo'shatish (qayta boshlash va sahifadan chiqishda)
 function destroy(g) {
-  if (!g || g.dead) return; g.dead = true; tartib && tartib.toxta(); onlayn && onlayn.tamiz(); g.joylar.dispose(); g.scene.environment = null; g.scene.background = null;
+  if (!g || g.dead) return; g.dead = true; gap.jim(); bolim.yop(); document.body.classList.remove("sahna"); tartib && tartib.toxta(); onlayn && onlayn.tamiz(); g.joylar.dispose(); g.scene.environment = null; g.scene.background = null;
   g.chunks.forEach((q) => freeChunk(q.G)); g.chunks.clear(); g.kit.F.concat(g.kit.A).forEach(([q]) => q.dispose()); g.variants.forEach((v) => disposeTree(v)); g.cells.forEach((c) => c.group && c.group.removeFromParent()); disposeTree(g.scene); g.shared.dispose(); g.peopleDispose && g.peopleDispose();
   g.mirror.rt.dispose(); g.sky.dispose(); g.env.dispose(); [g.glow, g.soft, g.plateTex].forEach((t) => t.dispose()); g.scene.clear(); R.renderLists.dispose(); if (G === g) G = null;
 }
@@ -261,7 +264,7 @@ function townStep(g, all) {
   const c = CT.ch, a = Math.floor(g.fx / c), b = Math.floor(g.fz / c), need = []; for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const dx = Math.max(0, Math.abs((a + i + .5) * c - g.fx) - c / 2), dz = Math.max(0, Math.abs((b + j + .5) * c - g.fz) - c / 2), d = Math.hypot(dx, dz); if (d < VR && !g.chunks.has((a + i) + "," + (b + j))) need.push([d, a + i, b + j]); }
   need.sort((p, q) => p[0] - q[0]); let n = 0; for (const [d, i, j] of need) { if (!all && n && d > 60) break; const G2 = buildChunk(T, g.shared, g.kit, CT, i, j); g.town.add(G2); g.chunks.set(i + "," + j, { G: G2, i, j }); n++; }
   if (!n) for (const [k, q] of g.chunks) { const dx = Math.max(0, Math.abs((q.i + .5) * c - g.fx) - c / 2), dz = Math.max(0, Math.abs((q.j + .5) * c - g.fz) - c / 2); if (Math.hypot(dx, dz) > VR + 70) { freeChunk(q.G); g.chunks.delete(k); break; } }
-  g.joylar.step(g.fx, g.fz, all); g.earth.position.x = Math.round(g.fx / 4) * 4; g.earth.position.z = Math.round(g.fz / 4) * 4;
+  g.joylar.step(g.fx, g.fz, all); g.earth.position.x = Math.round(g.fx / 8) * 8; g.earth.position.z = Math.round(g.fz / 8) * 8;
   if (all || g.lit !== "s" || Math.hypot(g.fx - g.lx, g.fz - g.lz) > 36) { g.lit = "s"; g.lx = g.fx; g.lz = g.fz; const L = []; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const l of CT.lamps(a + i, b + j)) l.f ? L.push([l.x + l.rx * 2.1, l.z + l.rz * 2.1], [l.x - l.rx * 2.1, l.z - l.rz * 2.1]) : L.push([l.x + l.rx * 2.6, l.z + l.rz * 2.6]); g.shared.lightAt(L, g.lx, g.lz); }
 }
 const CYC = 27; // svetofor: prospekt yashil -> sariq -> ko'cha yashil -> sariq
@@ -332,7 +335,7 @@ function stepCar(g, dt) {
   if (g.warn <= 0 && act && (g.fuel < .1 || g.health <= .02)) { g.warn = 9; toast(g.health <= .02 ? "Mashina buzildi. Pauzada “Yoqilg'i va ta'mir”ni bosing" : g.fuel <= 0 ? "Yoqilg'i tugadi. Pauzada to'ldiring" : "Yoqilg'i kam. To'xtab, pauzada to'ldiring"); }
   const s = Math.abs(sp) * 3.6; m.dg = 1; for (let k = 0; k < 5; k++) if (s >= TH[k]) m.dg = k + 1; const lo = TH[m.dg - 1], hi = m.dg < 5 ? TH[m.dg] : 185, base = m.dg === 1 ? .8 : 2.1; let rp = base + (s - lo) / (hi - lo) * (m.dg === 5 ? 4.9 : 2.3); if ((m.gear === "N" || m.gear === "P") && gz) rp = 4.6; if (gz) rp += .5; m.rpm += (clamp(rp, .7, 7.8) - m.rpm) * Math.min(1, dt * 6);
   m.pitch += (clamp(-m.acc * .0055, -.04, .045) - m.pitch) * Math.min(1, dt * 6); m.roll += (clamp(m.st * kmh * .00055, -.05, .05) - m.roll) * Math.min(1, dt * 6);
-  if (act && g.dest && kmh < 14 && Math.hypot(m.x - g.dest.x, m.z - g.dest.z) < 6) { const D = g.dest; if (D.ph === 2) { g.dest = null; g.mark.visible = false; toast(`Yetib keldingiz: ${D.name}`); } else if (!D.ph) { pickDest(g); toast(`Yo'lovchi o'tirdi. ${g.dest.name}, ${som(g.dest.pay)}`); } else { const w = Math.round(D.pay * (.6 + .4 * g.health) / 1000) * 1000; g.cash += w; g.deliveries++; pickDest(g); toast(`Yetib keldingiz: +${som(w)}`); } g.route = []; save(); }
+  if (act && g.dest && kmh < 14 && Math.hypot(m.x - g.dest.x, m.z - g.dest.z) < 6) { const D = g.dest; if (D.ph === 2) { g.dest = null; g.mark.visible = false; toast(`Yetib keldingiz: ${D.name}`); suhbat.yetdi(); } else if (!D.ph) { pickDest(g); toast(`Yo'lovchi o'tirdi. ${g.dest.name}, ${som(g.dest.pay)}`); suhbat.oldi(g); } else { const w = Math.round(D.pay * (.6 + .4 * g.health) / 1000) * 1000; g.cash += w; g.deliveries++; pickDest(g); toast(`Yetib keldingiz: +${som(w)}`); suhbat.tushdi(); } g.route = []; save(); }
   if (act && SAVE.mode === "erkin" && m.v > 3) { g.odo = (g.odo || 0) + m.v * dt; if (g.odo > 500) { g.odo -= 500; g.cash += 40000; save(); } }
 }
 const onPave = (r) => !!r && r.e.main && r.m > .05 && r.m < 3.1;
@@ -424,7 +427,7 @@ function updateHud(g) {
 }
 // xarita: bo'lak bo'yicha tayyor Path2D (yo'llar toifasi bilan, binolar)
 const PC = new Map();
-function chunkPath(i, j) { const k = i + "," + j; let q = PC.get(k); if (q) return q; const c = CT.ch, D = CT.D.C[k], B = new Path2D(), S = new Path2D(), W = new Path2D(), ring = (P, r) => { let x = i * c, z = j * c; for (let n = 0; n < r.length; n += 2) { x += r[n] / 10; z += r[n + 1] / 10; n ? P.lineTo(x, z) : P.moveTo(x, z); } P.closePath(); }; if (D) { const b = D.b || []; for (let n = 0; n < b.length; n += 6) { const x = b[n] / 10 + i * c, z = b[n + 1] / 10 + j * c, w = b[n + 2] / 20, d = b[n + 3] / 20, a = b[n + 4] * Math.PI / 180, C = Math.cos(a), s = Math.sin(a); [[-w, -d], [w, -d], [w, d], [-w, d]].forEach(([u, v], m) => m ? B.lineTo(x + u * C - v * s, z + u * s + v * C) : B.moveTo(x + u * C - v * s, z + u * s + v * C)); B.closePath(); } for (const q of D.B || []) ring(B, q[3]); for (const q of D.r || []) q.forEach((r) => ring(S, r)); for (const q of D.s || []) q.forEach((r) => ring(W, r)); } if (PC.size > 900) PC.clear(); PC.set(k, q = { B, S, W }); return q; }
+function chunkPath(i, j) { const k = i + "," + j; let q = PC.get(k); if (q) return q; const c = CT.ch, D = CT.D.C[k], B = new Path2D(), S = new Path2D(), W = new Path2D(), ring = (P, r) => { let x = i * c, z = j * c; for (let n = 0; n < r.length; n += 2) { x += r[n] / 10; z += r[n + 1] / 10; n ? P.lineTo(x, z) : P.moveTo(x, z); } P.closePath(); }; if (D) { const b = D.b || []; for (let n = 0; n < b.length; n += 6) { const x = b[n] / 10 + i * c, z = b[n + 1] / 10 + j * c, w = b[n + 2] / 20, d = b[n + 3] / 20, a = b[n + 4] * Math.PI / 180, C = Math.cos(a), s = Math.sin(a); [[-w, -d], [w, -d], [w, d], [-w, d]].forEach(([u, v], m) => m ? B.lineTo(x + u * C - v * s, z + u * s + v * C) : B.moveTo(x + u * C - v * s, z + u * s + v * C)); B.closePath(); } { const b = D.h || []; for (let n = 0; n < b.length; n += 7) { const x = b[n] / 10 + i * c, z = b[n + 1] / 10 + j * c, w = b[n + 2] / 20, d = b[n + 3] / 20, a = b[n + 4] * Math.PI / 180, C = Math.cos(a), s = Math.sin(a); [[-w, -d], [w, -d], [w, d], [-w, d]].forEach(([u, v], m) => m ? B.lineTo(x + u * C - v * s, z + u * s + v * C) : B.moveTo(x + u * C - v * s, z + u * s + v * C)); B.closePath(); } } for (const q of D.B || []) ring(B, q[3]); for (const q of D.r || []) q.forEach((r) => ring(S, r)); for (const q of D.s || []) q.forEach((r) => ring(W, r)); } if (PC.size > 900) PC.clear(); PC.set(k, q = { B, S, W }); return q; }
 function mapBase(x, cx, cz, R, all, L) { const c = CT.ch, l = L || [cx - R, cz - R, cx + R, cz + R], Q = []; for (let i = Math.floor(l[0] / c); i <= Math.floor(l[2] / c); i++) for (let j = Math.floor(l[1] / c); j <= Math.floor(l[3] / c); j++) Q.push(chunkPath(i, j)); x.fillStyle = "#1f4a63"; for (const q of Q) x.fill(q.W); if (all) { x.fillStyle = "#2a3052"; for (const q of Q) x.fill(q.B); } x.fillStyle = "#7f87a8"; for (const q of Q) x.fill(q.S, "evenodd"); }
 // katta xarita: suriladi, kattalashadi, bosilgan joyga yo'l ko'rsatadi
 const BM = { x: 0, z: 0, k: .5, raf: 0 };
@@ -461,7 +464,8 @@ function drawMap(g) {
   x.save(); x.translate(W / 2, W * .70); x.rotate(-(angD(p.h - g.ch))); x.fillStyle = "#fff"; x.strokeStyle = "#15171a"; x.lineWidth = 3; x.beginPath(); x.moveTo(0, -17); x.lineTo(12, 13); x.lineTo(0, 6); x.lineTo(-12, 13); x.closePath(); x.stroke(); x.fill(); x.restore();
   { const round = false, a = rot - Math.PI / 2, r = round ? 98 : 150, nx = clamp(W / 2 + Math.cos(a) * r, 20, W - 20), ny = clamp(W / 2 + Math.sin(a) * r, 20, W - 20); x.fillStyle = "#15171a"; x.beginPath(); x.arc(nx, ny, 15, 0, 7); x.fill(); x.fillStyle = "#fff"; x.font = "700 20px sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText("N", nx, ny + 1); }
 }
-let tT = 0; function toast(t) { $("toast").textContent = uz(t); $("toast").classList.add("on"); clearTimeout(tT); tT = setTimeout(() => $("toast").classList.remove("on"), 2300); }
+let gapV = 0; const AYT = [[/^Yoqilg'i kam|^Yoqilg'i tugadi/, "m_yoq"], [/^Mashina buzildi/, "m_buz"], [/endi sizniki!$/, "m_sot"], [/^Jarima to'landi/, "j_tola"], [/^Mashinangiz qaytarildi/, "qor2"], [/^Militsiya: to'xtang/, "karnay"]];
+let tT = 0; function toast(t) { const q = AYT.find((r) => r[0].test(t)); if (q) gap.ayt(q[1], { d: 2, sub: false });  $("toast").textContent = uz(t); $("toast").classList.add("on"); clearTimeout(tT); tT = setTimeout(() => $("toast").classList.remove("on"), 2300); }
 
 // ---------- boshqaruv ----------
 function hold(id, key) { const b = $(id), on = (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} inp[key] = 1; b.classList.add("on");  }, off = () => { inp[key] = 0; b.classList.remove("on"); }; b.addEventListener("pointerdown", on); for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(n, off); }
@@ -497,7 +501,7 @@ let AU = null;
 function audio() { if (AU || !SAVE.snd) { if (AU) { AU.c.resume && AU.c.resume(); if (!SAVE.snd) quiet(); } return; } try { const C = window.AudioContext || window.webkitAudioContext, c = new C(), g = c.createGain(), f = c.createBiquadFilter(), a = c.createOscillator(), b = c.createOscillator(), h = c.createGain(), h1 = c.createOscillator(), h2 = c.createOscillator(); f.type = "lowpass"; f.frequency.value = 420; a.type = "sawtooth"; b.type = "square"; g.gain.value = 0; h.gain.value = 0; a.connect(f); b.connect(f); f.connect(g); g.connect(c.destination); h1.type = h2.type = "square"; h1.frequency.value = 415; h2.frequency.value = 520; h1.connect(h); h2.connect(h); h.connect(c.destination); [a, b, h1, h2].forEach((o) => o.start()); AU = { c, g, f, a, b, h }; } catch (_) {} }
 let hornOn = 0; function horn(v) { hornOn = v; if (AU) AU.h.gain.setTargetAtTime(v && SAVE.snd ? .05 : 0, AU.c.currentTime, .01); }
 function quiet() { if (AU) { AU.g.gain.setTargetAtTime(0, AU.c.currentTime, .05); horn(0); } tartib && tartib.jim(); }
-function engine(g) { if (!AU) return; const t = AU.c.currentTime, q = 24 + g.me.rpm * 21; AU.a.frequency.setTargetAtTime(q, t, .05); AU.b.frequency.setTargetAtTime(q * .5, t, .05); AU.f.frequency.setTargetAtTime(220 + g.me.rpm * 90 + (inp.gaz ? 260 : 0), t, .08); AU.g.gain.setTargetAtTime(SAVE.snd && g.mode === "car" ? .022 + (inp.gaz ? .02 : 0) : 0, t, .08); }
+function engine(g) { if (!AU) return; const t = AU.c.currentTime, q = 24 + g.me.rpm * 21; AU.a.frequency.setTargetAtTime(q, t, .05); AU.b.frequency.setTargetAtTime(q * .5, t, .05); AU.f.frequency.setTargetAtTime(220 + g.me.rpm * 90 + (inp.gaz ? 260 : 0), t, .08); AU.g.gain.setTargetAtTime(SAVE.snd && g.mode === "car" ? (.022 + (inp.gaz ? .02 : 0)) * (gapV ? .4 : 1) : 0, t, .08); }
 // ---------- bosh ekran (jonli 3D), garaj, boshlash ----------
 const lock = () => (window.matchMedia && matchMedia("(pointer:coarse)").matches && innerHeight > innerWidth);
 function show(k) { ui = k; releaseAll(); $("title").hidden = k !== "title"; $("rot").hidden = k !== "rot"; $("stage").classList.toggle("play", k === "play"); quiet(); last = 0; resize(); }
@@ -538,19 +542,23 @@ let shT = 0; function varaqa(q) { const g = G; $("shT").textContent = uz(q.t); $
 function fotoOl(g) { const q = g.foto; g.foto = null; if (!q) return; const h = mod(g.clock, 1440) | 0, vq = String(h / 60 | 0).padStart(2, "0") + ":" + String(h % 60).padStart(2, "0"); try { g.radar.surat(R, $("shS"), T, q.p, [`${vq}  ${uz(CT.name(roadAt(g.me.x, g.me.z)))}`, `${CONFIG.plate.text}  ${q.v} km/h  ${q.lim === "QIZIL" ? "QIZIL CHIROQ" : "LIMIT " + q.lim}`]); } catch (_) { $("shS").hidden = true; } }
 function jarRoyxat() { const g = G, J = SAVE.jar, q = tartib.qarz(); $("jrT").textContent = uz(J.length ? `Jami ${som(q.s)}, chegirma bilan ${som(q.h)}. Hisobingizda ${som(g.cash)}.` : "To'lanmagan jarima yo'q."); $("jrL").innerHTML = ""; for (const j of J.slice().reverse()) { const d = tartib.kun() - j.d, e = document.createElement("div"); e.className = "r"; const a = document.createElement("span"), b = document.createElement("b"); a.textContent = uz(`${QONUN[j.k] ? QONUN[j.k][2] : ""}${j.i ? ". " + j.i : ""} (${Math.floor(d)} kun oldin)`); const c = tartib.chegirma(d); b.textContent = som(j.s * c) + (c < 1 ? ` (−${Math.round((1 - c) * 100)}%)` : ""); e.append(a, b); $("jrL").append(e); } $("jrP").hidden = !J.length; $("jrB").textContent = uz(`Ballar: ${String(tartib.ball()).replace(".", ",")} / 12. Har ball 12 oydan keyin o'chadi.`); }
 function jarOch() { releaseAll(); jarRoyxat(); $("jarima").hidden = false; }
-const tartib = makeTartib(T, { G: () => G, CT: () => CT, SAVE, save, toast, som, uz, $, spawn, modeUi, release: releaseAll, camSnap: () => camUpdate(G, 1, true), joy: joyla, body: (k) => bodyOf(G, k), dim: (k) => BODY[k], spec: CARS[carNo("Chevrolet Cobalt")], nom: (i) => CARS[i][0], au: () => AU, ui: () => ui, light: (a) => light(G.t, a), kocha: () => CT.name(roadAt(G.me.x, G.me.z)), varaqa });
+const gap = makeGap({ au: () => AU, snd: () => SAVE.snd && !document.hidden, sub: () => ui === "play", $, uz });
+gap.xira = (v) => { gapV = v; };
+const bolim = makeBolim(T, { G: () => G, nomi: () => onlayn.me.name || "Haydovchi", raqam: () => CONFIG.plate.text, kiyin: (p) => dressNational(T, p) });
+const suhbat = makeSuhbat({ gap, SAVE, limit: (g) => limOf(roadAt(g.me.x, g.me.z)) });
+const tartib = makeTartib(T, { gap, bolim,  G: () => G, CT: () => CT, SAVE, save, toast, som, uz, $, spawn, modeUi, release: releaseAll, camSnap: () => camUpdate(G, 1, true), joy: joyla, body: (k) => bodyOf(G, k), dim: (k) => BODY[k], spec: CARS[carNo("Chevrolet Cobalt")], nom: (i) => CARS[i][0], au: () => AU, ui: () => ui, light: (a) => light(G.t, a), kocha: () => CT.name(roadAt(G.me.x, G.me.z)), varaqa });
 const onlayn = makeOnlayn(T, { G: () => G, SAVE, save, toast, uz, $, CARS, COLS, api: "/api/sdrive", ui: () => ui, horn: () => hornOn, body: (k) => bodyOf(G, k), fit: (o, k, c) => fitCar(o, BODY[k], c), odam: () => G.odam ? G.odam(0x2f6a4c) : makePerson(T, G.soft, 3) });
 // ---------- tsikl ----------
 let last = 0, fc = 0;
 export function step(dt) {
-  const g = G; if (!g) return; g.t += dt; g.clock += dt * CONFIG.minutesPerSec; g.starT -= dt; if (g.starT <= 0 && g.stars > 0) { g.stars--; g.starT = 18; }
-  stepCar(g, dt); if (g.mode === "foot") stepMan(g, dt); const p = g.mode === "foot" ? g.manS : g.me; g.fx = p.x; g.fz = p.z; g.fh = p.h; g.shared.lights(light(g.t, "z"), light(g.t, "x"), g.t); stepNpcs(g, dt); townStep(g); stepPeds(g, dt); if (ui === "play") { tartib.step(g, dt); g.radar.step(dt); } onlayn.step(g, dt); labels(g);
+  const g = G; if (!g) return; if (bolim.faol) { bolim.step(dt); onlayn.step(g, dt); return; } g.t += dt; g.clock += dt * CONFIG.minutesPerSec; g.starT -= dt; if (g.starT <= 0 && g.stars > 0) { g.stars--; g.starT = 18; }
+  stepCar(g, dt); if (g.mode === "foot") stepMan(g, dt); const p = g.mode === "foot" ? g.manS : g.me; g.fx = p.x; g.fz = p.z; g.fh = p.h; g.shared.lights(light(g.t, "z"), light(g.t, "x"), g.t); stepNpcs(g, dt); townStep(g); stepPeds(g, dt); if (ui === "play") { tartib.step(g, dt); g.radar.step(dt); suhbat.step(g); } onlayn.step(g, dt); labels(g);
   const m = g.me; g.carRoot.position.set(m.x, m.y || 0, m.z); g.carRoot.rotation.set(0, m.h, 0); g.hero.body(m.pitch, m.roll); g.hero.wheels(m.v * dt / .32, m.st * .45); g.hero.brake(m.brake || (g.mode === "car" && m.gear === "R"), g.fara || g.day < .5); { const b = (g.t * 1.5 % 1) < .55; g.blink[0].visible = b && (g.sg === 1 || g.sg === 2) && g.mode !== "x"; g.blink[1].visible = b && (g.sg === 3 || g.sg === 2); } g.hero.head(g.fara); g.spot.intensity = g.fara ? 60 : 0;
   stepSmoke(g, dt); stepLight(g); camUpdate(g, dt);
   g.mark.material.opacity = .75 + .25 * Math.sin(g.t * 3); g.dome.position.set(g.cam.position.x, 0, g.cam.position.z);  g.sun.target.position.set(g.fx + Math.sin(g.ch) * 9, 0, g.fz + Math.cos(g.ch) * 9); g.sun.position.copy(g.sun.target.position).add(_t.set(12 - 24 * g.du, 40 - 12 * g.du, 9 - 31 * g.du).multiplyScalar(g.shared.soya ? 1.9 : 1)); if (weather === "quyosh") g.sun.position.add(_t.set(34 * (1 - g.du), -14 * (1 - g.du), 26 * (1 - g.du)));
   const u = g.fall.material.uniforms; u.t.value = g.t; u.c.value.copy(g.cam.position); u.px.value = R.getPixelRatio();
 }
-export function draw() { const g = G; if (!g) return; R.info.reset(); const m = !g.low; g.mirror.u.uHas.value = m ? 1 : 0; if (m && (quality !== "120" || (g.mk = !g.mk))) g.mirror.draw(g); R.render(g.scene, g.cam); }
+export function draw() { const g = G; if (!g) return; R.info.reset(); if (bolim.faol) return bolim.chiz(R); const m = !g.low; g.mirror.u.uHas.value = m ? 1 : 0; if (m && (quality !== "120" || (g.mk = !g.mk))) g.mirror.draw(g); R.render(g.scene, g.cam); }
 function frame(now) {
   raf = requestAnimationFrame(frame); const g = G; if (!g || document.hidden || !$("menu").hidden || !$("bmap").hidden || !$("jarima").hidden || ui === "rot") { last = now; return; }
   if (ui === "title") { drawHome(Math.min(.05, last ? (now - last) / 1000 : .016)); last = now; return; }
@@ -562,7 +570,7 @@ const kd = { L: [], hz: 60, t: 0, n: 0 }; function kadrUi() { $("mK").textConten
 function sifat(g, ms) { if (ms > 0 && ms < 400) { kd.L.push(ms); if (kd.L.length > 90) kd.L.shift(); kd.t += ms; if (++kd.n === 45) { const f = 45000 / kd.t; kd.t = kd.n = 0; const S = kd.L.slice().sort((a, b) => a - b), q = S[S.length * .1 | 0]; for (const h of [240, 165, 144, 120, 90, 60]) if (q < 1000 / h * 1.12) { if (h > kd.hz) kd.hz = h; break; } if (SAVE.kd) $("fps").textContent = `${Math.round(f)} kadr · ${R.domElement.width}×${R.domElement.height}`; } }
   if ((quality === "auto" || quality === "120") && ms < 400) { g.fT += ms; if (++g.fN === 70) { const a = g.fT / 70, nish = 1000 / (quality === "120" ? kd.hz : Math.min(kd.hz, 60)), past = quality === "120" ? .8 : 1; g.fT = g.fN = 0; if (g.t > 4) { if (a > nish * 1.35) { g.zax = 0; if (g.dpr > past + .05) { g.dpr = Math.max(past, Math.min(g.dpr, window.devicePixelRatio || 1) - .25); resize(); } else if (!g.low) g.low = true; } } } }
   return true; }
-export const dbg = { get G() { return G; }, get R() { return R; }, inp, CONFIG, light, setWeather(w) { weather = w; applyWeather(); }, stop() { cancelAnimationFrame(raf); }, step, draw, restart, updateHud: () => updateHud(G, true), foto: () => G.foto && fotoOl(G), drawMap: () => { G.route = route(G); drawMap(G); }, toggleFoot, taxi, jump, show, start, home, pick, CARS, SAVE, stageHome, get ui() { return ui; }, tartib, onlayn, siteOf, uz2, get cam() { return G.cam; }, get car() { return carI; }, get CT() { return CT; }, townStep, setDest, bigOpen, bigDraw, BM, routeOf: (g) => route(g), spawn, JOY, camSnap: () => camUpdate(G, 1, true), fx() { const p = G.mode === "foot" ? G.manS : G.me; G.fx = p.x; G.fz = p.z; G.fh = p.h; placeCells(G, true); } };
+export const dbg = { gap, bolim, suhbat, get G() { return G; }, get R() { return R; }, inp, CONFIG, light, setWeather(w) { weather = w; applyWeather(); }, stop() { cancelAnimationFrame(raf); }, step, draw, restart, updateHud: () => updateHud(G, true), foto: () => G.foto && fotoOl(G), drawMap: () => { G.route = route(G); drawMap(G); }, toggleFoot, taxi, jump, show, start, home, pick, CARS, SAVE, stageHome, get ui() { return ui; }, tartib, onlayn, siteOf, uz2, get cam() { return G.cam; }, get car() { return carI; }, get CT() { return CT; }, townStep, setDest, bigOpen, bigDraw, BM, routeOf: (g) => route(g), spawn, JOY, camSnap: () => camUpdate(G, 1, true), fx() { const p = G.mode === "foot" ? G.manS : G.me; G.fx = p.x; G.fz = p.z; G.fh = p.h; placeCells(G, true); } };
 
 function boot() {
   try { R = makeRenderer(); } catch (e) { window.driveFail(e.gl ? "WEBGL2_YOQ" : ("GL: " + e.message).slice(0, 120)); return; }
@@ -571,5 +579,5 @@ function boot() {
     window.__driveReady = true; if (Q.has("dbg")) window.__drive = dbg; $("load").hidden = true; homeUi(); modeUi(); if (Q.has("dbg") && !Q.has("title")) start(); else show("title"); raf = requestAnimationFrame(frame);
   } catch (e) { console.error(e); window.driveFail(("O'YIN: " + e.message).slice(0, 160), "O'yin sahnasi qurilmadi. Qayta urinib ko'ring."); }
 }
-(async () => { for (let k = 0; ; k++) try { const r = await fetch("./assets/shahrixon.json?v=1"); if (!r.ok) throw new Error("HTTP " + r.status); CT = new City(await r.json()); break; } catch (e) { if (k > 1) return window.driveFail(("XARITA: " + e.message).slice(0, 120), "Shahar xaritasi yuklanmadi. Internetni tekshirib, qayta urinib ko'ring."); await new Promise((q) => setTimeout(q, 900)); } boot(); })();
+(async () => { for (let k = 0; ; k++) try { const r = await fetch("./assets/shahrixon.json?v=1.7.0"); if (!r.ok) throw new Error("HTTP " + r.status); CT = new City(await r.json()); break; } catch (e) { if (k > 1) return window.driveFail(("XARITA: " + e.message).slice(0, 120), "Shahar xaritasi yuklanmadi. Internetni tekshirib, qayta urinib ko'ring."); await new Promise((q) => setTimeout(q, 900)); } boot(); })();
 
