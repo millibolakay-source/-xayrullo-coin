@@ -1,25 +1,24 @@
-// Shahrixon Drive v1.3 — Three.js. Koordinata: metr, y yuqoriga. Bosh ko'cha (prospekt) z bo'ylab, kesishuvchi ko'chalar x bo'ylab.
+// Shahrixon Drive v1.4 — Three.js. Koordinata: metr, y yuqoriga. Haydash dunyosi — haqiqiy Shahrixon (city.js); world.js kvartali faqat bosh ekran sahnasi.
 import * as T from "./vendor/three-r188.min.js";
-import { buildCell, buildShared, CX, CZ } from "./world.js?v=1.3.0";
-import { makeSedan, makeVan, loadHeroCar, makePerson, loadPeople, plateTexture, drawPlate, dressNational, glowTexture, softTexture } from "./actors.js?v=1.3.0";
+import { buildCell, buildShared, CX, CZ } from "./world.js?v=1.4.0";
+import { City, cityKit, buildChunk, freeChunk } from "./city.js?v=1.4.0";
+import { makeSedan, makeVan, loadHeroCar, makePerson, loadPeople, plateTexture, drawPlate, dressNational, glowTexture, softTexture } from "./actors.js?v=1.4.0";
 
 const $ = (i) => document.getElementById(i), Q = new URLSearchParams(location.search);
 export const CONFIG = {
   plate: { on: Q.get("plate") !== "0", text: (Q.get("plateText") || "60 777 SHD").slice(0, 12) }, // namunaviy raqam
   clock: 19 * 60 + 4, stars: 0, maxDpr: 2, minutesPerSec: .035,
 };
-const AVE = ["Shahrixon ko'chasi", "Navoiy ko'chasi", "Bobur ko'chasi", "Mustaqillik ko'chasi", "Beruniy ko'chasi"];
-const STR = ["Furqat ko'chasi", "Uvaysiy ko'chasi", "Nodira ko'chasi", "Bog'ishamol ko'chasi", "Istiqlol ko'chasi", "Do'stlik ko'chasi"];
 const mod = (a, n) => ((a % n) + n) % n, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
 const angD = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const LANE = [3.3, 6.7, 10.1], SLANE = [1.75, 5.1];
 
 const uz = (t) => String(t).replace(/'/g, "ʻ"), som = (n) => Math.round(n).toString().replace(/\B(?=(\d{3})+$)/g, "\u00a0") + " soʻm";
 // Garaj. Nomlar o'ylab topilgan. [nom, izoh, ot kuchi, eng yuqori tezlik, tezlanish, narx, kuzov]
 const BODY = { x: ["./assets/hatch.glb?v=1", 3.89], s: ["./assets/car.glb?v=2", 4.4], j: ["../models/gelik.glb?v=1", 4.62] };
 const CARS = [["Qoplon", "Katta yo'ltanlamas", 420, 210, 7.0, 9e6, "j"], ["Bo'ron", "Kuchli yo'ltanlamas", 360, 200, 6.6, 72e5, "j"], ["Burgut", "Yo'ltanlamas", 300, 190, 6.2, 58e5, "j"], ["Tun", "Sport sedan", 280, 210, 6.6, 46e5, "s"], ["Dovul", "Sport sedan", 240, 200, 6.3, 38e5, "s"], ["Chaqmoq", "Tezkor sedan", 210, 195, 6.1, 31e5, "s"], ["Lochin", "Biznes sedan", 180, 185, 5.8, 26e5, "s"], ["Tulpor", "Biznes sedan", 160, 180, 5.6, 21e5, "s"], ["Turna", "Oilaviy sedan", 141, 175, 5.4, 17e5, "s"], ["Laylak", "Oilaviy sedan", 125, 170, 5.2, 14e5, "s"], ["Yulduz", "Sedan", 110, 165, 5.0, 115e4, "s"], ["Sayhun", "Sedan", 105, 165, 4.9, 95e4, "s"], ["Kiyik", "Tezkor xetchbek", 130, 180, 5.6, 78e4, "x"], ["Shamol", "Sport xetchbek", 115, 175, 5.3, 6e5, "x"], ["Sparto Sport", "Kuchaytirilgan xetchbek", 98, 168, 5.0, 4e5, "x"], ["Sparto", "Ixcham xetchbek", 82, 160, 4.7, 0, "x"], ["Shahar", "Shahar xetchbeki", 75, 150, 4.4, 15e4, "x"], ["Anor", "Kichik xetchbek", 68, 145, 4.2, 12e4, "x"], ["Bahor", "Birinchi mashina", 60, 140, 4.0, 9e4, "x"]];
 const COLS = [0xf1f1ee, 0xa8283f, 0x1f3566, 0x101114, 0x6f1a1a, 0x9aa1a8];
-const JOY = [["Shahrixon markazi", 0, 0], ["Tasodifiy joy", null], ["Navoiy ko'chasi", 1, 1], ["Bobur ko'chasi", 2, -2], ["Mustaqillik ko'chasi", 3, 2]];
+const JOY = [["Shahrixon markazi", -470, -365], ["Tasodifiy joy", null], ["Tuman hokimligi", -628, -342], ["Shahrixon bozori", -290, -556], ["Markaziy stadion", -308, -1779], ["Kasalxona", 591, 1682], ["Farg'ona–Andijon trassasi", -300, -1850]];
+let CT = null; // shahar xaritasi (assets/shahrixon.json)
 const SAVE = { cash: 200000, own: [15], car: 15, col: {}, mode: "erkin", joy: 0, snd: 1 }; try { const o = JSON.parse(localStorage.getItem("sd_save") || "null"); if (o && Array.isArray(o.own)) { Object.assign(SAVE, o); if (!(SAVE.cash >= 0)) SAVE.cash = 200000; SAVE.own = SAVE.own.filter((k) => CARS[k]); if (!SAVE.own.includes(15)) SAVE.own.push(15); if (!CARS[SAVE.car]) SAVE.car = 15; if (!JOY[SAVE.joy]) SAVE.joy = 0; } } catch (_) {}
 const save = () => { if (G) SAVE.cash = Math.round(G.cash); try { localStorage.setItem("sd_save", JSON.stringify(SAVE)); } catch (_) {} };
 let ui = "title", carI = SAVE.car, tikOk = false;
@@ -73,17 +72,16 @@ function skyDome(rt) {
 function roadMaterial(sh, mir) {
   const m = new T.MeshStandardMaterial({ map: sh.tex.asphalt, roughness: .62, metalness: 0, envMapIntensity: .55 });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, mir.u);
+    Object.assign(s.uniforms, mir.u, sh.lm);
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vW;varying vec4 vM;uniform mat4 uMir;")
       .replace("#include <project_vertex>", "#include <project_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;vM=uMir*vec4(vW,1.);");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
-varying vec3 vW;varying vec4 vM;uniform sampler2D uRef;uniform float uWet,uHas,uSnow,uNight;
+varying vec3 vW;varying vec4 vM;uniform sampler2D uRef;uniform float uWet,uHas,uSnow,uNight;uniform sampler2D uLm;uniform vec2 uLc;
 float rh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x*7.13);}
 float rn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(rh(i),rh(i+vec2(1,0)),f.x),mix(rh(i+vec2(0,1)),rh(i+vec2(1,1)),f.x),f.y);}
 float gPud,gDamp,gAgg;`)
       .replace("#include <map_fragment>", `#include <map_fragment>
- {float a=rn(vW.xz*vec2(.34,.17))*.62+rn(vW.xz*vec2(.95,.6)+9.)*.27+rn(vW.xz*3.1)*.11;vec2 c=vec2(vW.x-240.*floor(vW.x/240.+.5),vW.z-200.*floor(vW.z/200.+.5));
- float ax=abs(c.x),ln=ax<5.?3.3:ax<8.4?6.7:10.1;float tr=exp(-pow((abs(ax-ln)-.78)/.30,2.))*step(14.,abs(c.y))*step(1.6,ax)*step(ax,11.8);
+ {float a=rn(vW.xz*vec2(.34,.17))*.62+rn(vW.xz*vec2(.95,.6)+9.)*.27+rn(vW.xz*3.1)*.11;float tr=0.;
  float sm2=rn(vW.xz*vec2(1.7,.8)+21.)*.7+rn(vW.xz*4.3+5.)*.3;
  gPud=max(smoothstep(.71,.75,a),smoothstep(.80,.88,sm2)*.4)*uWet;gDamp=clamp(smoothstep(.28,.64,a)*.8+tr*(.35+.4*rn(vW.xz*vec2(2.,.25))),0.,1.)*uWet;
  gAgg=clamp((dot(diffuseColor.rgb,vec3(.333))-.14)*5.,-.5,.8);
@@ -96,7 +94,7 @@ float gPud,gDamp,gAgg;`)
  vec3 sharp=texture2D(uRef,q+j*.0035).rgb;
  vec3 bl=vec3(0.);bl+=texture2D(uRef,q+j*.03,2.2).rgb*.34;bl+=texture2D(uRef,q+vec2(j.x*.03,.030),3.).rgb*.26;bl+=texture2D(uRef,q+vec2(j.x*.03,-.035),3.).rgb*.22;bl+=texture2D(uRef,q+vec2(-j.x*.04,.075),3.6).rgb*.18;
  float kp=clamp(fr*1.3+.14,0.,.9),kd=clamp((fr*.80+.022)*(1.-gAgg*.55),0.,.55)*(.38+.62*gDamp);
- {vec2 c=vec2(vW.x-240.*floor(vW.x/240.+.5),vW.z-200.*floor(vW.z/200.+.5));float z=abs(c.y);float dz=z<12.?12.+27.-z:abs(mod(z-12.,30.)-15.);float dx=abs(abs(c.x)-10.5);outgoingLight+=diffuseColor.rgb*vec3(1.,.78,.52)*uNight*(4.6*exp(-(dx*dx*.018+dz*dz*.010))+3.4*exp(-(c.x*c.x*.03+dz*dz*.012))+.35);}
+ outgoingLight+=diffuseColor.rgb*vec3(1.,.78,.52)*uNight*(4.4*texture2D(uLm,(vW.xz-uLc)/320.+.5).r+.42);
  outgoingLight=mix(outgoingLight,bl,kd*uWet*uHas*(1.-gPud));outgoingLight=mix(outgoingLight,sharp,kp*gPud*uHas);}
 #include <opaque_fragment>`);
   };
@@ -118,7 +116,7 @@ function makeMirror() {
 // ---------- o'yin holati ----------
 function newGame() {
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(58, .56, .25, 460); cam.layers.enable(1);
-  const g = { scene, cam, fx: LANE[0], fz: 38, fh: Math.PI, dead: false, t: 0, dpr: g0dpr(), low: quality === "past", fT: 0, fN: 0, cash: SAVE.cash, clock: CONFIG.clock, stars: CONFIG.stars, starT: 14, health: 1, nitro: 1, fuel: 1, mode: "car", fara: false, dest: null, route: [], deliveries: 0, npcs: [], peds: [], cells: [], smoke: [], own: [] };
+  const g = { scene, cam, fx: 0, fz: 0, fh: Math.PI, dead: false, t: 0, dpr: g0dpr(), low: quality === "past", fT: 0, fN: 0, cash: SAVE.cash, clock: CONFIG.clock, stars: CONFIG.stars, starT: 14, health: 1, nitro: 1, fuel: 1, mode: "car", fara: false, dest: null, route: [], deliveries: 0, npcs: [], peds: [], cells: [], smoke: [], own: [] };
   G = g; g.shared = buildShared(T); g.du = duskOf(dayOf(g.clock)); g.sky = bakeSky(R, g.du); g.dome = skyDome(g.sky); scene.add(g.dome);
   scene.fog = new T.Fog(0xb4bbc0, 45, 440); g.fogBase = new T.Color(.330, .352, .374); scene.fog.color.copy(g.fogBase); scene.background = scene.fog.color;
   // atrof-muhit aksi (bo'yoq va oynalar uchun)
@@ -130,10 +128,12 @@ function newGame() {
   const rg = new T.PlaneGeometry(1200, 1200, 1, 1); { const uv = rg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 100, uv.getY(i) * 100); }
   g.road = new T.Mesh(rg, g.roadMat); g.road.rotation.x = -Math.PI / 2; g.road.receiveShadow = true; g.road.layers.set(1); scene.add(g.road);
   for (let k = 0; k < 15; k++) { const c = { i: 1e9, j: 1e9, v: -1, group: null }; g.cells.push(c); }
+  g.old = new T.Group(); scene.add(g.old); g.shared.mat.road = g.roadMat; g.kit = cityKit(T, g.shared); g.chunks = new Map(); g.town = new T.Group(); scene.add(g.town);
+  { const eg = new T.PlaneGeometry(1400, 1400), uv = eg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 350, uv.getY(i) * 350); g.earth = new T.Mesh(eg, g.shared.mat.grass); g.earth.rotation.x = -Math.PI / 2; g.earth.position.y = -.055; g.earth.receiveShadow = true; g.earth.layers.set(1); g.town.add(g.earth); }
   g.variants = [0, 1, 2].map((v) => buildCell(T, g.shared, v)); // har variant uchun geometriya bir marta quriladi
   // qahramon mashina
   g.glow = glowTexture(T); g.soft = softTexture(T); g.plateTex = plateTexture(T); drawPlate(g.plateTex, CONFIG.plate.text);
-  g.me = { x: LANE[0], z: 38, h: Math.PI, v: 0, vx: 0, vz: 0, gear: "D", st: 0, rpm: .8, drive: 1, pitch: 0, roll: 0, brake: false };
+  g.me = { x: 0, z: 38, h: Math.PI, v: 0, vx: 0, vz: 0, gear: "D", st: 0, rpm: .8, drive: 1, pitch: 0, roll: 0, brake: false };
   g.carRoot = new T.Group(); scene.add(g.carRoot); setHero(g, makeSedan(T, { color: 0xf3f4f3, hero: true, plate: g.plateTex, glow: g.glow, soft: g.soft })); g.bodyK = "";
   g.carKind = "protsedura";
   loadBody(g);
@@ -142,11 +142,10 @@ function newGame() {
   const spot = g.spot = new T.SpotLight(0xfff1d6, 0, 46, .5, .7, 1.2); spot.position.set(0, .75, 2.0); spot.target.position.set(0, .05, 16); g.carRoot.add(spot, spot.target);
   // transport
   const mk = [() => makeVan(T, { glow: g.glow, soft: g.soft, taxi: true }), () => makeSedan(T, { color: 0x15171a, glow: g.glow, soft: g.soft }), () => makeSedan(T, { color: 0xeeefec, glow: g.glow, soft: g.soft }), () => makeSedan(T, { color: 0x8b9196, glow: g.glow, soft: g.soft }), () => makeSedan(T, { color: 0xeeefec, glow: g.glow, soft: g.soft }), () => makeSedan(T, { color: 0x5d2326, glow: g.glow, soft: g.soft }), () => makeVan(T, { glow: g.glow, soft: g.soft, color: 0xe9eae6 }), () => makeSedan(T, { color: 0x263a55, glow: g.glow, soft: g.soft }), () => makeSedan(T, { color: 0xd9dbd8, glow: g.glow, soft: g.soft }), () => makeSedan(T, { color: 0x2a2d30, glow: g.glow, soft: g.soft })];
-  const start = [["z", 0, -1, 0, 23.5], ["z", 0, -1, 1, 18], ["z", 0, 1, 0, -2], ["z", 0, 1, 1, -58], ["z", 0, 1, 0, -96], ["z", 0, -1, 1, -70], ["x", 0, 1, 1, -40], ["x", 0, -1, 0, 46], ["z", 0, -1, 0, -118], ["z", 0, 1, 1, 150]];
-  mk.forEach((f, k) => { const o = f(), [ax, r, d, l, s] = start[k]; scene.add(o.root); g.npcs.push({ o, ax, r, d, l, s, v: k > 1 ? 9 : 0, vm: 10.5 + (k * 37 % 5), hit: 0, off: 0 }); });
+  mk.forEach((f, k) => { const o = f(); scene.add(o.root); g.npcs.push({ o, e: null, x: 9e5, z: 9e5, h: 0, d: 1, l: 0, s: 0, v: 0, vm: 11 + (k * 37 % 5), hit: 0 }); });
   // piyodalar (o'yin modellaridan; bo'lmasa oddiy shakl)
-  const walks = [[14.6, 20, -1], [15.6, 17.5, -1], [-14.8, 8, 1], [14.9, -38, 1]];
-  walks.forEach(([x, z, d], k) => { const p = makePerson(T, g.soft, k); scene.add(p.root); g.peds.push({ p, x, z, d, v: 1.15 + k * .08, ph: k * 2 }); });
+  const walks = [0, 1, 2, 3, 4, 5];
+  walks.forEach((_, k) => { const p = makePerson(T, g.soft, k); scene.add(p.root); g.peds.push({ p, v: 1.15 + k * .08, ph: k * 2 }); });
   g.man = makePerson(T, g.soft, 9); g.man.root.visible = false; scene.add(g.man.root); dressNational(T, g.man); g.manS = { x: 0, z: 0, h: 0, v: 0, ph: 0 };
   loadPeople(T, "../models/", g).catch(() => {});
   // tutun
@@ -159,7 +158,7 @@ function newGame() {
   // manzil belgisi
   const bg = new T.CylinderGeometry(3, 3, 1, 40, 1, true), bc = document.createElement("canvas"); bc.width = 4; bc.height = 64; { const x = bc.getContext("2d"), gr = x.createLinearGradient(0, 0, 0, 64); gr.addColorStop(0, "rgba(88,183,255,0)"); gr.addColorStop(1, "rgba(88,183,255,.85)"); x.fillStyle = gr; x.fillRect(0, 0, 4, 64); }
   g.mark = new T.Mesh(bg, new T.MeshBasicMaterial({ map: new T.CanvasTexture(bc), transparent: true, depthWrite: false, side: T.DoubleSide, toneMapped: false })); g.mark.scale.y = 3; g.mark.position.y = 1.5; scene.add(g.mark);
-  if (SAVE.mode === "taksi") pickDest(g, true); g.mark.visible = !!g.dest; applyWeather(); placeCells(g, true); placeNpcs(g); camUpdate(g, 1, true); resize(); hudInit(g); updateHud(g, true);
+  g.mark.visible = false; g.town.visible = false; applyWeather(); placeCells(g, true); g.npcs.forEach((n) => { n.o.root.visible = false; }); g.peds.forEach((q) => { q.p.root.visible = false; }); camUpdate(g, 1, true); resize(); hudInit(g); updateHud(g, true);
   return g;
 }
 const g0dpr = () => quality === "past" ? 1.25 : 2;
@@ -175,67 +174,67 @@ function disposeTree(o) {
 // Barcha GPU resurslarini bo'shatish (qayta boshlash va sahifadan chiqishda)
 function destroy(g) {
   if (!g || g.dead) return; g.dead = true; g.scene.environment = null; g.scene.background = null;
-  g.variants.forEach((v) => disposeTree(v)); g.cells.forEach((c) => c.group && c.group.removeFromParent()); disposeTree(g.scene); g.shared.dispose(); g.peopleDispose && g.peopleDispose();
+  g.chunks.forEach((q) => freeChunk(q.G)); g.chunks.clear(); g.kit.F.concat(g.kit.A).forEach(([q]) => q.dispose()); g.variants.forEach((v) => disposeTree(v)); g.cells.forEach((c) => c.group && c.group.removeFromParent()); disposeTree(g.scene); g.shared.dispose(); g.peopleDispose && g.peopleDispose();
   g.mirror.rt.dispose(); g.sky.dispose(); g.env.dispose(); [g.glow, g.soft, g.plateTex].forEach((t) => t.dispose()); g.scene.clear(); R.renderLists.dispose(); if (G === g) G = null;
 }
 
 // ---------- dunyo ----------
 const varOf = (i, j) => mod(i * 7 + j * 5 + (i * j & 1), 3);
-function placeCells(g, force) {
+function placeCells(g, force) { // bosh ekran sahnasi
   const ci = Math.round(g.fx / CX), cj = Math.round(g.fz / CZ); if (!force && ci === g.ci && cj === g.cj) return; g.ci = ci; g.cj = cj;
   const need = []; for (let a = -1; a <= 1; a++) for (let b = -2; b <= 2; b++) need.push([ci + a, cj + b]);
   const free = g.cells.filter((c) => !need.some(([i, j]) => i === c.i && j === c.j));
-  for (const [i, j] of need) { if (g.cells.some((c) => c.i === i && c.j === j)) continue; const v = varOf(i, j); let k = free.findIndex((c) => c.v === v); if (k < 0) k = 0; const c = free.splice(k, 1)[0]; if (c.v !== v) { if (c.group) g.scene.remove(c.group); c.group = g.variants[v].clone(); g.scene.add(c.group); c.v = v; } c.i = i; c.j = j; c.group.position.set(i * CX, 0, j * CZ); }
+  for (const [i, j] of need) { if (g.cells.some((c) => c.i === i && c.j === j)) continue; const v = varOf(i, j); let k = free.findIndex((c) => c.v === v); if (k < 0) k = 0; const c = free.splice(k, 1)[0]; if (c.v !== v) { if (c.group) g.old.remove(c.group); c.group = g.variants[v].clone(); g.old.add(c.group); c.v = v; } c.i = i; c.j = j; c.group.position.set(i * CX, 0, j * CZ); }
+}
+// Shahar bo'laklari: yaqini darrov, qolgani har kadrda bittadan
+const VR = 300;
+function townStep(g, all) {
+  const c = CT.ch, a = Math.floor(g.fx / c), b = Math.floor(g.fz / c), need = []; for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { const dx = Math.max(0, Math.abs((a + i + .5) * c - g.fx) - c / 2), dz = Math.max(0, Math.abs((b + j + .5) * c - g.fz) - c / 2), d = Math.hypot(dx, dz); if (d < VR && !g.chunks.has((a + i) + "," + (b + j))) need.push([d, a + i, b + j]); }
+  need.sort((p, q) => p[0] - q[0]); let n = 0; for (const [d, i, j] of need) { if (!all && n && d > 60) break; const G2 = buildChunk(T, g.shared, g.kit, CT, i, j); g.town.add(G2); g.chunks.set(i + "," + j, { G: G2, i, j }); n++; }
+  if (!n) for (const [k, q] of g.chunks) { const dx = Math.max(0, Math.abs((q.i + .5) * c - g.fx) - c / 2), dz = Math.max(0, Math.abs((q.j + .5) * c - g.fz) - c / 2); if (Math.hypot(dx, dz) > VR + 70) { freeChunk(q.G); g.chunks.delete(k); break; } }
+  g.earth.position.x = Math.round(g.fx / 4) * 4; g.earth.position.z = Math.round(g.fz / 4) * 4;
+  if (all || g.lit !== "s" || Math.hypot(g.fx - g.lx, g.fz - g.lz) > 36) { g.lit = "s"; g.lx = g.fx; g.lz = g.fz; const L = []; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const l of CT.lamps(a + i, b + j)) l.f ? L.push([l.x + l.rx * 2.1, l.z + l.rz * 2.1], [l.x - l.rx * 2.1, l.z - l.rz * 2.1]) : L.push([l.x + l.rx * 2.6, l.z + l.rz * 2.6]); g.shared.lightAt(L, g.lx, g.lz); }
 }
 const CYC = 27; // svetofor: prospekt yashil -> sariq -> ko'cha yashil -> sariq
 function light(t, ax) { const c = mod(t + 23.5, CYC); if (ax === "z") return c < 12 ? "g" : c < 14 ? "y" : "r"; return c >= 15 && c < 23 ? "g" : c >= 23 && c < 25 ? "y" : "r"; }
-const roadAt = (x, z) => { const ax = x - Math.round(x / CX) * CX, sz = z - Math.round(z / CZ) * CZ; return { ax, sz, i: Math.round(x / CX), j: Math.round(z / CZ), onAve: Math.abs(ax) < 12, onStr: Math.abs(sz) < 7, name: Math.abs(ax) < 18 && !(Math.abs(sz) < 7 && Math.abs(ax) > 12) ? AVE[mod(Math.round(x / CX), 5)] : STR[mod(Math.round(z / CZ), 6)] }; };
+const roadAt = (x, z) => CT.near(x, z);
 
-function npcPose(n) {
-  if (n.ax === "z") return [n.r * CX - n.d * LANE[n.l] + n.off, n.s, n.d > 0 ? 0 : Math.PI];
-  return [n.s, n.r * CZ + n.d * SLANE[n.l] + n.off, n.d > 0 ? Math.PI / 2 : -Math.PI / 2];
-}
-function placeNpcs(g) { for (const n of g.npcs) { const [x, z, h] = npcPose(n); n.x = x; n.z = z; n.h = h; n.o.root.position.set(x, 0, z); n.o.root.rotation.y = h; } }
+function npcPose(n) { const [x, z, tx, tz] = CT.at(n.e, n.d > 0 ? n.s : n.e.len - n.s), k = n.d, o = n.e.o ? (n.l ? .25 : -.22) * n.e.w : Math.max(n.e.w > 10 ? n.e.w * (n.l ? .37 : .13) : n.e.w * .25, .95); return [x - tz * k * o, z + tx * k * o, Math.atan2(tx * k, tz * k)]; }
+function placeNpcs(g) { for (const n of g.npcs) { if (!n.e) respawn(g, n); n.o.root.position.set(n.x, 0, n.z); n.o.root.rotation.y = n.h; } }
 function stepNpcs(g, dt) {
-  const F = { x: g.fx, z: g.fz }, me = g.me;
-  for (const n of g.npcs) {
-    const P = n.ax === "z" ? CZ : CX, line = n.ax === "z" ? 14.6 : 19.2; let want = n.vm; if (n.hit > 0) { n.hit -= dt; want = 0; }
-    // svetofor
-    const c = Math.round(n.s / P) * P, before = (c - n.s) * n.d - line; if (light(g.t, n.ax) !== "g" && before > -1.2 && before < 34) want = Math.min(want, before < 1 ? 0 : Math.sqrt(2 * 3.2 * Math.max(0, before - .6)));
-    // oldindagi transport va o'yinchi
-    let gap = 1e9, ov = 0; for (const m of g.npcs) if (m !== n && m.ax === n.ax && m.r === n.r && m.d === n.d && m.l === n.l) { const q = (m.s - n.s) * n.d; if (q > 0 && q < gap) { gap = q; ov = m.v; } }
-    const fx = Math.sin(n.h), fz = Math.cos(n.h), dx = me.x - n.x, dz = me.z - n.z, a = dx * fx + dz * fz, b = Math.abs(dx * fz - dz * fx); if (a > 0 && a < gap && b < 1.9) { gap = a; ov = Math.max(0, me.vx * fx + me.vz * fz); }
-    if (g.mode === "foot") { const ex = g.manS.x - n.x, ez = g.manS.z - n.z, ea = ex * fx + ez * fz; if (ea > 0 && ea < gap && Math.abs(ex * fz - ez * fx) < 1.8) { gap = ea + 1.5; ov = 0; } }
+  const me = g.me; for (const n of g.npcs) {
+    if (Math.hypot(n.x - g.fx, n.z - g.fz) > 290) respawn(g, n);
+    let want = Math.min(n.vm, [16, 12.5, 11.5, 10.5, 7.5, 7, 5, 4.5, 4][n.e.c]); if (n.hit > 0) { n.hit -= dt; want = 0; }
+    const left = n.e.len - n.s; if (n.nx && left < 26 && n.turn > .35) want = Math.min(want, 4.2 + left * .28); if (n.past > 0) { n.past -= dt; want = Math.min(want, 5); }
+    let gap = 1e9, ov = 0; const fx = Math.sin(n.h), fz = Math.cos(n.h), see = (x, z, vx, vz, ex) => { const dx = x - n.x, dz = z - n.z, a = dx * fx + dz * fz, b = Math.abs(dx * fz - dz * fx); if (a > 0 && a - ex < gap && b < 1.75 + a * .02 && a < 42) { gap = a - ex; ov = Math.max(0, vx * fx + vz * fz); } };
+    if (!(n.free > 0)) for (const m of g.npcs) if (m !== n) see(m.x, m.z, Math.sin(m.h) * m.v, Math.cos(m.h) * m.v, 0); see(me.x, me.z, me.vx, me.vz, 0); if (g.mode === "foot") see(g.manS.x, g.manS.z, 0, 0, -1.5); if (n.free > 0) n.free -= dt;
     if (gap < 40) want = Math.min(want, Math.max(0, ov + (gap - 6.6) * .7)); if (gap < 6) want = 0;
-    const o = n.v; n.v += clamp(want - n.v, -7.5 * dt, 2.3 * dt); if (n.v < .02) n.v = 0; n.s += n.v * n.d * dt; n.off *= Math.exp(-dt * .8); n.o.brake(want < o - .4 || n.v < .3);
-    // uzoqlashganini boshqa joyga ko'chirish
-    const [x, z, h] = npcPose(n), far = Math.hypot(x - F.x, z - F.z); n.x = x; n.z = z; n.h = h;
-    if (far > 250) respawn(g, n);
+    const o = n.v; n.v += clamp(want - n.v, -7.5 * dt, 2.3 * dt); if (n.v < .02) n.v = 0; n.o.brake(want < o - .4 || n.v < .3); if (n.v < .1 && n.hit <= 0) { n.w = (n.w || 0) + dt; if (n.w > 7) { n.w = 0; n.free = 3; } } else n.w = 0;
+    n.s += n.v * dt; while (n.s >= n.e.len) { n.s -= n.e.len; const q = n.nx || pickNext(n); if (!q) { respawn(g, n); break; } n.e = q[0]; n.d = q[1]; n.nx = null; } if (!n.nx) { n.nx = pickNext(n); n.turn = 0; if (n.nx) { const [e, d] = n.nx, a = CT.at(n.e, n.d > 0 ? n.e.len : 0), b = CT.at(e, d > 0 ? 0 : e.len); n.turn = 1 - (a[2] * b[2] + a[3] * b[3]) * n.d * d; } }
+    // nishon nuqtasini quvib yurish: burilish silliq chiqadi
+    const [tx, tz, th] = npcPose(n), dx = tx - n.x, dz = tz - n.z, l = Math.hypot(dx, dz); if (l > 14) { n.x = tx; n.z = tz; n.h = th; } else { const k = 1 - Math.exp(-dt * Math.max(1.5, n.v * .55)); n.x += dx * k; n.z += dz * k; n.h += angD(th - n.h) * (1 - Math.exp(-dt * n.v * .42)); }
     n.o.root.position.set(n.x, 0, n.z); n.o.root.rotation.y = n.h;
   }
 }
+function stepPeds(g, dt) { for (const q of g.peds) { if (!q.e || Math.hypot(q.x - g.fx, q.z - g.fz) > 95) { let r = null; for (let k = 0; k < 12 && !r; k++) { const a = g.fh + Math.PI / 2 - (Math.random() - .5) * 2.6, R = 30 + Math.random() * 55; r = CT.near(g.fx + Math.cos(a) * R, g.fz + Math.sin(a) * R, 1, (e) => e.len > 12); } if (!r) { q.p.root.visible = false; continue; } q.e = r.e; q.s = r.s; q.d = Math.random() < .5 ? 1 : -1; q.sd = Math.random() < .5 ? 1 : -1; } q.ph += q.v * dt * 3.5; q.s += q.d * q.v * dt; if (q.s < 0 || q.s > q.e.len) { const n = q.s < 0 ? q.e.a : q.e.b, L = CT.adj[n].filter(([e]) => e.len > 6), [e, d] = L[Math.random() * L.length | 0] || [q.e, q.s < 0 ? 1 : -1]; if (e !== q.e || L.length < 2) { q.e = e; } q.d = d; q.s = d > 0 ? .1 : q.e.len - .1; } const [x, z, tx, tz] = CT.at(q.e, q.s), o = (q.e.main ? q.e.w / 2 + 1.6 : q.e.w / 2 - .45) * q.sd, X = x - tz * o, Z = z + tx * o, l = q.x === undefined || Math.hypot(X - q.x, Z - q.z) > 9 ? 1 : 1 - Math.exp(-dt * 3); q.x = lerp(q.x ?? X, X, l); q.z = lerp(q.z ?? Z, Z, l); q.p.root.visible = true; q.p.pose(q.x, q.e.main ? .15 : 0, q.z, Math.atan2(tx * q.d, tz * q.d), q.ph, .5); } }
+// joy nomlari: yaqindagi maktab, masjid, bozor ustida yozuv
+function labels(g) { if (g.t < (g.lb || 0)) return; g.lb = g.t + .7; g.tags = g.tags || new Map(); for (const p of CT.poi) { const d = Math.hypot(p.x - g.fx, p.z - g.fz), k = g.tags.get(p); if (d < 230 && !k) { const c = document.createElement("canvas"); c.width = 512; c.height = 72; const x = c.getContext("2d"), n = uz(p.n.replace("Shahrixon tumani ", "").replace("Shahrixon tuman ", "")); x.font = "700 34px Archivo,sans-serif"; const w = Math.min(500, x.measureText(n).width + 44); x.fillStyle = "rgba(20,18,30,.82)"; x.beginPath(); x.roundRect ? x.roundRect(256 - w / 2, 4, w, 62, 16) : x.rect(256 - w / 2, 4, w, 62); x.fill(); x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(n, 256, 37, 470); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false, toneMapped: false })); s.scale.set(14, 1.97, 1); s.position.set(p.x, 12.5, p.z); s.layers.set(1); g.town.add(s); g.tags.set(p, s); } else if (d > 260 && k) { k.removeFromParent(); k.material.map.dispose(); k.material.dispose(); g.tags.delete(p); } } }
+function pickNext(n) { const v = n.d > 0 ? n.e.b : n.e.a, L = CT.adj[v].filter(([e, d]) => !(e.o && d < 0) && e.c < 6); let c = L.filter(([e]) => e !== n.e); if (!c.length) c = CT.adj[v].length > 1 || n.e.o ? [] : L.filter(([e]) => e === n.e); if (!c.length) return null; const a = CT.at(n.e, n.d > 0 ? n.e.len : 0); let s = 0; const w = c.map(([e, d]) => { const b = CT.at(e, d > 0 ? 0 : e.len), k = (a[2] * b[2] + a[3] * b[3]) * n.d * d, q = [9, 8, 7, 5, 2, 1][e.c] * (k > .8 ? 3 : k < -.5 ? .05 : 1); s += q; return q; }); let r = Math.random() * s; for (let i = 0; i < c.length; i++) if ((r -= w[i]) <= 0) return c[i]; return c[0]; }
 function respawn(g, n) {
-  const ri = Math.round(g.fx / CX), rj = Math.round(g.fz / CZ);
-  for (let k = 0; k < 8; k++) {
-    if (Math.random() < .74) { n.ax = "z"; n.r = ri; n.d = Math.random() < .5 ? 1 : -1; n.l = Math.random() < .55 ? 0 : 1; n.s = g.fz + (Math.random() < .72 ? Math.cos(g.fh) >= 0 ? 1 : -1 : Math.cos(g.fh) >= 0 ? -1 : 1) * (150 + Math.random() * 85); }
-    else { n.ax = "x"; n.r = rj + (Math.random() < .5 ? 0 : Math.cos(g.fh) > 0 ? 1 : -1); n.d = Math.random() < .5 ? 1 : -1; n.l = Math.random() < .5 ? 0 : 1; n.s = g.fx + (Math.random() < .5 ? 1 : -1) * (75 + Math.random() * 90); }
-    const P = n.ax === "z" ? CZ : CX; if (Math.abs(n.s - Math.round(n.s / P) * P) < 22) n.s += 40;
-    if (!g.npcs.some((m) => m !== n && m.ax === n.ax && m.r === n.r && m.d === n.d && m.l === n.l && Math.abs(m.s - n.s) < 14)) break;
-  }
-  n.v = n.vm * .8; n.off = 0; const [x, z, h] = npcPose(n); n.x = x; n.z = z; n.h = h;
+  for (let k = 0; k < 26; k++) { const a = Math.random() * 6.283, R = k < 18 ? 150 + Math.random() * 110 : 60 + Math.random() * 180, r = CT.near(g.fx + Math.cos(a) * R, g.fz + Math.sin(a) * R, 1, (e) => e.c < (k < 12 ? 4 : 6)); if (!r) continue; const d = Math.hypot(r.x - g.fx, r.z - g.fz); if (d > 285 || d < 45) continue; n.e = r.e; n.d = r.e.o || Math.random() < .5 ? 1 : -1; n.l = Math.random() < .5 ? 1 : 0; n.s = n.d > 0 ? r.s : r.e.len - r.s; const [x, z, h] = npcPose(n); if (g.npcs.some((m) => m !== n && m.e && Math.hypot(m.x - x, m.z - z) < 14)) continue; n.x = x; n.z = z; n.h = h; n.v = 6; n.nx = null; n.hit = 0; n.o.root.visible = true; return; }
+  const r = CT.far(g.fx, g.fz, (e) => e.c < 6); n.e = r.e; n.d = 1; n.s = 0; n.x = g.fx + 600; n.z = g.fz; n.h = 0; n.v = 0; n.nx = null; n.o.root.visible = false;
 }
 
 // ---------- marshrut ----------
+function setDest(g, x, z, ph, name, pay = 0) { g.dest = { x, z, ph, pay, name }; g.mark.position.x = x; g.mark.position.z = z; g.mark.visible = true; g.mark.material.color.setHex(ph ? 0x58b7ff : 0xffc53a); g.route = []; g.rr = 0; }
 function pickDest(g, first) { // taksi: avval yo'lovchi (ph 0), keyin uning manzili (ph 1)
-  const ph = first || !g.dest ? 0 : 1 - g.dest.ph, p = g.me, ri = Math.round(p.x / CX), rj = Math.round(p.z / CZ); let i, j, s = Math.random() < .5 ? 1 : -1;
-  for (let k = 0; k < 9; k++) { i = ri + (ph ? (Math.random() * 3 | 0) - 1 : 0); j = rj + (Math.random() < .6 ? -1 : 1) * (ph ? 1 + (Math.random() * 2 | 0) : 1); s = Math.random() < .5 ? 1 : -1; if (Math.hypot(i * CX + s * 86 - p.x, j * CZ - p.z) > 110) break; }
-  const x = i * CX + s * 86, z = j * CZ + s * SLANE[1], km = Math.abs(x - p.x) + Math.abs(z - p.z); g.dest = { x, z, ph, pay: ph ? Math.round((9000 + km * 42) / 500) * 500 : 0, name: Math.abs(i) + Math.abs(j) < 2 ? "Shahrixon markazi" : STR[mod(j, 6)] }; g.mark.position.x = x; g.mark.position.z = z; g.mark.visible = true; g.mark.material.color.setHex(ph ? 0x58b7ff : 0xffc53a);
+  const ph = first || !g.dest ? 0 : 1 - g.dest.ph, p = g.me; let r = null, name = "", d = 0;
+  for (let k = 0; k < 40; k++) { let x, z; name = ""; if (ph && k < 14 && Math.random() < .6) { const q = CT.poi[Math.random() * CT.poi.length | 0]; x = q.x; z = q.z; name = q.n; } else { const a = Math.random() * 6.283, R = ph ? 700 + Math.random() * 1600 : 160 + Math.random() * 320; x = p.x + Math.cos(a) * R; z = p.z + Math.sin(a) * R; } r = CT.near(x, z, 3, (e) => e.c < 6); if (!r) continue; d = Math.hypot(r.x - p.x, r.z - p.z); if (d > (ph ? 450 : 90) && d < (ph ? 3200 : 700)) break; }
+  if (!r) r = CT.far(p.x + 300, p.z, (e) => e.c < 6); const o = r.e.w * .25; setDest(g, r.x - r.tz * o, r.z + r.tx * o, ph, name || CT.name(r)); if (ph) { const L = CT.route(p.x, p.z, g.dest.x, g.dest.z); let km = 0; for (let i = 1; i < L.length; i++) km += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1]); g.dest.pay = Math.round((9000 + km * 9) / 500) * 500; }
 }
-function route(g) {
-  if (!g.dest) return []; const p = g.mode === "foot" ? g.manS : g.me, r = roadAt(p.x, p.z), D = g.dest, dj = Math.round(D.z / CZ) * CZ, L = [[p.x, p.z]];
-  if (Math.abs(r.ax) < 18) { const ax = r.i * CX; if (Math.abs(p.z - dj) > 9) { L.push([ax, p.z], [ax, dj]); } else L.push([p.x, dj]); }
-  else { const sz = r.j * CZ; L.push([p.x, sz]); if (r.j * CZ !== dj) { const f = p.x / CX, a = (D.x > p.x ? Math.ceil(f) : Math.floor(f)) * CX; L.push([a, sz], [a, dj]); } }
-  L.push([D.x, dj]); return L;
+function route(g) { // yo'nalish: yurgan sari boshidan qisqaradi, chetlansa qayta hisoblanadi
+  if (!g.dest) return []; const p = g.mode === "foot" ? g.manS : g.me; let L = g.route; if (L.length > 1) { let b = 0, bd = 1e9, bx = 0, bz = 0; for (let i = 1; i < Math.min(L.length, 40); i++) { const [x0, z0] = L[i - 1], dx = L[i][0] - x0, dz = L[i][1] - z0, t = clamp(((p.x - x0) * dx + (p.z - z0) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1), d = Math.hypot(x0 + dx * t - p.x, z0 + dz * t - p.z); if (d < bd) { bd = d; b = i; bx = x0 + dx * t; bz = z0 + dz * t; } } if (bd < 24) return [[bx, bz], ...L.slice(b)]; }
+  if (g.t < (g.rr || 0)) return L; g.rr = g.t + 1.5; return CT.route(p.x, p.z, g.dest.x, g.dest.z);
 }
 
 // ---------- o'yinchi ----------
@@ -264,34 +263,32 @@ function stepCar(g, dt) {
   if (g.warn <= 0 && act && (g.fuel < .1 || g.health <= .02)) { g.warn = 9; toast(g.health <= .02 ? "Mashina buzildi. Pauzada “Yoqilg'i va ta'mir”ni bosing" : g.fuel <= 0 ? "Yoqilg'i tugadi. Pauzada to'ldiring" : "Yoqilg'i kam. To'xtab, pauzada to'ldiring"); }
   const s = Math.abs(sp) * 3.6; m.dg = 1; for (let k = 0; k < 5; k++) if (s >= TH[k]) m.dg = k + 1; const lo = TH[m.dg - 1], hi = m.dg < 5 ? TH[m.dg] : 185, base = m.dg === 1 ? .8 : 2.1; let rp = base + (s - lo) / (hi - lo) * (m.dg === 5 ? 4.9 : 2.3); if ((m.gear === "N" || m.gear === "P") && gz) rp = 4.6; if (gz) rp += .5; m.rpm += (clamp(rp, .7, 7.8) - m.rpm) * Math.min(1, dt * 6);
   m.pitch += (clamp(-m.acc * .0055, -.04, .045) - m.pitch) * Math.min(1, dt * 6); m.roll += (clamp(m.st * kmh * .00055, -.05, .05) - m.roll) * Math.min(1, dt * 6);
-  // qoida: qizil chiroq
-  const r = roadAt(m.x, m.z), q = roadAt(px, pz); if (act && kmh > 6) { if (Math.abs(r.ax) < 12 && Math.abs(q.sz) >= 12.6 && Math.abs(r.sz) < 12.6 && light(g.t, "z") === "r") fine(g, "Qizil chiroq! −10 000 so'm", 10000); else if (Math.abs(r.sz) < 7 && Math.abs(q.ax) >= 17.2 && Math.abs(r.ax) < 17.2 && light(g.t, "x") === "r") fine(g, "Qizil chiroq! −10 000 so'm", 10000); }
-  if (act && g.dest && kmh < 14 && Math.hypot(m.x - g.dest.x, m.z - g.dest.z) < 6) { const D = g.dest; if (!D.ph) { pickDest(g); toast(`Yo'lovchi o'tirdi. ${g.dest.name}, ${som(g.dest.pay)}`); } else { const w = Math.round(D.pay * (.6 + .4 * g.health) / 500) * 500; g.cash += w; g.deliveries++; pickDest(g); toast(`Yetib keldingiz: +${som(w)}`); } g.route = []; save(); }
+  if (act && g.dest && kmh < 14 && Math.hypot(m.x - g.dest.x, m.z - g.dest.z) < 6) { const D = g.dest; if (D.ph === 2) { g.dest = null; g.mark.visible = false; toast(`Yetib keldingiz: ${D.name}`); } else if (!D.ph) { pickDest(g); toast(`Yo'lovchi o'tirdi. ${g.dest.name}, ${som(g.dest.pay)}`); } else { const w = Math.round(D.pay * (.6 + .4 * g.health) / 500) * 500; g.cash += w; g.deliveries++; pickDest(g); toast(`Yetib keldingiz: +${som(w)}`); } g.route = []; save(); }
   if (act && SAVE.mode === "erkin" && m.v > 3) { g.odo = (g.odo || 0) + m.v * dt; if (g.odo > 500) { g.odo -= 500; g.cash += 2000; save(); } }
 }
 function fine(g, t, c) { g.stars = Math.min(5, g.stars + 1); g.starT = 18; g.cash = Math.max(0, g.cash - c); toast(t); }
-const POLES = [[13.1, 27], [13.1, 57], [13.1, 87], [13.1, -27], [13.1, -57], [13.1, -87], [-13.1, 27], [-13.1, 57], [-13.1, 87], [-13.1, -27], [-13.1, -57], [-13.1, -87], [13.4, -12.2], [-13.4, 12.2]];
-function walls(r) { // bino chizig'i: prospekt yo'lagi ±20.5, ko'cha ±12.5
-  return Math.abs(r.ax) < 20.5 || Math.abs(r.sz) < 12.5;
-}
+const onPave = (r) => !!r && r.e.main && r.m > .05 && r.m < 3.1;
 function collide(g, m, px, pz, dt) {
   const sp = Math.hypot(m.vx, m.vz), bump = (nx, nz, k) => { const d = m.vx * nx + m.vz * nz; if (d < 0) { m.vx -= nx * d * (1 + k); m.vz -= nz * d * (1 + k); if (-d > 2.5) { g.health = clamp(g.health - (-d - 2) * .012, .0, 1); g.shake = Math.min(.5, -d * .04); } return -d; } return 0; };
-  let r = roadAt(m.x, m.z); if (!walls(r)) { const a = roadAt(px, m.z), b = roadAt(m.x, pz); if (walls(a)) { bump(m.x > px ? -1 : 1, 0, .25); m.x = px; } else if (walls(b)) { bump(0, m.z > pz ? -1 : 1, .25); m.z = pz; } else { m.x = px; m.z = pz; m.vx *= -.2; m.vz *= -.2; } r = roadAt(m.x, m.z); }
-  // bordyur va o'rta ajratgich: sekinlatadi va silkitadi
-  const up = (Math.abs(r.ax) < 1.5 && Math.abs(r.sz) > 14) || (Math.abs(r.ax) > 12 && Math.abs(r.sz) > 7); if (up !== !!m.up) { m.up = up; if (sp > 1) { g.shake = Math.max(g.shake || 0, Math.min(.3, sp * .02)); m.vx *= .86; m.vz *= .86; } } if (up) { m.vx *= 1 - .5 * dt; m.vz *= 1 - .5 * dt; }
+  // bino va devorlar: mashina bo'ylab uch doira
+  { const fx = Math.sin(m.h), fz = Math.cos(m.h); for (let k = 0; k < 2; k++) for (const o of [1.45, 0, -1.45]) { const h = CT.hit(m.x + fx * o, m.z + fz * o, .88); if (!h) continue; if (h[2] > 2.2) { m.x = px; m.z = pz; m.vx *= -.2; m.vz *= -.2; continue; } bump(h[0], h[1], .2); m.x += h[0] * h[2]; m.z += h[1] * h[2]; } }
+  const c = CT.ch * 33; if (Math.abs(m.x) > c + 128 * 3 || Math.abs(m.z) > CT.ch * 29) { m.x = px; m.z = pz; m.vx *= -.3; m.vz *= -.3; toast("Shahrixon xaritasi shu yerda tugaydi"); }
+  // chiroq ustunlari
+  for (const l of CT.lamps(Math.floor(m.x / CT.ch), Math.floor(m.z / CT.ch))) { const dx = m.x - l.x, dz = m.z - l.z, d = Math.hypot(dx, dz); if (d < 1.1 && d > .001) { bump(dx / d, dz / d, .3); m.x += dx / d * (1.1 - d); m.z += dz / d * (1.1 - d); } }
+  // bordyur silkitadi, dalada sekinlashadi
+  const r = roadAt(m.x, m.z), up = onPave(r), soil = !r || r.m > (r.e.main ? 3.4 : .6); if (up !== !!m.up) { m.up = up; if (sp > 1) { g.shake = Math.max(g.shake || 0, Math.min(.3, sp * .02)); m.vx *= .9; m.vz *= .9; } } if (up) { m.vx *= 1 - .4 * dt; m.vz *= 1 - .4 * dt; } if (soil) { const k = 1 - clamp(sp / 9, 0, 1.6) * dt; m.vx *= k; m.vz *= k; }
   m.y = lerp(m.y || 0, up ? .15 : 0, Math.min(1, dt * 14));
-  for (const [x, z] of POLES) { const dx = r.ax - x, dz = r.sz - z, d = Math.hypot(dx, dz); if (d < 1.15 && d > .001) { bump(dx / d, dz / d, .3); m.x += dx / d * (1.15 - d); m.z += dz / d * (1.15 - d); } }
   const fx = Math.sin(m.h), fz = Math.cos(m.h); for (const n of g.npcs) { if (Math.abs(n.x - m.x) + Math.abs(n.z - m.z) > 9) continue; const ex = Math.sin(n.h), ez = Math.cos(n.h); for (const a of [-1.25, 0, 1.25]) for (const b of [-1.25, 0, 1.25]) { const dx = m.x + fx * a - n.x - ex * b, dz = m.z + fz * a - n.z - ez * b, d = Math.hypot(dx, dz); if (d < 1.72 && d > .001) { const nx = dx / d, nz = dz / d, rel = (m.vx - ex * n.v) * nx + (m.vz - ez * n.v) * nz; m.x += nx * (1.72 - d); m.z += nz * (1.72 - d); if (rel < 0) { m.vx -= nx * rel * 1.15; m.vz -= nz * rel * 1.15; if (rel < -2.2 && n.hit <= 0) { g.health = clamp(g.health + rel * .014, 0, 1); g.shake = Math.min(.5, -rel * .05); n.hit = 3; fine(g, "To'qnashuv! −15 000 so'm", 15000); } n.v = Math.max(0, n.v + rel * .3); } } } }
 }
 function stepMan(g, dt) {
   const s = g.manS, kx = inp.jx + inp.keyR - inp.keyL, ky = inp.jy + (inp.gaz ? 1 : 0) - (inp.brake ? 1 : 0), L = Math.min(1, Math.hypot(kx, ky)), run = L > .92 || inp.nitro, f = L < .12 ? 0 : run ? 4.4 : 1.8 * L; s.v += (f - s.v) * Math.min(1, dt * 8);
   if (f) s.h += angD(g.ch - Math.atan2(kx, ky) - s.h) * Math.min(1, dt * 9); const x = s.x + Math.sin(s.h) * s.v * dt, z = s.z + Math.cos(s.h) * s.v * dt;
-  const ok = (a, b) => walls(roadAt(a, b)) && Math.hypot(a - g.me.x, b - g.me.z) > 1.25 && !g.npcs.some((n) => Math.hypot(a - n.x, b - n.z) < 1.3); if (ok(x, z)) { s.x = x; s.z = z; } else if (ok(x, s.z)) s.x = x; else if (ok(s.x, z)) s.z = z; else s.v = 0;
-  s.vy = (s.vy || 0) - 11 * dt; s.y = Math.max(0, (s.y || 0) + s.vy * dt); if (!s.y) s.vy = Math.max(0, s.vy); s.ph += s.v * dt * (run ? 2.7 : 3.5); const r = roadAt(s.x, s.z); g.man.pose(s.x, (Math.abs(r.ax) > 12.1 && Math.abs(r.sz) > 7.1 ? .15 : 0) + s.y, s.z, s.h, s.ph, s.y ? .9 : Math.min(1, Math.abs(s.v) / 1.7) * (run ? .85 : .5));
+  const ok = (a, b) => !CT.hit(a, b, .32) && Math.hypot(a - g.me.x, b - g.me.z) > 1.25 && !g.npcs.some((n) => Math.hypot(a - n.x, b - n.z) < 1.3); if (ok(x, z)) { s.x = x; s.z = z; } else if (ok(x, s.z)) s.x = x; else if (ok(s.x, z)) s.z = z; else s.v = 0;
+  s.vy = (s.vy || 0) - 11 * dt; s.y = Math.max(0, (s.y || 0) + s.vy * dt); if (!s.y) s.vy = Math.max(0, s.vy); s.ph += s.v * dt * (run ? 2.7 : 3.5); const r = roadAt(s.x, s.z); g.man.pose(s.x, (onPave(r) ? .15 : 0) + s.y, s.z, s.h, s.ph, s.y ? .9 : Math.min(1, Math.abs(s.v) / 1.7) * (run ? .85 : .5));
 }
 function jump() { const s = G && G.mode === "foot" && G.manS; if (s && !s.y) { s.vy = 4.3; s.y = .01; } }
 function toggleFoot() {
-  const g = G; if (!g) return; const m = g.me; if (g.mode === "car") { if (Math.abs(m.v) > 1.2) return toast("Avval to'xtang"); m.gear = "P"; m.vx = m.vz = 0; const s = g.manS; s.h = m.h; s.v = 0; for (const k of [1.75, -1.75]) { s.x = m.x + Math.cos(m.h) * k; s.z = m.z - Math.sin(m.h) * k; if (!g.npcs.some((n) => Math.hypot(s.x - n.x, s.z - n.z) < 1.6)) break; } g.mode = "foot"; g.man.root.visible = true; stepMan(g, .001); }
+  const g = G; if (!g) return; const m = g.me; if (g.mode === "car") { if (Math.abs(m.v) > 1.2) return toast("Avval to'xtang"); m.gear = "P"; m.vx = m.vz = 0; const s = g.manS; s.h = m.h; s.v = 0; for (const k of [1.75, -1.75]) { s.x = m.x + Math.cos(m.h) * k; s.z = m.z - Math.sin(m.h) * k; if (!CT.hit(s.x, s.z, .32) && !g.npcs.some((n) => Math.hypot(s.x - n.x, s.z - n.z) < 1.6)) break; } g.mode = "foot"; g.man.root.visible = true; stepMan(g, .001); }
   else { if (Math.hypot(g.manS.x - m.x, g.manS.z - m.z) > 3.6) return toast("Mashinangizga yaqinroq boring"); g.mode = "car"; g.man.root.visible = false; m.gear = "D"; }
   modeUi(); updateHud(g, true);
 }
@@ -301,9 +298,10 @@ function modeUi() { const f = G.mode === "foot"; document.querySelectorAll(".car
 let ride = 0;
 function taxi() {
   const g = G; if (!g || g.mode !== "foot" || ride) return; if (g.cash < 5000) return toast("Taksi uchun 5 000 so'm kerak"); const near = Math.hypot(g.manS.x - g.me.x, g.manS.z - g.me.z) < 25; ride = 1; releaseAll(); $("fade").classList.add("on"); $("fadeT").textContent = uz(near ? "Taksi: Shahrixon markazi" : "Taksi: mashinangiz yoniga");
-  setTimeout(() => { ride = 0; $("fade").classList.remove("on"); if (G !== g || g.mode !== "foot") return; g.cash -= 5000; if (near) spawn(g, 0, 0); const m = g.me, q = g.manS; q.x = m.x + Math.cos(m.h) * 2; q.z = m.z - Math.sin(m.h) * 2; q.h = m.h; q.v = 0; g.fx = q.x; g.fz = q.z; g.fh = q.h; placeCells(g, true); stepMan(g, .001); g.route = []; camUpdate(g, 1, true); updateHud(g, true); save(); toast("Yetib keldingiz. −5 000 so'm"); }, 1300);
+  setTimeout(() => { ride = 0; $("fade").classList.remove("on"); if (G !== g || g.mode !== "foot") return; g.cash -= 5000; if (near) spawn(g, JOY[0]); const m = g.me, q = g.manS; q.x = m.x + Math.cos(m.h) * 2; q.z = m.z - Math.sin(m.h) * 2; q.h = m.h; q.v = 0; g.fx = q.x; g.fz = q.z; g.fh = q.h; townStep(g, true); stepMan(g, .001); g.route = []; camUpdate(g, 1, true); updateHud(g, true); save(); toast("Yetib keldingiz. −5 000 so'm"); }, 1300);
 }
-function spawn(g, i, j) { const m = g.me; m.x = i * CX + LANE[0]; m.z = j * CZ + 38; m.h = Math.PI; m.vx = m.vz = m.v = m.st = m.slip = 0; m.gear = "N"; m.y = 0; g.fx = m.x; g.fz = m.z; g.fh = m.h; placeCells(g, true); g.npcs.forEach((n) => { if (Math.hypot(n.x - m.x, n.z - m.z) < 200) respawn(g, n); if (Math.hypot(n.x - m.x, n.z - m.z) < 14) n.s += 40; }); placeNpcs(g); }
+function spawn(g, j) { // j: JOY qatori; [nom, x, z] yoki [nom, null] — tasodifiy
+  const m = g.me; let r; if (j[1] === null) { for (let k = 0; k < 60 && !r; k++) { const a = Math.random() * 6.283, R = Math.sqrt(Math.random()) * 2600; r = CT.near(Math.cos(a) * R, Math.sin(a) * R, 2, (e) => e.c < 6 && e.len > 25 && e.w > 4.5); } } r = r || CT.far(j[1] || 0, j[2] || 0, (e) => e.c < 5 && e.len > 20 && e.w > 5); const s = clamp(r.s, 8, Math.max(8, r.e.len - 8)), [x, z, tx, tz] = CT.at(r.e, s), o = r.e.o ? 0 : r.e.w * .25; m.x = x - tz * o; m.z = z + tx * o; m.h = Math.atan2(tx, tz); m.vx = m.vz = m.v = m.st = m.slip = 0; m.gear = "N"; m.y = 0; m.up = false; g.fx = m.x; g.fz = m.z; g.fh = m.h; townStep(g, true); g.npcs.forEach((n) => { if (!n.e || Math.hypot(n.x - m.x, n.z - m.z) > 280 || Math.hypot(n.x - m.x, n.z - m.z) < 30) respawn(g, n); }); placeNpcs(g); g.peds.forEach((q) => { q.e = null; }); g.lb = 0; }
 
 // Spidometr bosilganda: yoqilg'i to'ldirish va ta'mirlash (o'yin puliga)
 function service() {
@@ -329,7 +327,7 @@ function camUpdate(g, dt, snap) {
   _t.set(p.x + Math.sin(g.ch) * 9, f ? 1.35 : 1.30, p.z + Math.cos(g.ch) * 9); g.cam.lookAt(_t); g.cam.updateMatrixWorld();
 }
 const lerpA = (a, b, k) => a + angD(b - a) * k;
-function applyWeather() { if (!G) return; const s = weather === "qor"; G.fall.visible = weather !== "bulut"; G.fall.material.uniforms.sn.value = s ? 1 : 0; G.mirror.u.uSnow.value = s ? 1 : 0; G.shared.snow(s); G.scene.fog.near = weather === "bulut" ? 45 : 14; G.scene.fog.far = weather === "bulut" ? 440 : s ? 230 : 270; $("mW").textContent = { bulut: "Bulutli", yomgir: "Yomg'ir", qor: "Qor" }[weather].replace("'", "ʻ"); }
+function applyWeather() { if (!G) return; const s = weather === "qor"; G.fall.visible = weather !== "bulut"; G.fall.material.uniforms.sn.value = s ? 1 : 0; G.mirror.u.uSnow.value = s ? 1 : 0; G.shared.snow(s); G.scene.fog.near = weather === "bulut" ? 40 : 14; G.scene.fog.far = weather === "bulut" ? 330 : s ? 220 : 250; $("mW").textContent = { bulut: "Bulutli", yomgir: "Yomg'ir", qor: "Qor" }[weather].replace("'", "ʻ"); }
 const dayOf = (c) => { const h = mod(c, 1440) / 60; return h < 6 ? 0 : h < 8 ? (h - 6) / 2 : h < 17.2 ? 1 : h < 19.5 ? 1 - (h - 17.2) / 2.3 : 0; }, duskOf = (d) => Math.min(1, 4.4 * d * (1 - d));
 const _w = new T.Color(), SUN0 = new T.Color(0xf3f4f2), HEM0 = new T.Color(0xdfe6ec);
 function stepLight(g) { // soatga qarab qorong'ilashadi, shomda ufq iliq
@@ -343,17 +341,35 @@ let hud = {};
 function hudInit() { hud = {}; $("mT").value = CONFIG.plate.text; $("mP").textContent = uz(CONFIG.plate.on ? "Yoqilgan" : "O'chirilgan"); }
 const put = (id, v) => { if (hud[id] !== v) { hud[id] = v; $(id).textContent = uz(v); } };
 function updateHud(g) {
-  const m = g.me, f = g.mode === "foot", p = f ? g.manS : m, r = roadAt(p.x, p.z), v = Math.round(Math.abs(m.v) * 3.6), lim = r.onAve ? 60 : 40; put("cash", som(g.cash)); put("street", r.name);
+  const m = g.me, f = g.mode === "foot", p = f ? g.manS : m, r = roadAt(p.x, p.z), v = Math.round(Math.abs(m.v) * 3.6), lim = !r ? 40 : r.e.c === 0 ? 70 : r.e.main ? 60 : 30; put("cash", som(g.cash)); put("street", CT.name(r));
   if (!f) { put("dS", String(v)); put("dG", m.gear === "D" ? String(m.dg || 1) : m.gear); put("dP", Math.round(g.fuel * 100) + "%"); put("lim", String(lim)); $("lim").classList.toggle("over", v > lim + 5); $("dF").classList.toggle("low", g.fuel < .15); $("rI").style.transform = `scaleX(${clamp(m.rpm / 8, .02, 1)})`; $("nitro").style.setProperty("--n", Math.round(g.nitro * 100) + "%"); }
   let t = ""; if (f) t = "Mashinangizgacha " + Math.max(1, Math.round(Math.hypot(p.x - m.x, p.z - m.z) - .9)) + " m"; else if (g.dest) { let d = 0; for (let i = 1; i < g.route.length; i++) d += Math.hypot(g.route[i][0] - g.route[i - 1][0], g.route[i][1] - g.route[i - 1][1]); t = (g.dest.ph ? g.dest.name : "Yo'lovchini oling") + " · " + (d > 999 ? (d / 1000).toFixed(1).replace(".", ",") + " km" : Math.round(d / 10) * 10 + " m"); } if (hud.info !== t) { put("info", t); $("info").hidden = !t; }
 }
+// xarita: bo'lak bo'yicha tayyor Path2D (yo'llar toifasi bilan, binolar)
+const PC = new Map();
+function chunkPath(i, j) { const k = i + "," + j; let q = PC.get(k); if (q) return q; const c = CT.ch, D = CT.D.C[k], B = new Path2D(), S = new Path2D(), W = new Path2D(), ring = (P, r) => { let x = i * c, z = j * c; for (let n = 0; n < r.length; n += 2) { x += r[n] / 10; z += r[n + 1] / 10; n ? P.lineTo(x, z) : P.moveTo(x, z); } P.closePath(); }; if (D) { const b = D.b || []; for (let n = 0; n < b.length; n += 6) { const x = b[n] / 10 + i * c, z = b[n + 1] / 10 + j * c, w = b[n + 2] / 20, d = b[n + 3] / 20, a = b[n + 4] * Math.PI / 180, C = Math.cos(a), s = Math.sin(a); [[-w, -d], [w, -d], [w, d], [-w, d]].forEach(([u, v], m) => m ? B.lineTo(x + u * C - v * s, z + u * s + v * C) : B.moveTo(x + u * C - v * s, z + u * s + v * C)); B.closePath(); } for (const q of D.B || []) ring(B, q[3]); for (const q of D.r || []) q.forEach((r) => ring(S, r)); for (const q of D.s || []) q.forEach((r) => ring(W, r)); } if (PC.size > 900) PC.clear(); PC.set(k, q = { B, S, W }); return q; }
+function mapBase(x, cx, cz, R, all, L) { const c = CT.ch, l = L || [cx - R, cz - R, cx + R, cz + R], Q = []; for (let i = Math.floor(l[0] / c); i <= Math.floor(l[2] / c); i++) for (let j = Math.floor(l[1] / c); j <= Math.floor(l[3] / c); j++) Q.push(chunkPath(i, j)); x.fillStyle = "#1f4a63"; for (const q of Q) x.fill(q.W); if (all) { x.fillStyle = "#2a3052"; for (const q of Q) x.fill(q.B); } x.fillStyle = "#7f87a8"; for (const q of Q) x.fill(q.S, "evenodd"); }
+// katta xarita: suriladi, kattalashadi, bosilgan joyga yo'l ko'rsatadi
+const BM = { x: 0, z: 0, k: .5, raf: 0 };
+function bigDraw() { BM.raf = 0; const cv = $("bmc"), w = cv.clientWidth, h = cv.clientHeight, D = Math.min(2, devicePixelRatio || 1), g = G; if (!w || !g) return; if (cv.width !== Math.round(w * D)) cv.width = Math.round(w * D); if (cv.height !== Math.round(h * D)) cv.height = Math.round(h * D); const x = cv.getContext("2d"), k = BM.k; x.setTransform(D, 0, 0, D, 0, 0); x.fillStyle = "#12152a"; x.fillRect(0, 0, w, h); x.translate(w / 2, h / 2); x.scale(k, k); x.translate(-BM.x, -BM.z); const hw = w / 2 / k, hh = h / 2 / k, L = [BM.x - hw, BM.z - hh, BM.x + hw, BM.z + hh];
+  if (k > .24) mapBase(x, 0, 0, 0, k > .4, L); else { if (!BM.P) { BM.P = [0, 1, 2].map(() => new Path2D()); for (const e of CT.E) { const P = BM.P[e.c < 3 ? 0 : e.c < 5 ? 1 : 2]; e.p.forEach(([a, b], i) => i ? P.lineTo(a, b) : P.moveTo(a, b)); } } x.lineCap = x.lineJoin = "round"; for (const [i, c, lw] of [[2, "#3d4569", 1], [1, "#6b739a", 1.5], [0, "#c9b16a", 3]]) { x.strokeStyle = c; x.lineWidth = lw / k; x.stroke(BM.P[i]); } }
+  if (g.route.length > 1) { x.strokeStyle = "#4db4ff"; x.lineWidth = 5 / k; x.lineCap = x.lineJoin = "round"; x.beginPath(); g.route.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.stroke(); }
+  const S = (a, b) => [(a - BM.x) * k + w / 2, (b - BM.z) * k + h / 2], used = []; x.setTransform(D, 0, 0, D, 0, 0); x.textAlign = "center"; x.textBaseline = "middle"; const text = (t, a, b, f, c) => { x.font = f; const tw = x.measureText(t).width / 2 + 4; if (a < -tw || a > w + tw || b < 0 || b > h || used.some((u) => Math.abs(u[0] - a) < u[2] + tw && Math.abs(u[1] - b) < 15)) return false; used.push([a, b, tw]); x.lineWidth = 3.5; x.strokeStyle = "#12152a"; x.strokeText(t, a, b); x.fillStyle = c; x.fillText(t, a, b); return true; };
+  if (k > .11) for (const p of CT.poi) { const [a, b] = S(p.x, p.z); if (a < 0 || b < 0 || a > w || b > h) continue; x.fillStyle = "#f3c13f"; x.beginPath(); x.arc(a, b, 3.5, 0, 7); x.fill(); if (k > .2) text(uz(p.n.replace(/Shahrixon tumani? /, "")), a, b - 11, "650 11.5px Archivo,sans-serif", "#ffe7a8"); }
+  if (k > .3) { const nm = new Set(); for (const e of CT.E) { if (!e.n || nm.has(e.n) || e.len < 40) continue; const [a, b] = CT.at(e, e.len / 2), [p, q] = S(a, b); if (p < 40 || q < 20 || p > w - 40 || q > h - 20) continue; if (text(uz(e.n), p, q, "600 11.5px Archivo,sans-serif", "#e4e6f5")) nm.add(e.n); } }
+  if (g.dest) { const [a, b] = S(g.dest.x, g.dest.z); x.fillStyle = "#e8435f"; x.strokeStyle = "#fff"; x.lineWidth = 3; x.beginPath(); x.arc(a, b, 8, 0, 7); x.fill(); x.stroke(); } { const p = g.mode === "foot" ? g.manS : g.me, [a, b] = S(p.x, p.z); x.save(); x.translate(a, b); x.rotate(Math.PI - p.h); x.fillStyle = "#fff"; x.strokeStyle = "#1a63c9"; x.lineWidth = 2.5; x.beginPath(); x.moveTo(0, -12); x.lineTo(8, 9); x.lineTo(0, 4); x.lineTo(-8, 9); x.closePath(); x.fill(); x.stroke(); x.restore(); } }
+const bigAsk = () => { BM.raf = BM.raf || requestAnimationFrame(bigDraw); };
+function bigOpen() { const p = G.mode === "foot" ? G.manS : G.me; releaseAll(); quiet(); BM.x = p.x; BM.z = p.z; BM.k = .5; $("bmap").hidden = false; bigAsk(); }
+function bigZoom(f, a, b) { const cv = $("bmc"), w = cv.clientWidth, h = cv.clientHeight; a = a ?? w / 2; b = b ?? h / 2; const k = clamp(BM.k * f, .06, 4), wx = BM.x + (a - w / 2) / BM.k, wz = BM.z + (b - h / 2) / BM.k; BM.x = wx - (a - w / 2) / k; BM.z = wz - (b - h / 2) / k; BM.k = k; bigAsk(); }
+function bigBind() { const cv = $("bmc"), P = new Map(); let mv = 0, d0 = 0; $("mapw").onclick = bigOpen; $("bmX").onclick = () => { $("bmap").hidden = true; last = 0; }; $("bmP").onclick = () => bigZoom(1.6); $("bmM").onclick = () => bigZoom(1 / 1.6); addEventListener("resize", bigAsk);
+  cv.addEventListener("pointerdown", (e) => { e.preventDefault(); if (!P.size) mv = 0; P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2) { const [a, b] = [...P.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); mv = 99; } try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
+  cv.addEventListener("pointermove", (e) => { const o = P.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0], dy = e.clientY - o[1]; P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 1) { mv += Math.abs(dx) + Math.abs(dy); if (mv > 6) { BM.x -= dx / BM.k; BM.z -= dy / BM.k; bigAsk(); } } else { const r = cv.getBoundingClientRect(), [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (d0) bigZoom(d / d0, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); d0 = d; } });
+  const up = (e) => { const o = P.get(e.pointerId); P.delete(e.pointerId); if (!o || e.type !== "pointerup" || P.size || mv > 6) return; const g = G, r = cv.getBoundingClientRect(), x = BM.x + (e.clientX - r.left - r.width / 2) / BM.k, z = BM.z + (e.clientY - r.top - r.height / 2) / BM.k; if (SAVE.mode === "taksi") return toast("Taksida manzilni yo'lovchi aytadi"); const q = CT.near(x, z, 4); if (!q || q.d > 130) return toast("Bu yerda yo'l yo'q"); const n = CT.poi.find((p) => Math.hypot(p.x - x, p.z - z) < Math.max(25, 14 / BM.k)); setDest(g, q.x, q.z, 2, n ? n.n : CT.name(q)); g.route = route(g); let m = 0; for (let i = 1; i < g.route.length; i++) m += Math.hypot(g.route[i][0] - g.route[i - 1][0], g.route[i][1] - g.route[i - 1][1]); $("bmT").textContent = uz(`${g.dest.name}: ${m > 999 ? (m / 1000).toFixed(1).replace(".", ",") + " km" : Math.round(m) + " m"}`); bigAsk(); }; cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); cv.addEventListener("wheel", (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); bigZoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, e.clientX - r.left, e.clientY - r.top); }, { passive: false }); }
 function drawMap(g) {
   const cv = $("map"), x = cv.getContext("2d"), W = 240, p = g.mode === "foot" ? g.manS : g.me, k = .66, rot = g.ch - Math.PI; x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = "#171a2b"; x.fillRect(0, 0, W, W);
   // yengil egilgan ko'rinish: y bo'yicha siqilgan, markaz pastroqda
   x.translate(W / 2, W * .70); x.scale(1, .78); x.rotate(rot); x.scale(k, k); x.translate(-p.x, -p.z);
-  const ci = Math.round(p.x / CX), cj = Math.round(p.z / CZ); x.fillStyle = "#232842"; for (let i = ci - 2; i <= ci + 2; i++) for (let j = cj - 2; j <= cj + 2; j++) { const ox = i * CX, oz = j * CZ; for (const [a, b, w, h] of [[24, 24, 13, 28], [24, 58, 13, 32], [46, 22, 56, 12], [58, 46, 30, 40], [-37, 24, 13, 32], [-37, 62, 13, 28], [-102, 22, 56, 12], [-90, 46, 30, 40], [24, -52, 13, 28], [24, -92, 13, 32], [46, -34, 56, 12], [58, -86, 30, 40], [-37, -56, 13, 32], [-37, -92, 13, 28], [-102, -34, 56, 12], [-90, -86, 30, 40]]) x.fillRect(ox + a, oz + b, w, h); }
-  x.strokeStyle = "#7f87a8"; for (let i = ci - 2; i <= ci + 2; i++) { x.lineWidth = 17; x.beginPath(); x.moveTo(i * CX, p.z - 420); x.lineTo(i * CX, p.z + 420); x.stroke(); } for (let j = cj - 2; j <= cj + 2; j++) { x.lineWidth = 11; x.beginPath(); x.moveTo(p.x - 420, j * CZ); x.lineTo(p.x + 420, j * CZ); x.stroke(); }
-  x.strokeStyle = "#3a4166"; x.lineWidth = 5; for (let i = ci - 2; i <= ci + 2; i++) for (const o of [CX / 2]) { x.beginPath(); x.moveTo(i * CX + o, p.z - 420); x.lineTo(i * CX + o, p.z + 420); x.stroke(); }
+  mapBase(x, p.x, p.z, 260, true);
   x.strokeStyle = "#4db4ff"; x.lineWidth = 9; x.lineJoin = x.lineCap = "round"; x.beginPath(); g.route.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(p.x, p.z)); x.stroke();
   const scr = (a, b) => { const dx = (a - p.x) * k, dz = (b - p.z) * k, c = Math.cos(rot), s = Math.sin(rot); return [W / 2 + dx * c - dz * s, W * .70 + (dx * s + dz * c) * .78]; }; x.setTransform(1, 0, 0, 1, 0, 0);
   for (const n of g.npcs) { const [a, b] = scr(n.x, n.z); x.fillStyle = "#e8eaec"; x.fillRect(a - 2.5, b - 2.5, 5, 5); }
@@ -404,11 +420,11 @@ function show(k) { ui = k; releaseAll(); $("title").hidden = k !== "title"; $("r
 const T0 = { x: 38.6, z: -2.9, h: .62 };
 function stageHome(g) { // haykal oldidagi sahna: mashina va milliy kiyimdagi haydovchi
   g.fx = 38; g.fz = 0; g.fh = Math.PI; placeCells(g, true); g.carRoot.position.set(T0.x, 0, T0.z); g.carRoot.rotation.set(0, T0.h, 0); g.hero.body(0, 0); g.hero.wheels(0, .28); g.hero.brake(false, false); g.hero.head(false); g.spot.intensity = 0; g.mark.visible = false; g.blink.forEach((b) => { b.visible = false; });
-  g.man.root.visible = true; g.man.pose(T0.x - 2.2, 0, T0.z + .2, .42, 0, 0); g.man.arm[0].rotation.set(-.22, 0, -.10); g.man.arm[1].rotation.set(.10, 0, .10); g.npcs.forEach((n) => { n.o.root.visible = Math.hypot(n.x - 38, n.z) > 34 && !(n.x > 10 && n.z < -8 && n.z > -90); }); g.smoke.forEach((p) => { p.l = 0; p.s.visible = false; });
+  g.man.root.visible = true; g.man.pose(T0.x - 2.2, 0, T0.z + .2, .42, 0, 0); g.man.arm[0].rotation.set(-.22, 0, -.10); g.man.arm[1].rotation.set(.10, 0, .10); g.npcs.forEach((n) => { n.o.root.visible = false; }); g.peds.forEach((q) => { q.p.root.visible = false; }); g.town.visible = false; g.old.visible = g.road.visible = true; if (g.lit !== "b") { g.lit = "b"; const L = []; for (const x of [-10.5, 0, 10.5]) for (const z of [-113, -87, -57, -27, 27, 57, 87, 113]) L.push([x, z]); g.shared.lightAt(L, 0, 0); } g.smoke.forEach((p) => { p.l = 0; p.s.visible = false; });
   g.clock0 = g.clock0 ?? g.clock; g.clock = 18 * 60 + 36; stepLight(g); g.key.intensity = 1.5; g.key.position.set(33, 5, 9); g.key.target.position.set(38, .6, -3); g.cam.position.set(37.1, 1.28, 6.3); g.cam.lookAt(37.35, 1.62, -4); g.cam.updateMatrixWorld(); g.sun.target.position.set(38, 0, -3); g.sun.position.set(26, 28, -25); g.dome.position.set(38, 0, 0); g.road.position.set(36, 0, 0);
 }
 function drawHome(dt) { const g = G; g.t += dt; g.shared.lights(light(g.t, "z"), light(g.t, "x"), g.t); stageHome(g); draw(); }
-function home() { const g = G; save(); if (g.mode === "foot") toggleBack(); g.sg = 0; ["sgL", "sgH", "sgR"].forEach((i) => $(i).classList.remove("on")); show("title"); homeUi(); }
+function home() { const g = G; save(); if (g.mode === "foot") toggleBack(); g.sg = 0; ["sgL", "sgH", "sgR"].forEach((i) => $(i).classList.remove("on")); g.dest = null; g.route = []; $("bmap").hidden = true; show("title"); homeUi(); }
 function homeUi() {
   const c = CARS[carI], own = SAVE.own.includes(carI); put("gN", `Garaj ${carI + 1} / ${CARS.length}`); put("gC", c[0]); put("gV", `${c[1]}, ${c[2]} ot kuchi`); const m = SAVE.mode === "taksi" ? "Taksi" : "Haydash", jn = JOY[SAVE.joy][0];
   $("cols").innerHTML = COLS.map((h, i) => `<button data-c="${i}" class="${(SAVE.col[carI] || 0) === i ? "on" : ""}" style="background:#${h.toString(16).padStart(6, "0")}" aria-label="Rang ${i + 1}"></button>`).join("") + `<b>${som(G.cash)}</b>`;
@@ -419,7 +435,7 @@ function homeUi() {
 function pick(i) { carI = mod(i, CARS.length); if (SAVE.own.includes(carI)) { SAVE.car = carI; save(); } loadBody(G); homeUi(); }
 function start() {
   const g = G; if (!SAVE.own.includes(carI)) { const c = CARS[carI]; if (g.cash < c[5]) return; g.cash -= c[5]; SAVE.own.push(carI); SAVE.car = carI; save(); homeUi(); return toast(c[0] + " endi sizniki!"); }
-  audio(); const j = JOY[SAVE.joy], q = j[1] === null ? [(Math.random() * 7 | 0) - 3, (Math.random() * 7 | 0) - 3] : [j[1], j[2]]; g.clock = g.clock0 ?? g.clock; g.clock0 = null; g.key.intensity = 0; g.man.root.visible = false; g.npcs.forEach((n) => { n.o.root.visible = true; }); g.man.arm.forEach((a) => a.rotation.set(0, 0, 0)); g.health = Math.max(g.health, .4); spawn(g, q[0], q[1]); g.dest = null; g.mark.visible = false; if (SAVE.mode === "taksi") pickDest(g, true); g.route = []; g.day = -1; g.fara = true; $("fara").classList.add("on"); show(lock() && !tikOk ? "rot" : "play"); step(.001); camUpdate(g, 1, true); updateHud(g, true);
+  audio(); const j = JOY[SAVE.joy], _ = g.old.visible = g.road.visible = false; g.town.visible = true; void _; g.clock = g.clock0 ?? g.clock; g.clock0 = null; g.key.intensity = 0; g.man.root.visible = false; g.man.arm.forEach((a) => a.rotation.set(0, 0, 0)); g.health = Math.max(g.health, .4); spawn(g, j); g.dest = null; g.mark.visible = false; if (SAVE.mode === "taksi") pickDest(g, true); g.route = []; g.day = -1; g.fara = true; $("fara").classList.add("on"); show(lock() && !tikOk ? "rot" : "play"); step(.001); camUpdate(g, 1, true); updateHud(g, true);
 }
 function bindUi() {
   $("tP").onclick = start; $("gL").onclick = () => pick(carI - 1); $("gR").onclick = () => pick(carI + 1); $("nx").onclick = () => pick(+$("nx").dataset.i); $("cols").onclick = (e) => { const c = e.target.dataset.c; if (c == null) return; SAVE.col[carI] = +c; applyCar(G); save(); homeUi(); };
@@ -432,29 +448,29 @@ function bindUi() {
 let last = 0, fc = 0;
 export function step(dt) {
   const g = G; if (!g) return; g.t += dt; g.clock += dt * CONFIG.minutesPerSec; g.starT -= dt; if (g.starT <= 0 && g.stars > 0) { g.stars--; g.starT = 18; }
-  stepCar(g, dt); if (g.mode === "foot") stepMan(g, dt); const p = g.mode === "foot" ? g.manS : g.me; g.fx = p.x; g.fz = p.z; g.fh = p.h; stepNpcs(g, dt); placeCells(g);
-  for (const q of g.peds) { q.ph += q.v * dt * 3.5; q.z += q.d * q.v * dt; const b = roadAt(q.x, q.z); if (Math.abs(q.z - g.fz) > 95) { q.z = g.fz + (Math.cos(g.fh) >= 0 ? 1 : -1) * (40 + Math.random() * 45); q.x = Math.round(g.fx / CX) * CX + (Math.random() < .6 ? 1 : -1) * (14.2 + Math.random() * 1.8); q.d = Math.random() < .5 ? 1 : -1; } q.p.pose(q.x, Math.abs(b.sz) > 7 ? .15 : 0, q.z, q.d > 0 ? 0 : Math.PI, q.ph, .5); }
-  const m = g.me; g.carRoot.position.set(m.x, m.y || 0, m.z); g.carRoot.rotation.set(0, m.h, 0); g.hero.body(m.pitch, m.roll); g.hero.wheels(m.v * dt / .32, m.st * .45); g.hero.brake(m.brake || (g.mode === "car" && m.gear === "R"), g.fara || g.day < .5); { const b = (g.t * 1.5 % 1) < .55; g.blink[0].visible = b && (g.sg === 1 || g.sg === 2) && g.mode !== "x"; g.blink[1].visible = b && (g.sg === 3 || g.sg === 2); } g.hero.head(g.fara); g.spot.intensity = g.fara ? 95 : 0;
-  g.shared.lights(light(g.t, "z"), light(g.t, "x"), g.t); stepSmoke(g, dt); stepLight(g); camUpdate(g, dt);
-  g.mark.material.opacity = .75 + .25 * Math.sin(g.t * 3); g.dome.position.set(g.cam.position.x, 0, g.cam.position.z); g.road.position.set(Math.round(g.fx / 12) * 12, 0, Math.round(g.fz / 12) * 12); g.sun.target.position.set(g.fx + Math.sin(g.ch) * 9, 0, g.fz + Math.cos(g.ch) * 9); g.sun.position.copy(g.sun.target.position).add(_t.set(12 - 24 * g.du, 40 - 12 * g.du, 9 - 31 * g.du));
+  stepCar(g, dt); if (g.mode === "foot") stepMan(g, dt); const p = g.mode === "foot" ? g.manS : g.me; g.fx = p.x; g.fz = p.z; g.fh = p.h; stepNpcs(g, dt); townStep(g); stepPeds(g, dt); labels(g);
+  const m = g.me; g.carRoot.position.set(m.x, m.y || 0, m.z); g.carRoot.rotation.set(0, m.h, 0); g.hero.body(m.pitch, m.roll); g.hero.wheels(m.v * dt / .32, m.st * .45); g.hero.brake(m.brake || (g.mode === "car" && m.gear === "R"), g.fara || g.day < .5); { const b = (g.t * 1.5 % 1) < .55; g.blink[0].visible = b && (g.sg === 1 || g.sg === 2) && g.mode !== "x"; g.blink[1].visible = b && (g.sg === 3 || g.sg === 2); } g.hero.head(g.fara); g.spot.intensity = g.fara ? 60 : 0;
+  stepSmoke(g, dt); stepLight(g); camUpdate(g, dt);
+  g.mark.material.opacity = .75 + .25 * Math.sin(g.t * 3); g.dome.position.set(g.cam.position.x, 0, g.cam.position.z);  g.sun.target.position.set(g.fx + Math.sin(g.ch) * 9, 0, g.fz + Math.cos(g.ch) * 9); g.sun.position.copy(g.sun.target.position).add(_t.set(12 - 24 * g.du, 40 - 12 * g.du, 9 - 31 * g.du));
   const u = g.fall.material.uniforms; u.t.value = g.t; u.c.value.copy(g.cam.position); u.px.value = R.getPixelRatio();
 }
 export function draw() { const g = G; if (!g) return; R.info.reset(); const m = !g.low; g.mirror.u.uHas.value = m ? 1 : 0; if (m) g.mirror.draw(g); R.render(g.scene, g.cam); }
 function frame(now) {
-  raf = requestAnimationFrame(frame); const g = G; if (!g || document.hidden || !$("menu").hidden || ui === "rot") { last = now; return; }
+  raf = requestAnimationFrame(frame); const g = G; if (!g || document.hidden || !$("menu").hidden || !$("bmap").hidden || ui === "rot") { last = now; return; }
   if (ui === "title") { drawHome(Math.min(.05, last ? (now - last) / 1000 : .016)); last = now; return; }
   const ms = last ? now - last : 16; last = now; step(Math.min(.05, ms / 1000)); draw(); fc++;
   if (fc % 3 === 0) { updateHud(g); engine(g); } if (fc % 600 === 0) save(); if (fc % 4 === 0) { if (fc % 24 === 0 || !g.route.length) g.route = route(g); drawMap(g); }
   // sekin telefonda: avval aniqlik, keyin yo'l aksi kamayadi
   if (quality === "auto" && ms < 400) { g.fT += ms; if (++g.fN === 70) { const a = g.fT / 70; g.fT = g.fN = 0; if (a > 30 && g.t > 4) { if (g.dpr > 1.3) { g.dpr = Math.max(1.25, Math.min(g.dpr, window.devicePixelRatio) - .35); resize(); } else if (!g.low) g.low = true; } } }
 }
-export const dbg = { get G() { return G; }, get R() { return R; }, inp, CONFIG, light, setWeather(w) { weather = w; applyWeather(); }, stop() { cancelAnimationFrame(raf); }, step, draw, restart, updateHud: () => updateHud(G, true), drawMap: () => { G.route = route(G); drawMap(G); }, toggleFoot, taxi, jump, show, start, home, pick, CARS, SAVE, stageHome, get ui() { return ui; }, get car() { return carI; }, camSnap: () => camUpdate(G, 1, true), fx() { const p = G.mode === "foot" ? G.manS : G.me; G.fx = p.x; G.fz = p.z; G.fh = p.h; placeCells(G, true); } };
+export const dbg = { get G() { return G; }, get R() { return R; }, inp, CONFIG, light, setWeather(w) { weather = w; applyWeather(); }, stop() { cancelAnimationFrame(raf); }, step, draw, restart, updateHud: () => updateHud(G, true), drawMap: () => { G.route = route(G); drawMap(G); }, toggleFoot, taxi, jump, show, start, home, pick, CARS, SAVE, stageHome, get ui() { return ui; }, get car() { return carI; }, get CT() { return CT; }, townStep, setDest, bigOpen, bigDraw, BM, spawn, JOY, camSnap: () => camUpdate(G, 1, true), fx() { const p = G.mode === "foot" ? G.manS : G.me; G.fx = p.x; G.fz = p.z; G.fh = p.h; placeCells(G, true); } };
 
 function boot() {
   try { R = makeRenderer(); } catch (e) { window.driveFail(e.gl ? "WEBGL2_YOQ" : ("GL: " + e.message).slice(0, 120)); return; }
   try {
-    bind(); bindUi(); G = null; newGame(); step(.001); R.compile(G.scene, G.cam); draw(); const err = R.getContext().getError(); if (err && err !== R.getContext().CONTEXT_LOST_WEBGL) console.warn("GL xato", err);
+    bind(); bindUi(); bigBind(); G = null; newGame(); stageHome(G); R.compile(G.scene, G.cam); draw(); const err = R.getContext().getError(); if (err && err !== R.getContext().CONTEXT_LOST_WEBGL) console.warn("GL xato", err);
     window.__driveReady = true; if (Q.has("dbg")) window.__drive = dbg; $("load").hidden = true; homeUi(); modeUi(); if (Q.has("dbg") && !Q.has("title")) start(); else show("title"); raf = requestAnimationFrame(frame);
   } catch (e) { console.error(e); window.driveFail(("O'YIN: " + e.message).slice(0, 160), "O'yin sahnasi qurilmadi. Qayta urinib ko'ring."); }
 }
-boot();
+(async () => { for (let k = 0; ; k++) try { const r = await fetch("./assets/shahrixon.json?v=1"); if (!r.ok) throw new Error("HTTP " + r.status); CT = new City(await r.json()); break; } catch (e) { if (k > 1) return window.driveFail(("XARITA: " + e.message).slice(0, 120), "Shahar xaritasi yuklanmadi. Internetni tekshirib, qayta urinib ko'ring."); await new Promise((q) => setTimeout(q, 900)); } boot(); })();
+

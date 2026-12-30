@@ -30,6 +30,8 @@ svg{display:block}
 .g{background:var(--gl);border-radius:calc(var(--u)*11)}
 #stage:not(.play) .h{display:none}
 #mapw{left:var(--sl);top:var(--tp);width:calc(var(--u)*104);height:calc(var(--u)*104);border:2px solid rgba(255,255,255,.28);border-radius:calc(var(--u)*13);overflow:hidden}
+#mapw small{position:absolute;left:0;right:0;bottom:1px;font-size:calc(var(--u)*7.5);color:#c9cbe0;text-align:center;pointer-events:none}
+#bmap{z-index:12;background:#12152a}#bmc{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#bmT{position:absolute;left:max(14px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + var(--tg,0px));background:rgba(20,18,30,.88);padding:11px 15px;border-radius:12px;font-weight:700;font-size:15px;max-width:calc(100% - 90px)}#bmap button{position:absolute;right:max(14px,env(safe-area-inset-right));width:48px;height:48px;border-radius:13px;background:rgba(32,29,46,.94);display:grid;place-items:center;border:1.5px solid var(--ln)}#bmap button svg{width:22px}#bmX{top:calc(max(12px,env(safe-area-inset-top)) + var(--tg,0px))}#bmP{bottom:calc(76px + env(safe-area-inset-bottom))}#bmM{bottom:calc(20px + env(safe-area-inset-bottom))}#bmap small{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:calc(8px + env(safe-area-inset-bottom));font-size:11px;color:#b9bcd6}#bmap small a{color:inherit}
 #map{display:block;width:100%;height:100%}
 #place{left:var(--sl);top:calc(var(--tp) + var(--u)*109);padding:calc(var(--u)*5) calc(var(--u)*9);font-size:calc(var(--u)*12.5);font-weight:650;white-space:nowrap;max-width:44vw;overflow:hidden;text-overflow:ellipsis}
 #sig{left:var(--sl);top:calc(var(--tp) + var(--u)*139);display:flex}
@@ -98,7 +100,7 @@ button:focus-visible{outline:3px solid #58b7ff;outline-offset:2px}
 <body>
 <div id="stage">
   <canvas id="cv" aria-label="Shahrixon Drive"></canvas>
-  <div class="h" id="mapw"><canvas id="map" width="240" height="240"></canvas></div>
+  <button class="h" id="mapw" aria-label="Shahar xaritasi"><canvas id="map" width="240" height="240"></canvas><small>© OpenStreetMap</small></button>
   <div class="h g" id="place"><span id="street">Shahrixon koʻchasi</span></div>
   <div class="h g cl car1" id="sig"><button id="sgL" aria-label="Chap burilish chirogʻi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6 4 12l7 6v-4h9v-4h-9z"/></svg></button><button id="sgH" aria-label="Avariya chirogʻi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 21 20H3zM12 10v4M12 17v.01"/></svg></button><button id="sgR" aria-label="Oʻng burilish chirogʻi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 6 7 6-7 6v-4H4v-4h9z"/></svg></button></div>
   <button class="h g st car1" id="stL" aria-label="Chapga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button class="h g st car1" id="stR" aria-label="Oʻngga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
@@ -129,6 +131,7 @@ button:focus-visible{outline:3px solid #58b7ff;outline-offset:2px}
     </div></div>
   </div>
   <div class="scr" id="rot" hidden><div class="big"><svg viewBox="0 0 208 120" aria-hidden="true"><path d="M104 22C84 8 38 10 34 36C30 62 92 52 88 80C84 106 38 108 10 94" fill="none" stroke="#fff" stroke-width="27"/><path d="M99 21C80 11 40 13 36 36C33 60 91 53 87 80C83 103 42 106 14 95" fill="none" stroke="#14121c" stroke-width="3.4" stroke-dasharray="11 8"/><path d="M122 11H150C181 11 198 28 195 55C192 86 170 107 138 107H106Z" fill="#f3b72b"/><path d="M144 34H150C164 34 171 42 169 56C167 74 156 84 141 84H137Z" fill="#14121c"/><path d="M137 84L160 48" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="138" cy="83" r="6.5" fill="#fff"/></svg><span class="wd">SHAHRIXON <i>DRIVE</i></span></div><svg class="ph" viewBox="0 0 96 96" fill="none" stroke="#fff" stroke-width="6" aria-hidden="true"><rect x="9" y="25" width="78" height="46" rx="10"/><path d="M19 42v12" stroke-linecap="round"/><path d="M77 42v12" stroke="#e8435f" stroke-linecap="round"/></svg><h1 class="wx">Telefonni aylantiring</h1><p>Oʻyin yotiq holatda ochiladi. Ekran aylanmasa, telefonda aylanish qulfini oʻchiring.</p><button id="tik">Tik holatda oʻynash</button></div>
+  <div class="scr" id="bmap" hidden><canvas id="bmc"></canvas><div id="bmT">Boriladigan joyni bosing</div><button id="bmX" aria-label="Yopish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button><button id="bmP" aria-label="Kattalashtirish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="bmM" aria-label="Kichraytirish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><small>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, <a href="https://overturemaps.org" target="_blank" rel="noopener">Overture</a>; uylar: <a href="https://github.com/zhu-xlab/GlobalBuildingAtlas" target="_blank" rel="noopener">GlobalBuildingAtlas</a> (CC BY-NC 4.0)</small></div>
   <div class="scr" id="menu" hidden><div class="card">
     <h2 class="wx" id="mH">Pauza</h2>
     <div class="r"><span>Ob-havo</span><button id="mW">Bulutli</button></div>
@@ -145,7 +148,7 @@ button:focus-visible{outline:3px solid #58b7ff;outline-offset:2px}
 // Zaxira ekran: modul yuklanmasa, WebGL bo'lmasa yoki kontekst yo'qolsa ham ishlaydi (qora ekran bo'lmaydi).
 (function(){
   var $=function(i){return document.getElementById(i)};
-  window.DRIVE_V="1.3.0";
+  window.DRIVE_V="1.4.0";
   window.driveFail=function(code,msg){
     window.__driveFailed=code;$("load").hidden=true;$("fb").hidden=false;$("fbC").textContent=code;
     $("fbP").textContent=msg||"Telefoningiz yoki brauzer WebGL 2 ni ochmadi. Boshqa ilovalarni yoping va qayta urinib ko'ring. iPhone'da iOS 15 yoki yangirog'i kerak.";
@@ -167,6 +170,6 @@ button:focus-visible{outline:3px solid #58b7ff;outline-offset:2px}
   if("serviceWorker" in navigator&&!window.TelegramWebviewProxy&&!/tgWebApp/.test(location.hash))navigator.serviceWorker.register("/sw.js").catch(function(){});
 })();
 </script>
-<script type="module" src="./game.js?v=1.3.0"></script>
+<script type="module" src="./game.js?v=1.4.0"></script>
 </body>
 </html>
