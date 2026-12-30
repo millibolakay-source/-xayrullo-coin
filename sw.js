@@ -1,6 +1,6 @@
 // Xayrullo Coin — yengil Service Worker (faqat o'rnatish va oflayn zaxira uchun).
 // /api/ so'rovlari, POST va boshqa saytlarga so'rovlar UMUMAN ushlanmaydi — to'g'ridan-to'g'ri serverga ketadi.
-const CACHE = "xc-shell-v6"; // o'yin yoki sahifa yangilanganda raqamni oshiring
+const CACHE = "xc-shell-v7"; // o'yin yoki sahifa yangilanganda raqamni oshiring
 const SHELL = ["/", "/manifest.json", "/icons/icon2-192.png", "/icons/icon2-512.png"];
 
 self.addEventListener("install", (e) => {

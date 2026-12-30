@@ -2,7 +2,7 @@
 import * as T from "./vendor/three-r188.min.js";
 import { buildCell, buildShared, CX, CZ } from "./world.js?v=1.4.0";
 import { City, cityKit, buildChunk, freeChunk } from "./city.js?v=1.4.0";
-import { makeSedan, makeVan, loadHeroCar, makePerson, loadPeople, plateTexture, drawPlate, dressNational, glowTexture, softTexture } from "./actors.js?v=1.4.0";
+import { makeSedan, makeVan, loadHeroCar, fitCar, loadFlow, makePerson, loadPeople, plateTexture, drawPlate, dressNational, glowTexture, softTexture } from "./actors.js?v=1.4.0";
 
 const $ = (i) => document.getElementById(i), Q = new URLSearchParams(location.search);
 export const CONFIG = {
@@ -13,13 +13,70 @@ const mod = (a, n) => ((a % n) + n) % n, clamp = (v, a, b) => Math.max(a, Math.m
 const angD = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 const uz = (t) => String(t).replace(/'/g, "ʻ"), som = (n) => Math.round(n).toString().replace(/\B(?=(\d{3})+$)/g, "\u00a0") + " soʻm";
-// Garaj. Nomlar o'ylab topilgan. [nom, izoh, ot kuchi, eng yuqori tezlik, tezlanish, narx, kuzov]
-const BODY = { x: ["./assets/hatch.glb?v=1", 3.89], s: ["./assets/car.glb?v=2", 4.4], j: ["../models/gelik.glb?v=1", 4.62] };
-const CARS = [["Qoplon", "Katta yo'ltanlamas", 420, 210, 7.0, 9e6, "j"], ["Bo'ron", "Kuchli yo'ltanlamas", 360, 200, 6.6, 72e5, "j"], ["Burgut", "Yo'ltanlamas", 300, 190, 6.2, 58e5, "j"], ["Tun", "Sport sedan", 280, 210, 6.6, 46e5, "s"], ["Dovul", "Sport sedan", 240, 200, 6.3, 38e5, "s"], ["Chaqmoq", "Tezkor sedan", 210, 195, 6.1, 31e5, "s"], ["Lochin", "Biznes sedan", 180, 185, 5.8, 26e5, "s"], ["Tulpor", "Biznes sedan", 160, 180, 5.6, 21e5, "s"], ["Turna", "Oilaviy sedan", 141, 175, 5.4, 17e5, "s"], ["Laylak", "Oilaviy sedan", 125, 170, 5.2, 14e5, "s"], ["Yulduz", "Sedan", 110, 165, 5.0, 115e4, "s"], ["Sayhun", "Sedan", 105, 165, 4.9, 95e4, "s"], ["Kiyik", "Tezkor xetchbek", 130, 180, 5.6, 78e4, "x"], ["Shamol", "Sport xetchbek", 115, 175, 5.3, 6e5, "x"], ["Sparto Sport", "Kuchaytirilgan xetchbek", 98, 168, 5.0, 4e5, "x"], ["Sparto", "Ixcham xetchbek", 82, 160, 4.7, 0, "x"], ["Shahar", "Shahar xetchbeki", 75, 150, 4.4, 15e4, "x"], ["Anor", "Kichik xetchbek", 68, 145, 4.2, 12e4, "x"], ["Bahor", "Birinchi mashina", 60, 140, 4.0, 9e4, "x"]];
+// Garaj. O'zbekistonda uchraydigan mashinalar; belgi (logotip) qo'yilmaydi. [nom, izoh, ot kuchi, eng yuqori tezlik, tezlanish, narx, kuzov]
+// kuzovlar: [fayl, uzunlik, kenglik (ko'zgusiz), balandlik]; har mashina o'zining haqiqiy o'lchamiga keltiriladi
+const BODY = { x: ["./assets/k-hatch.glb?v=1", 3.89, 1.70, 1.578], s: ["./assets/k-sedan.glb?v=1", 4.40, 1.724, 1.498], l: ["./assets/k-lim.glb?v=1", 4.45, 1.724, 1.455], n: ["./assets/k-nexia.glb?v=1", 4.106, 1.656, 1.395], z: ["./assets/k-jiguli.glb?v=1", 4.26, 1.606, 1.44], u: ["./assets/k-suv.glb?v=1", 4.21, 1.844, 1.685], c: ["./assets/k-cobalt.glb?v=1", 4.42, 1.724, 1.498], g: ["./assets/k-gentra.glb?v=1", 4.42, 1.724, 1.47], k: ["./assets/k-spark.glb?v=1", 3.93, 1.7, 1.578], m: ["./assets/k-matiz.glb?v=1", 3.95, 1.7, 1.572], r: ["./assets/k-nexia3.glb?v=1", 4.42, 1.724, 1.498], a: ["./assets/k-malibu.glb?v=1", 4.44, 1.724, 1.455], e: ["./assets/k-tracker.glb?v=1", 4.216, 1.844, 1.685], d: ["./assets/k-damas.glb?v=1", 3.558, 1.4, 1.915], b: ["./assets/k-labo.glb?v=1", 3.51, 1.40, 1.83], j: ["../models/gelik.glb?v=1", 4.62, 1.93, 1.97], t: ["./assets/t-avtobus.glb?v=1", 12, 2.55, 3.2] };
+const CARS = [["Gelik", "Katta yo'ltanlamas", 422, 210, 6.6, 9000000, "j", 4.62, 1.93, 1.97],
+  ["Land Cruiser 300", "Katta yo'ltanlamas", 415, 210, 6.6, 4500000, "u", 4.985, 1.98, 1.945],
+  ["Chevrolet Tahoe", "Katta yo'ltanlamas", 343, 190, 6.3, 3900000, "u", 5.351, 2.058, 1.927],
+  ["Chevrolet Traverse", "Yo'ltanlamas", 318, 210, 6.2, 2700000, "u", 5.189, 1.996, 1.795],
+  ["Hyundai Santa Fe", "Yo'ltanlamas", 281, 210, 6.0, 1860000, "u", 4.83, 1.9, 1.72],
+  ["Kia Sorento", "Yo'ltanlamas", 281, 210, 6.0, 1800000, "u", 4.81, 1.9, 1.7],
+  ["Toyota Camry", "Biznes sedan", 249, 220, 5.8, 1680000, "l", 4.885, 1.84, 1.445],
+  ["BYD Han", "Elektr sedan", 517, 185, 6.9, 1680000, "l", 4.995, 1.91, 1.495],
+  ["Kia K5", "Biznes sedan", 194, 210, 5.6, 1440000, "l", 4.905, 1.86, 1.445],
+  ["Hyundai Sonata", "Biznes sedan", 192, 210, 5.5, 1410000, "l", 4.9, 1.86, 1.445],
+  ["Hyundai Tucson", "Krossover", 186, 200, 5.5, 1320000, "u", 4.64, 1.865, 1.665],
+  ["Chevrolet Equinox", "Krossover", 172, 195, 5.4, 1290000, "u", 4.652, 1.843, 1.661],
+  ["Kia Sportage", "Krossover", 186, 200, 5.5, 1290000, "u", 4.66, 1.865, 1.665],
+  ["Chevrolet Trailblazer", "Yo'ltanlamas", 279, 180, 6.0, 1260000, "u", 4.878, 1.902, 1.848],
+  ["Chevrolet Malibu 2", "Biznes sedan", 250, 220, 5.9, 1200000, "a", 4.933, 1.854, 1.455],
+  ["BYD Song Plus", "Elektr krossover", 197, 170, 5.6, 1140000, "u", 4.705, 1.89, 1.68],
+  ["Chery Tiggo 8 Pro", "Krossover", 197, 195, 5.6, 1110000, "u", 4.722, 1.86, 1.746],
+  ["Chevrolet Captiva", "Krossover", 150, 185, 5.3, 960000, "u", 4.655, 1.835, 1.76],
+  ["Kia Seltos", "Krossover", 149, 190, 5.3, 930000, "u", 4.365, 1.8, 1.62],
+  ["Chery Tiggo 7 Pro", "Krossover", 147, 186, 5.3, 900000, "u", 4.5, 1.842, 1.746],
+  ["BYD Chazor", "Gibrid sedan", 197, 185, 5.6, 900000, "l", 4.78, 1.837, 1.495],
+  ["Haval Jolion", "Krossover", 150, 185, 5.3, 870000, "u", 4.472, 1.841, 1.619],
+  ["Hyundai Elantra", "Sedan", 128, 195, 5.2, 870000, "l", 4.68, 1.825, 1.43],
+  ["BYD Dolphin", "Elektr xetchbek", 177, 160, 5.5, 840000, "x", 4.29, 1.77, 1.57],
+  ["Chevrolet Tracker 2", "Krossover", 132, 185, 5.2, 780000, "e", 4.27, 1.791, 1.627],
+  ["Kia Sonet", "Krossover", 115, 175, 5.1, 720000, "u", 4.12, 1.79, 1.642],
+  ["Chevrolet Malibu 1", "Biznes sedan", 167, 205, 5.4, 690000, "l", 4.865, 1.855, 1.465],
+  ["Chevrolet Monza", "Sedan", 113, 190, 5.0, 660000, "l", 4.63, 1.798, 1.485],
+  ["Chevrolet Onix", "Sedan", 132, 190, 5.2, 570000, "s", 4.474, 1.73, 1.471],
+  ["Chevrolet Orlando", "Oilaviy minivan", 141, 185, 5.2, 510000, "u", 4.652, 1.836, 1.633],
+  ["Chevrolet Gentra", "Sedan", 107, 180, 5.0, 450000, "g", 4.515, 1.725, 1.445],
+  ["Chevrolet Cobalt", "Sedan", 106, 170, 5.0, 420000, "c", 4.479, 1.735, 1.514],
+  ["Chevrolet Epica", "Biznes sedan", 143, 200, 5.3, 360000, "s", 4.805, 1.81, 1.45],
+  ["Chevrolet Lacetti", "Sedan", 109, 187, 5.0, 315000, "g", 4.515, 1.725, 1.445],
+  ["Ravon Nexia 3", "Sedan", 105, 178, 5.0, 300000, "r", 4.33, 1.69, 1.505],
+  ["Damas", "Mikrofurgon", 38, 115, 4.4, 255000, "d", 3.485, 1.4, 1.92],
+  ["Chevrolet Spark", "Xetchbek", 85, 164, 4.8, 0, "k", 3.64, 1.597, 1.522],
+  ["Labo", "Kichik yuk mashinasi", 38, 110, 4.4, 240000, "b", 3.485, 1.4, 1.8],
+  ["Nexia 2", "Sedan", 109, 185, 5.0, 210000, "n", 4.516, 1.662, 1.393],
+  ["Lada Priora", "Sedan", 98, 183, 4.9, 180000, "n", 4.35, 1.68, 1.42],
+  ["Lada Niva", "Yo'ltanlamas", 80, 137, 4.8, 180000, "j", 3.74, 1.68, 1.64],
+  ["Nexia 1", "Sedan", 75, 163, 4.7, 135000, "n", 4.48, 1.662, 1.393],
+  ["Volga GAZ-31105", "Klassik sedan", 130, 163, 5.2, 135000, "z", 4.921, 1.8, 1.422],
+  ["Daewoo Matiz", "Kichik xetchbek", 51, 144, 4.5, 126000, "m", 3.495, 1.495, 1.485],
+  ["Volga GAZ-24", "Klassik sedan", 95, 145, 4.9, 120000, "z", 4.735, 1.8, 1.49],
+  ["VAZ-2110", "Sedan", 80, 170, 4.8, 105000, "n", 4.265, 1.68, 1.42],
+  ["VAZ-2107", "Klassik sedan", 75, 150, 4.7, 90000, "z", 4.145, 1.62, 1.446],
+  ["VAZ-2109", "Xetchbek", 70, 155, 4.7, 84000, "x", 4.006, 1.65, 1.402],
+  ["VAZ-2106", "Klassik sedan", 75, 150, 4.7, 75000, "z", 4.166, 1.611, 1.44],
+  ["Daewoo Tico", "Kichik xetchbek", 41, 143, 4.4, 66000, "m", 3.34, 1.4, 1.395],
+  ["VAZ-2101", "Klassik sedan", 64, 140, 4.6, 54000, "z", 4.073, 1.611, 1.44],
+  ["Moskvich-412", "Klassik sedan", 75, 140, 4.7, 45000, "z", 4.09, 1.55, 1.48]];
+const carNo = (n) => CARS.findIndex((c) => c[0] === n), SPARK = carNo("Chevrolet Spark");
+// eski (v1.3) saqlovdagi mashinalar yangi garajdagi mosiga o'tadi
+const OLD = ["Gelik", "Land Cruiser 300", "Chevrolet Tahoe", "BYD Han", "Chevrolet Malibu 2", "Toyota Camry", "Kia K5", "Hyundai Sonata", "Chevrolet Onix", "Chevrolet Epica", "Chevrolet Gentra", "Chevrolet Cobalt", "BYD Dolphin", "Chevrolet Tracker 2", "Nexia 2", "Chevrolet Spark", "VAZ-2109", "Daewoo Matiz", "Daewoo Tico"].map(carNo);
+// ko'chadagi oqim: [mashina, rang, taksi]
+const FLOW = [["Chevrolet Cobalt", 0xeef0ee], ["Damas", 0xeef0ee], ["Chevrolet Gentra", 0xeef0ee], ["Ravon Nexia 3", 0x8b9196], ["Chevrolet Cobalt", 0xf2b20f, 1], ["Chevrolet Spark", 0xeef0ee], ["VAZ-2107", 0xe9e3d0], ["Chevrolet Tracker 2", 0x15171a], ["Daewoo Matiz", 0x9fb8c4], ["", 0x2f7a4e], ["Labo", 0xeef0ee], ["Chevrolet Malibu 2", 0x101114], ["Nexia 1", 0x5d2326], ["BYD Song Plus", 0x263a55]];
 const COLS = [0xf1f1ee, 0xa8283f, 0x1f3566, 0x101114, 0x6f1a1a, 0x9aa1a8];
 const JOY = [["Shahrixon markazi", -470, -365], ["Tasodifiy joy", null], ["Tuman hokimligi", -628, -342], ["Shahrixon bozori", -290, -556], ["Markaziy stadion", -308, -1779], ["Kasalxona", 591, 1682], ["Farg'ona–Andijon trassasi", -300, -1850]];
 let CT = null; // shahar xaritasi (assets/shahrixon.json)
-const SAVE = { cash: 200000, own: [15], car: 15, col: {}, mode: "erkin", joy: 0, snd: 1 }; try { const o = JSON.parse(localStorage.getItem("sd_save") || "null"); if (o && Array.isArray(o.own)) { Object.assign(SAVE, o); if (!(SAVE.cash >= 0)) SAVE.cash = 200000; SAVE.own = SAVE.own.filter((k) => CARS[k]); if (!SAVE.own.includes(15)) SAVE.own.push(15); if (!CARS[SAVE.car]) SAVE.car = 15; if (!JOY[SAVE.joy]) SAVE.joy = 0; } } catch (_) {}
+const SAVE = { cash: 200000, v: 2, own: [SPARK], car: SPARK, col: {}, mode: "erkin", joy: 0, snd: 1 }; try { const o = JSON.parse(localStorage.getItem("sd_save") || "null"); if (o && Array.isArray(o.own)) { if (o.v !== 2) { const c = {}; for (const k in o.col || {}) if (OLD[k] >= 0) c[OLD[k]] = o.col[k]; o.own = o.own.map((k) => OLD[k]); o.car = OLD[o.car]; o.col = c; o.v = 2; } Object.assign(SAVE, o); if (!(SAVE.cash >= 0)) SAVE.cash = 200000; SAVE.own = SAVE.own.filter((k) => CARS[k]); if (!SAVE.own.includes(SPARK)) SAVE.own.push(SPARK); if (!CARS[SAVE.car]) SAVE.car = SPARK; if (!JOY[SAVE.joy]) SAVE.joy = 0; } } catch (_) {}
 const save = () => { if (G) SAVE.cash = Math.round(G.cash); try { localStorage.setItem("sd_save", JSON.stringify(SAVE)); } catch (_) {} };
 let ui = "title", carI = SAVE.car, tikOk = false;
 let R = null, G = null, raf = 0, quality = "auto", weather = "bulut";
@@ -141,8 +198,10 @@ function newGame() {
   g.key = new T.DirectionalLight(0xffe2c4, 0); scene.add(g.key, g.key.target);
   const spot = g.spot = new T.SpotLight(0xfff1d6, 0, 46, .5, .7, 1.2); spot.position.set(0, .75, 2.0); spot.target.position.set(0, .05, 16); g.carRoot.add(spot, spot.target);
   // transport
-  const mk = [() => makeVan(T, { glow: g.glow, soft: g.soft, taxi: true }), () => makeSedan(T, { color: 0x15171a, glow: g.glow, soft: g.soft }), () => makeSedan(T, { color: 0xeeefec, glow: g.glow, soft: g.soft }), () => makeSedan(T, { color: 0x8b9196, glow: g.glow, soft: g.soft }), () => makeSedan(T, { color: 0xeeefec, glow: g.glow, soft: g.soft }), () => makeSedan(T, { color: 0x5d2326, glow: g.glow, soft: g.soft }), () => makeVan(T, { glow: g.glow, soft: g.soft, color: 0xe9eae6 }), () => makeSedan(T, { color: 0x263a55, glow: g.glow, soft: g.soft }), () => makeSedan(T, { color: 0xd9dbd8, glow: g.glow, soft: g.soft }), () => makeSedan(T, { color: 0x2a2d30, glow: g.glow, soft: g.soft })];
+  const mk = FLOW.slice(0, quality === "past" ? 9 : 14).map(([n, c, tx]) => () => /Damas|Labo/.test(n) || !n ? makeVan(T, { glow: g.glow, soft: g.soft, color: c }) : makeSedan(T, { color: c, glow: g.glow, soft: g.soft }));
   mk.forEach((f, k) => { const o = f(); scene.add(o.root); g.npcs.push({ o, e: null, x: 9e5, z: 9e5, h: 0, d: 1, l: 0, s: 0, v: 0, vm: 11 + (k * 37 % 5), hit: 0 }); });
+  // haqiqiy kuzovlar kelgach oddiy shakllar o'rnini oladi
+  { const F = {}; g.npcs.forEach((n, k) => { const [nm, col, tx] = FLOW[k], c = nm ? CARS[carNo(nm)] : ["Avtobus", "", 0, 0, 0, 0, "t", 12, 2.55, 3.0], b = c[6]; n.len = c[7]; n.bus = !nm; if (n.bus) n.vm = 11; F[b] = F[b] || loadFlow(T, BODY[b][0].replace("/k-", "/t-"), BODY[b][1], g); F[b].then((mkc) => { if (g.dead || !mkc) return; const o = mkc(col, tx); fitCar(o, BODY[b], c); o.root.visible = n.o.root.visible; o.root.position.copy(n.o.root.position); o.root.rotation.copy(n.o.root.rotation); scene.remove(n.o.root); n.o.dispose(); n.o = o; scene.add(o.root); n.glb = 1; }); }); }
   // piyodalar (o'yin modellaridan; bo'lmasa oddiy shakl)
   const walks = [0, 1, 2, 3, 4, 5];
   walks.forEach((_, k) => { const p = makePerson(T, g.soft, k); scene.add(p.root); g.peds.push({ p, v: 1.15 + k * .08, ph: k * 2 }); });
@@ -163,7 +222,7 @@ function newGame() {
 }
 const g0dpr = () => quality === "past" ? 1.25 : 2;
 function setHero(g, c) { if (g.hero) { g.carRoot.remove(g.hero.root); g.hero.dispose(); } g.hero = c; g.carRoot.add(c.root); c.plate(CONFIG.plate.on); applyCar(g); }
-function applyCar(g) { const c = CARS[carI], col = COLS[SAVE.col[carI] || 0]; g.spec = c; g.hero.root.traverse((n) => { if (n.isMesh) for (const m of [].concat(n.material)) if (m.userData.boyoq || /kuzov/i.test(m.name || "") || (m.color && m.color.getHex() === 0xf3f4f3)) { m.userData.boyoq = 1; m.color.setHex(col); } }); }
+function applyCar(g) { const c = CARS[carI], col = COLS[SAVE.col[carI] || 0]; g.spec = c; fitCar(g.hero, BODY[c[6]], c); g.hero.root.traverse((n) => { if (n.isMesh) for (const m of [].concat(n.material)) if (m.userData.boyoq || /kuzov/i.test(m.name || "") || (m.color && m.color.getHex() === 0xf3f4f3)) { m.userData.boyoq = 1; m.color.setHex(col); } }); }
 function loadBody(g) { const k = CARS[carI][6]; if (g.bodyK === k) return applyCar(g); g.bodyK = k; g.carKind = "yuklanmoqda"; loadHeroCar(T, BODY[k][0], g, BODY[k][1]).then((c) => { if (g.dead || g.bodyK !== k) { c && c.dispose(); return; } if (c) { setHero(g, c); g.carKind = "glb"; } else g.carKind = "protsedura"; }); }
 
 function disposeTree(o) {
@@ -199,29 +258,29 @@ const CYC = 27; // svetofor: prospekt yashil -> sariq -> ko'cha yashil -> sariq
 function light(t, ax) { const c = mod(t + 23.5, CYC); if (ax === "z") return c < 12 ? "g" : c < 14 ? "y" : "r"; return c >= 15 && c < 23 ? "g" : c >= 23 && c < 25 ? "y" : "r"; }
 const roadAt = (x, z) => CT.near(x, z);
 
-function npcPose(n) { const [x, z, tx, tz] = CT.at(n.e, n.d > 0 ? n.s : n.e.len - n.s), k = n.d, o = n.e.o ? (n.l ? .25 : -.22) * n.e.w : Math.max(n.e.w > 10 ? n.e.w * (n.l ? .37 : .13) : n.e.w * .25, .95); return [x - tz * k * o, z + tx * k * o, Math.atan2(tx * k, tz * k)]; }
+function npcPose(n) { const [x, z, tx, tz] = CT.at(n.e, n.d > 0 ? n.s : n.e.len - n.s), k = n.d, o = n.e.o ? (n.l ? .25 : -.22) * n.e.w : Math.max(n.e.w > 10 ? n.e.w * (n.l ? .37 : .13) : n.e.w * .25, .95) - (n.by > 0 ? Math.min(3.1, n.e.w * .5) : 0); return [x - tz * k * o, z + tx * k * o, Math.atan2(tx * k, tz * k)]; }
 function placeNpcs(g) { for (const n of g.npcs) { if (!n.e) respawn(g, n); n.o.root.position.set(n.x, 0, n.z); n.o.root.rotation.y = n.h; } }
 function stepNpcs(g, dt) {
   const me = g.me; for (const n of g.npcs) {
     if (Math.hypot(n.x - g.fx, n.z - g.fz) > 290) respawn(g, n);
     let want = Math.min(n.vm, [16, 12.5, 11.5, 10.5, 7.5, 7, 5, 4.5, 4][n.e.c]); if (n.hit > 0) { n.hit -= dt; want = 0; }
     const left = n.e.len - n.s; if (n.nx && left < 26 && n.turn > .35) want = Math.min(want, 4.2 + left * .28); if (n.past > 0) { n.past -= dt; want = Math.min(want, 5); }
-    let gap = 1e9, ov = 0; const fx = Math.sin(n.h), fz = Math.cos(n.h), see = (x, z, vx, vz, ex) => { const dx = x - n.x, dz = z - n.z, a = dx * fx + dz * fz, b = Math.abs(dx * fz - dz * fx); if (a > 0 && a - ex < gap && b < 1.75 + a * .02 && a < 42) { gap = a - ex; ov = Math.max(0, vx * fx + vz * fz); } };
-    if (!(n.free > 0)) for (const m of g.npcs) if (m !== n) see(m.x, m.z, Math.sin(m.h) * m.v, Math.cos(m.h) * m.v, 0); see(me.x, me.z, me.vx, me.vz, 0); if (g.mode === "foot") see(g.manS.x, g.manS.z, 0, 0, -1.5); if (n.free > 0) n.free -= dt;
-    if (gap < 40) want = Math.min(want, Math.max(0, ov + (gap - 6.6) * .7)); if (gap < 6) want = 0;
-    const o = n.v; n.v += clamp(want - n.v, -7.5 * dt, 2.3 * dt); if (n.v < .02) n.v = 0; n.o.brake(want < o - .4 || n.v < .3); if (n.v < .1 && n.hit <= 0) { n.w = (n.w || 0) + dt; if (n.w > 7) { n.w = 0; n.free = 3; } } else n.w = 0;
+    let gap = 1e9, ov = 0; const g0 = 4.4 + n.len / 2; const fx = Math.sin(n.h), fz = Math.cos(n.h), see = (x, z, vx, vz, ex, wd = 1.75) => { const dx = x - n.x, dz = z - n.z, a = dx * fx + dz * fz, b = Math.abs(dx * fz - dz * fx); if (a > 0 && a - ex < gap && b < wd + a * .02 && a < 42) { gap = a - ex; ov = Math.max(0, vx * fx + vz * fz); } };
+    for (const m of g.npcs) if (m !== n && m.o.root.visible && !(n.free > 0 && Math.cos(m.h - n.h) < .8)) see(m.x, m.z, Math.sin(m.h) * m.v, Math.cos(m.h) * m.v, m.len / 2 - 2.2); { const q = gap; see(me.x, me.z, me.vx, me.vz, 0, n.by > 0 ? 1.3 : 1.75); /* turgan o'yinchini aylanib o'tadi */ if (gap < q && gap < 9 && Math.abs(me.v) < .6 && n.v < .4) { n.bw = (n.bw || 0) + dt; if (n.bw > 1.8) { n.bw = 0; n.by = 6; } } else if (gap >= q) n.bw = 0; if (n.by > 0) { n.by -= dt; if (n.by > 4.8) gap = Math.max(gap, g0 + 2.2); } } if (g.mode === "foot") see(g.manS.x, g.manS.z, 0, 0, -1.5); if (n.free > 0) n.free -= dt;
+    if (gap < 40) want = Math.min(want, Math.max(0, ov + (gap - g0) * .7)); if (gap < g0 - .6) want = 0;
+    const o = n.v; n.v += clamp(want - n.v, -7.5 * dt, 2.3 * dt); if (n.v < .02) n.v = 0; n.o.brake(want < o - .4 || n.v < .3); if (n.v < .1 && n.hit <= 0) { n.w = (n.w || 0) + dt; if (n.w > 5 && !(n.free > 0)) n.free = 3; if (n.w > 14) { const q = (n.x - g.cam.position.x) * Math.sin(g.ch) + (n.z - g.cam.position.z) * Math.cos(g.ch); if (q < -3 || Math.hypot(n.x - g.fx, n.z - g.fz) > 70) { n.w = 0; respawn(g, n); } } } else n.w = 0;
     n.s += n.v * dt; while (n.s >= n.e.len) { n.s -= n.e.len; const q = n.nx || pickNext(n); if (!q) { respawn(g, n); break; } n.e = q[0]; n.d = q[1]; n.nx = null; } if (!n.nx) { n.nx = pickNext(n); n.turn = 0; if (n.nx) { const [e, d] = n.nx, a = CT.at(n.e, n.d > 0 ? n.e.len : 0), b = CT.at(e, d > 0 ? 0 : e.len); n.turn = 1 - (a[2] * b[2] + a[3] * b[3]) * n.d * d; } }
     // nishon nuqtasini quvib yurish: burilish silliq chiqadi
     const [tx, tz, th] = npcPose(n), dx = tx - n.x, dz = tz - n.z, l = Math.hypot(dx, dz); if (l > 14) { n.x = tx; n.z = tz; n.h = th; } else { const k = 1 - Math.exp(-dt * Math.max(1.5, n.v * .55)); n.x += dx * k; n.z += dz * k; n.h += angD(th - n.h) * (1 - Math.exp(-dt * n.v * .42)); }
-    n.o.root.position.set(n.x, 0, n.z); n.o.root.rotation.y = n.h;
+    n.o.root.position.set(n.x, 0, n.z); n.o.root.rotation.y = n.h; n.o.wheels && n.o.wheels(n.v * dt / .32, 0);
   }
 }
 function stepPeds(g, dt) { for (const q of g.peds) { if (!q.e || Math.hypot(q.x - g.fx, q.z - g.fz) > 95) { let r = null; for (let k = 0; k < 12 && !r; k++) { const a = g.fh + Math.PI / 2 - (Math.random() - .5) * 2.6, R = 30 + Math.random() * 55; r = CT.near(g.fx + Math.cos(a) * R, g.fz + Math.sin(a) * R, 1, (e) => e.len > 12); } if (!r) { q.p.root.visible = false; continue; } q.e = r.e; q.s = r.s; q.d = Math.random() < .5 ? 1 : -1; q.sd = Math.random() < .5 ? 1 : -1; } q.ph += q.v * dt * 3.5; q.s += q.d * q.v * dt; if (q.s < 0 || q.s > q.e.len) { const n = q.s < 0 ? q.e.a : q.e.b, L = CT.adj[n].filter(([e]) => e.len > 6), [e, d] = L[Math.random() * L.length | 0] || [q.e, q.s < 0 ? 1 : -1]; if (e !== q.e || L.length < 2) { q.e = e; } q.d = d; q.s = d > 0 ? .1 : q.e.len - .1; } const [x, z, tx, tz] = CT.at(q.e, q.s), o = (q.e.main ? q.e.w / 2 + 1.6 : q.e.w / 2 - .45) * q.sd, X = x - tz * o, Z = z + tx * o, l = q.x === undefined || Math.hypot(X - q.x, Z - q.z) > 9 ? 1 : 1 - Math.exp(-dt * 3); q.x = lerp(q.x ?? X, X, l); q.z = lerp(q.z ?? Z, Z, l); q.p.root.visible = true; q.p.pose(q.x, q.e.main ? .15 : 0, q.z, Math.atan2(tx * q.d, tz * q.d), q.ph, .5); } }
 // joy nomlari: yaqindagi maktab, masjid, bozor ustida yozuv
 function labels(g) { if (g.t < (g.lb || 0)) return; g.lb = g.t + .7; g.tags = g.tags || new Map(); for (const p of CT.poi) { const d = Math.hypot(p.x - g.fx, p.z - g.fz), k = g.tags.get(p); if (d < 230 && !k) { const c = document.createElement("canvas"); c.width = 512; c.height = 72; const x = c.getContext("2d"), n = uz(p.n.replace("Shahrixon tumani ", "").replace("Shahrixon tuman ", "")); x.font = "700 34px Archivo,sans-serif"; const w = Math.min(500, x.measureText(n).width + 44); x.fillStyle = "rgba(20,18,30,.82)"; x.beginPath(); x.roundRect ? x.roundRect(256 - w / 2, 4, w, 62, 16) : x.rect(256 - w / 2, 4, w, 62); x.fill(); x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(n, 256, 37, 470); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; const s = new T.Sprite(new T.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false, toneMapped: false })); s.scale.set(14, 1.97, 1); s.position.set(p.x, 12.5, p.z); s.layers.set(1); g.town.add(s); g.tags.set(p, s); } else if (d > 260 && k) { k.removeFromParent(); k.material.map.dispose(); k.material.dispose(); g.tags.delete(p); } } }
-function pickNext(n) { const v = n.d > 0 ? n.e.b : n.e.a, L = CT.adj[v].filter(([e, d]) => !(e.o && d < 0) && e.c < 6); let c = L.filter(([e]) => e !== n.e); if (!c.length) c = CT.adj[v].length > 1 || n.e.o ? [] : L.filter(([e]) => e === n.e); if (!c.length) return null; const a = CT.at(n.e, n.d > 0 ? n.e.len : 0); let s = 0; const w = c.map(([e, d]) => { const b = CT.at(e, d > 0 ? 0 : e.len), k = (a[2] * b[2] + a[3] * b[3]) * n.d * d, q = [9, 8, 7, 5, 2, 1][e.c] * (k > .8 ? 3 : k < -.5 ? .05 : 1); s += q; return q; }); let r = Math.random() * s; for (let i = 0; i < c.length; i++) if ((r -= w[i]) <= 0) return c[i]; return c[0]; }
+function pickNext(n) { const v = n.d > 0 ? n.e.b : n.e.a, L = CT.adj[v].filter(([e, d]) => !(e.o && d < 0) && e.c < (n.bus ? 4 : 6)); let c = L.filter(([e]) => e !== n.e); if (!c.length) c = CT.adj[v].length > 1 || n.e.o ? [] : L.filter(([e]) => e === n.e); if (!c.length) return null; const a = CT.at(n.e, n.d > 0 ? n.e.len : 0); let s = 0; const w = c.map(([e, d]) => { const b = CT.at(e, d > 0 ? 0 : e.len), k = (a[2] * b[2] + a[3] * b[3]) * n.d * d, q = [9, 8, 7, 5, 2, 1][e.c] * (k > .8 ? 3 : k < -.5 ? .05 : 1); s += q; return q; }); let r = Math.random() * s; for (let i = 0; i < c.length; i++) if ((r -= w[i]) <= 0) return c[i]; return c[0]; }
 function respawn(g, n) {
-  for (let k = 0; k < 26; k++) { const a = Math.random() * 6.283, R = k < 18 ? 150 + Math.random() * 110 : 60 + Math.random() * 180, r = CT.near(g.fx + Math.cos(a) * R, g.fz + Math.sin(a) * R, 1, (e) => e.c < (k < 12 ? 4 : 6)); if (!r) continue; const d = Math.hypot(r.x - g.fx, r.z - g.fz); if (d > 285 || d < 45) continue; n.e = r.e; n.d = r.e.o || Math.random() < .5 ? 1 : -1; n.l = Math.random() < .5 ? 1 : 0; n.s = n.d > 0 ? r.s : r.e.len - r.s; const [x, z, h] = npcPose(n); if (g.npcs.some((m) => m !== n && m.e && Math.hypot(m.x - x, m.z - z) < 14)) continue; n.x = x; n.z = z; n.h = h; n.v = 6; n.nx = null; n.hit = 0; n.o.root.visible = true; return; }
+  for (let k = 0; k < 26; k++) { const a = Math.random() * 6.283, R = k < 18 ? 150 + Math.random() * 110 : 60 + Math.random() * 180, r = CT.near(g.fx + Math.cos(a) * R, g.fz + Math.sin(a) * R, 1, (e) => e.c < (n.bus ? 3 : k < 12 ? 4 : 6)); if (!r) continue; const d = Math.hypot(r.x - g.fx, r.z - g.fz); if (d > 285 || d < 45) continue; n.e = r.e; n.d = r.e.o || Math.random() < .5 ? 1 : -1; n.l = Math.random() < .5 ? 1 : 0; n.s = n.d > 0 ? r.s : r.e.len - r.s; const [x, z, h] = npcPose(n); if (g.npcs.some((m) => m !== n && m.e && Math.hypot(m.x - x, m.z - z) < 14)) continue; n.x = x; n.z = z; n.h = h; n.v = 6; n.nx = null; n.hit = 0; n.o.root.visible = true; return; }
   const r = CT.far(g.fx, g.fz, (e) => e.c < 6); n.e = r.e; n.d = 1; n.s = 0; n.x = g.fx + 600; n.z = g.fz; n.h = 0; n.v = 0; n.nx = null; n.o.root.visible = false;
 }
 
@@ -417,7 +476,7 @@ function engine(g) { if (!AU) return; const t = AU.c.currentTime, q = 24 + g.me.
 // ---------- bosh ekran (jonli 3D), garaj, boshlash ----------
 const lock = () => (window.matchMedia && matchMedia("(pointer:coarse)").matches && innerHeight > innerWidth);
 function show(k) { ui = k; releaseAll(); $("title").hidden = k !== "title"; $("rot").hidden = k !== "rot"; $("stage").classList.toggle("play", k === "play"); quiet(); last = 0; resize(); }
-const T0 = { x: 38.6, z: -2.9, h: .62 };
+const T0 = { x: 38.25, z: -2.9, h: .62 };
 function stageHome(g) { // haykal oldidagi sahna: mashina va milliy kiyimdagi haydovchi
   g.fx = 38; g.fz = 0; g.fh = Math.PI; placeCells(g, true); g.carRoot.position.set(T0.x, 0, T0.z); g.carRoot.rotation.set(0, T0.h, 0); g.hero.body(0, 0); g.hero.wheels(0, .28); g.hero.brake(false, false); g.hero.head(false); g.spot.intensity = 0; g.mark.visible = false; g.blink.forEach((b) => { b.visible = false; });
   g.man.root.visible = true; g.man.pose(T0.x - 2.2, 0, T0.z + .2, .42, 0, 0); g.man.arm[0].rotation.set(-.22, 0, -.10); g.man.arm[1].rotation.set(.10, 0, .10); g.npcs.forEach((n) => { n.o.root.visible = false; }); g.peds.forEach((q) => { q.p.root.visible = false; }); g.town.visible = false; g.old.visible = g.road.visible = true; if (g.lit !== "b") { g.lit = "b"; const L = []; for (const x of [-10.5, 0, 10.5]) for (const z of [-113, -87, -57, -27, 27, 57, 87, 113]) L.push([x, z]); g.shared.lightAt(L, 0, 0); } g.smoke.forEach((p) => { p.l = 0; p.s.visible = false; });
@@ -438,6 +497,7 @@ function start() {
   audio(); const j = JOY[SAVE.joy], _ = g.old.visible = g.road.visible = false; g.town.visible = true; void _; g.clock = g.clock0 ?? g.clock; g.clock0 = null; g.key.intensity = 0; g.man.root.visible = false; g.man.arm.forEach((a) => a.rotation.set(0, 0, 0)); g.health = Math.max(g.health, .4); spawn(g, j); g.dest = null; g.mark.visible = false; if (SAVE.mode === "taksi") pickDest(g, true); g.route = []; g.day = -1; g.fara = true; $("fara").classList.add("on"); show(lock() && !tikOk ? "rot" : "play"); step(.001); camUpdate(g, 1, true); updateHud(g, true);
 }
 function bindUi() {
+  $("gC").onclick = () => { $("gll").innerHTML = CARS.map((c, i) => `<button data-i="${i}" class="${i === carI ? "on" : ""}"><span>${c[0]}</span><i>${SAVE.own.includes(i) ? "Sizniki" : som(c[5])}</i><small>${uz(c[1])}, ${c[2]} ot kuchi</small></button>`).join(""); $("gls").hidden = false; const o = $("gll").querySelector(".on"); o && o.scrollIntoView({ block: "center" }); }; $("gll").onclick = (e) => { const b = e.target.closest("[data-i]"); if (b) { pick(+b.dataset.i); $("gls").hidden = true; } }; $("glx").onclick = () => { $("gls").hidden = true; };
   $("tP").onclick = start; $("gL").onclick = () => pick(carI - 1); $("gR").onclick = () => pick(carI + 1); $("nx").onclick = () => pick(+$("nx").dataset.i); $("cols").onclick = (e) => { const c = e.target.dataset.c; if (c == null) return; SAVE.col[carI] = +c; applyCar(G); save(); homeUi(); };
   document.querySelectorAll("[data-m]").forEach((b) => { b.onclick = () => { SAVE.mode = b.dataset.m; save(); homeUi(); }; }); $("joyT").onclick = () => { SAVE.joy = (SAVE.joy + 1) % JOY.length; save(); homeUi(); };
   $("tS").onclick = () => { $("mH").textContent = "Sozlamalar"; $("mFr").hidden = $("mR").hidden = true; $("menu").hidden = false; }; $("tik").onclick = () => { tikOk = true; show("play"); };
@@ -463,7 +523,7 @@ function frame(now) {
   // sekin telefonda: avval aniqlik, keyin yo'l aksi kamayadi
   if (quality === "auto" && ms < 400) { g.fT += ms; if (++g.fN === 70) { const a = g.fT / 70; g.fT = g.fN = 0; if (a > 30 && g.t > 4) { if (g.dpr > 1.3) { g.dpr = Math.max(1.25, Math.min(g.dpr, window.devicePixelRatio) - .35); resize(); } else if (!g.low) g.low = true; } } }
 }
-export const dbg = { get G() { return G; }, get R() { return R; }, inp, CONFIG, light, setWeather(w) { weather = w; applyWeather(); }, stop() { cancelAnimationFrame(raf); }, step, draw, restart, updateHud: () => updateHud(G, true), drawMap: () => { G.route = route(G); drawMap(G); }, toggleFoot, taxi, jump, show, start, home, pick, CARS, SAVE, stageHome, get ui() { return ui; }, get car() { return carI; }, get CT() { return CT; }, townStep, setDest, bigOpen, bigDraw, BM, spawn, JOY, camSnap: () => camUpdate(G, 1, true), fx() { const p = G.mode === "foot" ? G.manS : G.me; G.fx = p.x; G.fz = p.z; G.fh = p.h; placeCells(G, true); } };
+export const dbg = { get G() { return G; }, get R() { return R; }, inp, CONFIG, light, setWeather(w) { weather = w; applyWeather(); }, stop() { cancelAnimationFrame(raf); }, step, draw, restart, updateHud: () => updateHud(G, true), drawMap: () => { G.route = route(G); drawMap(G); }, toggleFoot, taxi, jump, show, start, home, pick, CARS, SAVE, stageHome, get ui() { return ui; }, get car() { return carI; }, get CT() { return CT; }, townStep, setDest, bigOpen, bigDraw, BM, routeOf: (g) => route(g), spawn, JOY, camSnap: () => camUpdate(G, 1, true), fx() { const p = G.mode === "foot" ? G.manS : G.me; G.fx = p.x; G.fz = p.z; G.fh = p.h; placeCells(G, true); } };
 
 function boot() {
   try { R = makeRenderer(); } catch (e) { window.driveFail(e.gl ? "WEBGL2_YOQ" : ("GL: " + e.message).slice(0, 120)); return; }
