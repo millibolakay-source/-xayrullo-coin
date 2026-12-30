@@ -108,6 +108,8 @@ export async function loadPeople(T, base, g) {
   const L = new GLTFLoader(), [B, A, Lg] = await Promise.all(["body", "arm", "leg"].map((n) => L.loadAsync(`${base}hero_${n}.glb?v=2`).then((r) => r.scene))); const X = new Set(), M = new Set(), Ge = new Set(); [B, A, Lg].forEach((s) => s.traverse((m) => { if (m.isMesh) { Ge.add(m.geometry); M.add(m.material); for (const k in m.material) if (m.material[k] && m.material[k].isTexture) X.add(m.material[k]); } }));
   const kill = () => { Ge.forEach((x) => x.dispose()); M.forEach((x) => x.dispose()); X.forEach((x) => { x.dispose(); const im = x.source && x.source.data; if (im && im.close) im.close(); }); }; if (g.dead) return kill(); g.peopleDispose = kill;
   g.peds.concat([{ p: g.man }]).forEach(({ p }, i) => { const t = p.tint < 9 ? [0x3a3f47, 0x4a5566, 0x7a6a58, 0x565b60][i % 4] : null; if (!t) return p.use(B, A, Lg, null); /* kurtka rangi har xil */ const by = {}; const cl = (s) => { const q = s.clone(); q.traverse((m) => { if (m.isMesh && /kurtka/.test(m.material.name)) { const id = m.material.uuid; if (!by[id]) { by[id] = m.material.clone(); by[id].color.setHex(t); M.add(by[id]); } m.material = by[id]; } }); return q; }; p.use(cl(B), cl(A), cl(Lg), null); });
+  // keyin qo'shiladigan odamlar (militsiya xodimi, boshqa o'yinchi): kurtka rangi beriladi
+  g.odam = (hex) => { const p = makePerson(T, g.soft, 1); let mt = null; const cl = (s) => { const q = s.clone(); q.traverse((m) => { if (m.isMesh && /kurtka/.test(m.material.name)) { if (!mt) { mt = m.material.clone(); mt.color.setHex(hex); M.add(mt); } m.material = mt; } }); return q; }; p.use(cl(B), cl(A), cl(Lg), null); return p; };
 }
 
 // Milliy kiyim: yo'l-yo'l to'n, ko'k belbog', do'ppi (geometriya va gazlama shu yerda yasaladi)

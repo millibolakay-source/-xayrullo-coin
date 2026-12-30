@@ -3638,9 +3638,69 @@ async function setupWebhook(env, origin) {
     { headers: { "content-type": "text/plain; charset=utf-8" } });
 }
 
+// ---- 🚗 Shahrixon Drive onlayn: o'yinchilarni tanishtirish (WebRTC signali). Holat va ovoz bu yerdan o'tmaydi ----
+const SD_ROOM = 10, SD_MAX = 100, SD_ESKI = 80; // xona sig'imi, jami, javob bermagan o'yinchi chiqariladigan soniya
+let sdTayyor = false;
+async function sdTables(db) {
+  if (sdTayyor) return;
+  await db.batch([
+    db.prepare("CREATE TABLE IF NOT EXISTS sd_pl (id TEXT PRIMARY KEY, k TEXT NOT NULL, room INTEGER NOT NULL, name TEXT NOT NULL, ip TEXT NOT NULL, j INTEGER NOT NULL, t INTEGER NOT NULL)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS sd_sig (n INTEGER PRIMARY KEY AUTOINCREMENT, dst TEXT NOT NULL, src TEXT NOT NULL, d TEXT NOT NULL, t INTEGER NOT NULL)"),
+    db.prepare("CREATE INDEX IF NOT EXISTS sd_sig_dst ON sd_sig (dst)"),
+  ]);
+  sdTayyor = true;
+}
+const sdName = (s) => String(s || "").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 20);
+async function sdIce(env) {
+  const stun = [{ urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"] }];
+  if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return stun;
+  try {
+    const r = await fetch(`https://rtc.live.cloudflare.com/v1/turn/keys/${env.TURN_KEY_ID}/credentials/generate-ice-servers`, { method: "POST", headers: { Authorization: `Bearer ${env.TURN_KEY_API_TOKEN}`, "content-type": "application/json" }, body: JSON.stringify({ ttl: 14400 }), signal: AbortSignal.timeout(4000) });
+    const d = await r.json();
+    return r.ok && Array.isArray(d.iceServers) ? d.iceServers : stun;
+  } catch { return stun; }
+}
+async function sdrive(request, env) {
+  if (request.method !== "POST") return json({ error: "Faqat POST" }, 405);
+  if (!env.DB) return json({ error: "DB ulanmagan" }, 503);
+  if (Number(request.headers.get("content-length")) > 90000) return json({ error: "Katta so'rov" }, 413);
+  let b; try { const t = await request.text(); if (t.length > 90000) throw 0; b = JSON.parse(t); } catch { return json({ error: "Noto'g'ri so'rov" }, 400); }
+  const id = String(b?.id || ""), key = String(b?.key || "");
+  if (!/^[a-z0-9]{12}$/.test(id) || !/^[a-z0-9]{24}$/.test(key)) return json({ error: "Noto'g'ri so'rov" }, 400);
+  const db = env.DB, now = Math.floor(Date.now() / 1000); await sdTables(db);
+  if (b.op === "leave") { await db.batch([db.prepare("DELETE FROM sd_sig WHERE dst=? AND EXISTS (SELECT 1 FROM sd_pl WHERE id=? AND k=?)").bind(id, id, key), db.prepare("DELETE FROM sd_pl WHERE id=? AND k=?").bind(id, key)]); return json({ ok: true }); }
+  let me = await db.prepare("SELECT id,k,room,name,j,t FROM sd_pl WHERE id=?").bind(id).first(), join = false;
+  if (me && me.k !== key) return json({ error: "Ruxsat yo'q" }, 403);
+  if (b.op === "join") {
+    join = true;
+    await db.batch([db.prepare("DELETE FROM sd_pl WHERE t<?").bind(now - SD_ESKI), db.prepare("DELETE FROM sd_sig WHERE t<?").bind(now - 60)]);
+    const ip = hex(await hmac("sdrive", (env.BOT_TOKEN || "") + (request.headers.get("cf-connecting-ip") || ""))).slice(0, 16);
+    const R = (await db.prepare("SELECT room, COUNT(*) c, SUM(ip=?) q FROM sd_pl WHERE id<>? GROUP BY room ORDER BY c DESC, room").bind(ip, id).all()).results || [];
+    if (R.reduce((a, r) => a + r.c, 0) >= SD_MAX) return json({ error: "Hozir joy yo'q" }, 503);
+    if (R.reduce((a, r) => a + r.q, 0) >= 12) return json({ error: "Juda ko'p ulanish" }, 429);
+    let room = (R.find((r) => r.c < SD_ROOM) || {}).room; if (!room) { const B = new Set(R.map((r) => r.room)); room = 1; while (B.has(room)) room++; }
+    let name = ""; const init = String(b.init || "").slice(0, 4096);
+    if (init && env.BOT_TOKEN) { try { const v = init.startsWith("sess:") ? await sessVerify(env, db, init.slice(5)) : await verify(init, env.BOT_TOKEN); name = sdName(v?.user?.first_name); } catch { /* mehmon bo'lib kiradi */ } }
+    if (!name) name = "Mehmon " + (1000 + parseInt(ip.slice(0, 2) + id.split("").reduce((a, c) => a + c.charCodeAt(0), 0).toString(16), 16) % 9000);
+    me = { id, k: key, room, name, j: Date.now(), t: now };
+    await db.prepare("INSERT OR REPLACE INTO sd_pl (id,k,room,name,ip,j,t) VALUES (?,?,?,?,?,?,?)").bind(id, key, room, name, ip, me.j, now).run();
+  } else if (b.op !== "poll") return json({ error: "Noto'g'ri so'rov" }, 400);
+  if (!me) return json({ gone: true });
+  const P = (await db.prepare("SELECT id,name,j,room,t FROM sd_pl WHERE t>=? ORDER BY j,id").bind(now - SD_ESKI).all()).results || [], X = P.filter((p) => p.room === me.room);
+  const W = []; if (!join && now - me.t >= 20) W.push(db.prepare("UPDATE sd_pl SET t=? WHERE id=?").bind(now, id));
+  for (const s of (Array.isArray(b.sig) ? b.sig : []).slice(0, 12)) { const to = String(s?.to || ""), d = s?.d; if (to === id || !X.some((p) => p.id === to) || !d || (d.t !== "o" && d.t !== "a") || typeof d.s !== "string" || d.s.length > 9000) continue; W.push(db.prepare("INSERT INTO sd_sig (dst,src,d,t) VALUES (?,?,?,?)").bind(to, id, JSON.stringify({ t: d.t, s: d.s }), now)); }
+  const S = (await db.prepare("SELECT n,src,d FROM sd_sig WHERE dst=? AND t>=? ORDER BY n LIMIT 20").bind(id, now - 60).all()).results || [];
+  if (S.length) W.push(db.prepare("DELETE FROM sd_sig WHERE dst=? AND n<=?").bind(id, S[S.length - 1].n));
+  if (W.length) await db.batch(W);
+  const o = { ok: true, n: Math.max(1, P.length), host: (X.find((p) => p.t >= now - 35) || { id }).id, peers: X.filter((p) => p.id !== id).map((p) => ({ id: p.id, name: p.name, j: p.j })), sig: S.map((s) => ({ from: s.src, d: JSON.parse(s.d) })) };
+  if (join) Object.assign(o, { room: me.room, name: me.name, j: me.j, ice: await sdIce(env) });
+  return json(o);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/sdrive") return sdrive(request, env).catch(() => json({ error: "Server xatosi" }, 500));
     if (url.pathname === "/api/lotimg" && env.DB && env.BOT_TOKEN) return lotImg(env, Number(url.searchParams.get("id")) || 0).catch(() => new Response("", { status: 404 }));
     if (url.pathname.startsWith("/api/") && ctx && ctx.waitUntil && env.DB && env.BOT_TOKEN) ctx.waitUntil(giftTick(env, url.origin).catch(() => {}));
     if (url.pathname.startsWith("/api/") && ctx && ctx.waitUntil && env.DB && env.BOT_TOKEN) ctx.waitUntil(bcTick(env, url.origin, url.pathname === "/api/tg" ? 15 : 25).catch(() => {}));
