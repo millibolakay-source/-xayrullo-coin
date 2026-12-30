@@ -168,7 +168,7 @@ button:focus-visible{outline:3px solid #58b7ff;outline-offset:2px}
 // Zaxira ekran: modul yuklanmasa, WebGL bo'lmasa yoki kontekst yo'qolsa ham ishlaydi (qora ekran bo'lmaydi).
 (function(){
   var $=function(i){return document.getElementById(i)};
-  window.DRIVE_V="1.7.0";
+  window.DRIVE_V="1.7.1";
   window.driveFail=function(code,msg){
     window.__driveFailed=code;$("load").hidden=true;$("fb").hidden=false;$("fbC").textContent=code;
     $("fbP").textContent=msg||"Telefoningiz yoki brauzer WebGL 2 ni ochmadi. Boshqa ilovalarni yoping va qayta urinib ko'ring. iPhone'da iOS 15 yoki yangirog'i kerak.";
@@ -190,6 +190,6 @@ button:focus-visible{outline:3px solid #58b7ff;outline-offset:2px}
   if("serviceWorker" in navigator&&!window.TelegramWebviewProxy&&!/tgWebApp/.test(location.hash))navigator.serviceWorker.register("/sw.js").catch(function(){});
 })();
 </script>
-<script type="module" src="./game.js?v=1.7.0"></script>
+<script type="module" src="./game.js?v=1.7.1"></script>
 </body>
 </html>
