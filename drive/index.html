@@ -5,27 +5,32 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#23262a">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Shahar haydovchisi</title>
+<title>Shahrixon Drive</title>
+<meta name="description" content="Shahrixon Drive — Shahrixon ko'chalarida mashina haydash o'yini">
+<meta name="apple-mobile-web-app-title" content="Shahrixon Drive">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/drive/manifest.json">
+<link rel="icon" type="image/png" href="/icons/sd-192.png">
+<link rel="apple-touch-icon" href="/icons/sd-180.png">
+<link rel="preload" as="image" href="/assets/ui/loading.webp">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:#15171a;color:#fff;overflow:hidden;overscroll-behavior:none;font-family:-apple-system,BlinkMacSystemFont,Roboto,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
-/* 9:16 sahna: telefonda to'liq ekran, keng ekranda o'rtada */
-#stage{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(100vw,62vh);--u:1px;overflow:hidden;background:#8d9499}
-@media (max-width:500px){#stage{width:100vw}}
+/* Sahna: telefonda to'liq ekran, 1:1 va keng oynada kvadratgacha, o'rtada */
+#stage{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(100vw,100vh);width:min(100vw,100dvh);--u:1px;overflow:hidden;background:#8d9499}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .h{position:absolute;z-index:3;pointer-events:none}
 .g{background:rgba(18,20,23,.80)}
 /* yozuvlar ortidagi yengil qoraytirish: tepada va pastda */
 #stage::before,#stage::after{content:"";position:absolute;left:0;right:0;z-index:2;pointer-events:none}
-#stage::before{top:0;height:calc(var(--u)*128);background:linear-gradient(180deg,rgba(12,14,17,.36),rgba(12,14,17,0))}
+#stage::before{top:0;height:calc(var(--u)*84);background:linear-gradient(180deg,rgba(12,14,17,.40),rgba(12,14,17,0))}
 #stage::after{bottom:0;height:calc(var(--sb) + var(--u)*215);background:linear-gradient(0deg,rgba(12,14,17,.58),rgba(12,14,17,.30) 58%,rgba(12,14,17,0))}
-#stat,#street,#prnd,.b{text-shadow:0 1px 2px rgba(0,0,0,.55)}.b.on{text-shadow:none}
-#stat{top:calc(10px + env(safe-area-inset-top) + var(--tg,0px));right:calc(var(--u)*10);width:calc(var(--u)*104);border-radius:0 calc(var(--u)*5) calc(var(--u)*5) 0;background:linear-gradient(90deg,rgba(18,20,23,0),rgba(18,20,23,.88) 46%);text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
-#stat>div{padding:calc(var(--u)*5) calc(var(--u)*7);font-size:calc(var(--u)*14);line-height:1.15}
-#stat>div+div{border-top:1px solid rgba(255,255,255,.17)}
-#stat b{color:#5fcf6a;font-weight:700}
-#stars{letter-spacing:calc(var(--u)*.6);color:rgba(8,9,10,.85)}#stars i{font-style:normal}#stars i.on{color:#fff}
-#street{left:calc(var(--u)*10);bottom:calc(var(--sb) + var(--u)*131);font-size:calc(var(--u)*11.5);font-weight:600;padding:calc(var(--u)*5) calc(var(--u)*6);border-radius:calc(var(--u)*4);max-width:calc(var(--u)*160);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top,#street,#prnd,.b{text-shadow:0 1px 2px rgba(0,0,0,.55)}.b.on{text-shadow:none}
+#top{top:calc(8px + env(safe-area-inset-top) + var(--tg,0px));right:calc(var(--u)*8);height:calc(var(--u)*30);display:flex;align-items:center;gap:calc(var(--u)*9);padding:0 calc(var(--u)*10);border-radius:calc(var(--u)*6);font-size:calc(var(--u)*13);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+#top b{color:#5fcf6a}
+#stars{letter-spacing:0;font-size:calc(var(--u)*11);color:rgba(255,255,255,.26)}#stars i{font-style:normal}#stars i.on{color:#ffd257}
+#place{left:calc(var(--u)*10);bottom:calc(var(--sb) + var(--u)*131);font-size:calc(var(--u)*11.5);font-weight:600;padding:calc(var(--u)*5) calc(var(--u)*6);border-radius:calc(var(--u)*4);max-width:calc(var(--u)*160);white-space:nowrap;line-height:1.3}#place #street,#area{display:block;overflow:hidden;text-overflow:ellipsis}#area{display:block;font-size:calc(var(--u)*10);font-weight:500;color:#c3c8cd}
 #mapw{left:calc(var(--u)*10);bottom:calc(var(--sb) + var(--u)*10);width:calc(var(--u)*92);pointer-events:auto;border:0;background:none;padding:0;display:block}
 #map{display:block;width:100%;aspect-ratio:1/1;border-radius:calc(var(--u)*4);background:#26292d}
 #mapw.round #map{border-radius:50%}
@@ -41,16 +46,19 @@ html,body{height:100%;background:#15171a;color:#fff;overflow:hidden;overscroll-b
 #drift{right:calc(var(--u)*118);bottom:calc(var(--sb) + var(--u)*70)}
 #nitro{right:calc(var(--u)*118);bottom:calc(var(--sb) + var(--u)*9)}
 .s{width:calc(var(--u)*48);height:calc(var(--u)*48);right:calc(var(--u)*10)}
-#fara{bottom:calc(var(--sb) + var(--u)*182)}
-#tushish{bottom:calc(var(--sb) + var(--u)*126);font-size:calc(var(--u)*10.5)}
+#fara{bottom:calc(var(--sb) + var(--u)*126)}
+.a{right:calc(var(--u)*10);height:max(38px,calc(var(--u)*38));padding:0 calc(var(--u)*13);border-radius:calc(var(--u)*7);font-size:max(11.5px,calc(var(--u)*12))}
+#tushish{bottom:calc(var(--sb) + var(--u)*182)}
+#taksi{bottom:calc(var(--sb) + var(--u)*182 + max(38px,var(--u)*38) + 9px);background:#f2b20f;color:#15171a;border-color:transparent;text-shadow:none}
 #dial{right:calc(var(--u)*6);bottom:calc(var(--sb) + var(--u)*6);width:calc(var(--u)*110);pointer-events:auto}
 #dial svg{display:block;width:100%}
-#prnd{position:absolute;z-index:4;left:calc(var(--u)*222);transform:translateX(-50%);bottom:calc(var(--sb) + var(--u)*131);display:flex;border-radius:calc(var(--u)*5);overflow:hidden}
+#prnd{position:absolute;z-index:4;left:57%;transform:translateX(-50%);bottom:calc(var(--sb) + var(--u)*131);display:flex;border-radius:calc(var(--u)*5);overflow:hidden}
+@media (min-aspect-ratio:4/5){#prnd{left:50%;bottom:calc(var(--sb) + var(--u)*12)}}
 #prnd button{border:0;background:none;color:rgba(255,255,255,.55);font-family:inherit;font-weight:700;font-size:calc(var(--u)*14);line-height:1;width:calc(var(--u)*25);height:calc(var(--u)*38);touch-action:none}
 #prnd button.on{color:#fff}
-#gear{top:calc(10px + env(safe-area-inset-top) + var(--tg,0px));left:calc(var(--u)*10);width:44px;height:44px}
+#gear{top:calc(8px + env(safe-area-inset-top) + var(--tg,0px));left:calc(var(--u)*10);width:40px;height:40px}
 #gear svg{width:20px;height:20px}
-#toast{left:50%;transform:translateX(-50%);top:calc(118px + env(safe-area-inset-top) + var(--tg,0px));padding:8px 13px;border-radius:5px;font-size:13px;font-weight:600;opacity:0;transition:opacity .2s;text-align:center;max-width:76%}
+#toast{left:50%;transform:translateX(-50%);top:calc(62px + env(safe-area-inset-top) + var(--tg,0px));padding:8px 13px;border-radius:5px;font-size:13px;font-weight:600;opacity:0;transition:opacity .2s;text-align:center;max-width:76%}
 #toast.on{opacity:1}
 #wheel{width:calc(var(--u)*96);height:3px;border-radius:2px;background:rgba(255,255,255,.28);opacity:0;transition:opacity .15s}
 #wheel i{position:absolute;left:50%;top:-5px;width:13px;height:13px;margin-left:-6.5px;border-radius:50%;background:#fff}
@@ -70,28 +78,58 @@ html,body{height:100%;background:#15171a;color:#fff;overflow:hidden;overscroll-b
 #fb code{font-size:12px;color:#5b6167;max-width:100%;overflow-wrap:anywhere}
 #fb button,#fb a{min-height:46px;min-width:190px;border-radius:6px;border:0;background:#1b1e21;color:#fff;font-family:inherit;font-weight:700;font-size:15px;line-height:46px;text-decoration:none}
 #fb a{background:none;color:#1b1e21;border:1px solid #1b1e21;line-height:44px}
+/* yurish paytidan boshqa ekranlarda boshqaruv tugmalari yashirin */
+#stage:not(.play)>.h:not(#toast),#stage:not(.play)>.b,#stage:not(.play)>#prnd{display:none}
+.scr{position:absolute;inset:0;z-index:9;color:#fff;touch-action:manipulation}
+.img{background:#1b1713 center/cover no-repeat}
+#load{background-image:linear-gradient(180deg,rgba(14,12,14,.55),rgba(14,12,14,.05) 34%,rgba(14,12,14,.1) 58%,rgba(14,12,14,.86)),url(/assets/ui/loading.webp);color:#fff}
+#title{background-image:linear-gradient(180deg,rgba(14,12,14,.55),rgba(14,12,14,.05) 34%,rgba(14,12,14,.1) 52%,rgba(14,12,14,.9)),url(/assets/ui/loading.webp);display:flex;flex-direction:column;justify-content:space-between;padding:calc(env(safe-area-inset-top) + var(--tg,0px) + 7%) 7% calc(var(--sb) + 6%)}
+#load{justify-content:space-between;padding:calc(env(safe-area-inset-top) + var(--tg,0px) + 7%) 7% calc(var(--sb) + 8%);text-align:left;align-items:stretch}
+.brand{display:flex;align-items:center;gap:12px}
+.sd{flex:none;width:54px;height:54px;border-radius:13px;background:#f2b20f;color:#15171a;display:grid;place-items:center;font-size:25px;font-weight:900;letter-spacing:-1px;line-height:1}
+.brand b{font-size:clamp(25px,8.4vmin,40px);font-weight:900;line-height:.98;letter-spacing:-.5px;text-shadow:0 2px 10px rgba(0,0,0,.5)}
+.bar{height:4px;border-radius:2px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;width:40%;background:#f2b20f;animation:yur 1.2s ease-in-out infinite alternate}@keyframes yur{from{transform:translateX(-40%)}to{transform:translateX(190%)}}
+.scr button{font-family:inherit;font-weight:800;font-size:16px;line-height:1.1;border:0;border-radius:10px;min-height:52px;padding:0 16px;color:#fff;background:rgba(32,35,40,.86)}
+.scr button.pri{background:#f2b20f;color:#15171a}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:460px;width:100%;margin:0 auto}.acts .pri{grid-column:1/-1}
+#garage{display:flex;flex-direction:column;justify-content:space-between;padding:calc(env(safe-area-inset-top) + var(--tg,0px) + 16px) 16px calc(var(--sb) + 18px);touch-action:none;background:linear-gradient(180deg,rgba(14,12,14,.6),transparent 26%,transparent 62%,rgba(14,12,14,.85))}
+#garage *{pointer-events:none}#garage button{pointer-events:auto}
+#gN{font-size:14px;font-weight:700;color:#f2b20f}#gC{font-size:30px;font-weight:900;line-height:1.1}
+.sp{display:flex;gap:20px;margin-top:6px;font-size:13px;color:#d3d7db}.sp b{color:#fff}
+.nav{display:grid;grid-template-columns:56px 1fr 56px;gap:10px;max-width:460px;width:100%;margin:0 auto}.nav button{padding:0;font-size:22px}.nav .pri{font-size:16px}
+#help{background:#17191c;overflow:auto;padding:calc(env(safe-area-inset-top) + var(--tg,0px) + 16px) 16px calc(var(--sb) + 18px);touch-action:pan-y}
+#help h2{font-size:20px;margin-bottom:12px}#help .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:460px) and (min-height:600px){#help .two{grid-template-columns:1fr}#help .img{aspect-ratio:16/11}}
+#help .img{aspect-ratio:1;border-radius:10px}#help p{font-size:14px;line-height:1.45;margin:8px 0 4px;color:#dde0e3}#help button{width:100%;margin-top:12px}
+#fade{position:absolute;inset:0;z-index:7;background:#0c0d0f;display:grid;place-items:center;font-size:18px;font-weight:800;opacity:0;pointer-events:none;transition:opacity .35s}#fade.on{opacity:1;pointer-events:auto}
+/* telefon yonboshlaganda */
+#rot{display:none;position:fixed;inset:0;z-index:30;color:#fff;align-items:center;justify-content:center;gap:22px;background-image:linear-gradient(rgba(14,12,14,.62),rgba(14,12,14,.62)),url(/assets/ui/rotate.webp)}
+#rot b{font-size:24px;font-weight:900}#rot svg{width:76px;height:76px;animation:bur 2.2s ease-in-out infinite}@keyframes bur{0%,25%{transform:rotate(90deg)}65%,100%{transform:rotate(0)}}
+@media (orientation:landscape) and (max-height:480px) and (pointer:coarse) and (min-aspect-ratio:13/10){#rot{display:flex}}
+@media (prefers-reduced-motion:reduce){#rot svg,.bar i{animation:none}}
+.scr button:focus-visible,.a:focus-visible{outline:3px solid #58b7ff;outline-offset:2px}
 </style>
 </head>
 <body>
 <div id="stage" style="--sb:env(safe-area-inset-bottom)">
   <canvas id="cv" aria-label="Haydash o'yini"></canvas>
 
-  <div class="h" id="stat"><div id="clock">16:42</div><div><b>$</b> <span id="cash">45,210</span></div><div id="stars" role="img" aria-label="Yulduzlar"><i>★</i><i>★</i><i>★</i><i>★</i><i>★</i></div></div>
+  <div class="h g" id="top"><span id="clock">18:34</span><span><b>$</b><span id="cash">45,210</span></span><span id="stars" role="img" aria-label="Yulduzlar"><i>★</i><i>★</i><i>★</i><i>★</i><i>★</i></span></div>
   <button class="b" id="gear" aria-label="Sozlamalar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <div class="h g" id="toast" role="status"></div>
   <div class="h g" id="hint">Burish: ekranni chapga yoki o'ngga suring</div>
   <div class="h" id="wheel"><i></i></div>
 
-  <div class="h g" id="street">Amir Temur shoh ko'chasi</div>
+  <div class="h g" id="place"><span id="street">Shahrixon ko'chasi</span><span id="area">Shahrixon markazi</span></div>
   <button class="h" id="mapw" aria-label="Xarita shaklini almashtirish"><canvas id="map" width="240" height="240"></canvas><span id="bars" aria-hidden="true"><span><i id="bH" style="background:#5fb45c"></i></span><span><i id="bN" style="background:#3f8fc9"></i></span><span><i id="bF" style="background:#c98a2e"></i></span></span></button>
   <button class="b p" id="gaz">GAZ</button><button class="b p" id="tormoz">TORMOZ</button>
   <button class="b p" id="drift">DRIFT</button><button class="b p" id="nitro">NITRO</button>
-  <button class="b s" id="fara">Fara</button><button class="b s" id="tushish">Tushish</button>
+  <button class="b s" id="fara">Fara</button><button class="b a" id="tushish">Mashinadan tushish</button><button class="b a" id="taksi" hidden>Taksi chaqirish · $60</button>
   <div class="g" id="prnd" role="group" aria-label="Uzatma"><button data-g="P">P</button><button data-g="R">R</button><button data-g="N">N</button><button data-g="D">D</button></div>
   <div class="h" id="dial"></div>
 
   <div id="menu" hidden><div class="card">
     <h2>Sozlamalar</h2>
+    <div class="r"><span>Mashina</span><button id="mG">Garaj</button></div>
     <div class="r"><span>Ob-havo</span><button id="mW">Bulutli</button></div>
     <div class="r"><span>Davlat raqami</span><button id="mP">Yoqilgan</button></div>
     <div class="r"><label for="mT">Raqam matni</label><input id="mT" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
@@ -100,33 +138,48 @@ html,body{height:100%;background:#15171a;color:#fff;overflow:hidden;overscroll-b
     <button class="pri" id="mX">Davom etish</button>
   </div></div>
 
-  <div id="load">Shahar yuklanmoqda…</div>
+  <div id="fade"><span id="fadeT"></span></div>
+  <div class="scr img" id="title" hidden>
+    <div class="brand"><span class="sd" aria-hidden="true">SD</span><b>SHAHRIXON<br>DRIVE</b></div>
+    <div class="acts"><button class="pri" id="tP">Mashinaga o'tirish</button><button id="tG">Garaj 16 / 19</button><button id="tH">Qanday o'ynaladi</button></div>
+  </div>
+  <div class="scr" id="garage" hidden>
+    <div><div id="gN">Garaj 16 / 19</div><div id="gC">Sparto</div><div class="sp"><span>Tezlik <b id="gV"></b></span><span>0–100 <b id="gA"></b></span></div></div>
+    <div class="nav"><button id="gL" aria-label="Oldingi mashina">‹</button><button class="pri" id="gP">Mashinaga o'tirish</button><button id="gR" aria-label="Keyingi mashina">›</button></div>
+  </div>
+  <div class="scr" id="help" hidden><h2>Qanday o'ynaladi</h2>
+    <div class="two"><div><div class="img" style="background-image:url(/assets/ui/driving-hud.webp)"></div><p>GAZ va TORMOZ bilan yuring, ekranni chapga yoki o'ngga surib buring. Ko'k chiziq manzilga olib boradi. N — qolgan nitro.</p></div>
+    <div><div class="img" style="background-image:url(/assets/ui/third-person.webp)"></div><p>To'xtab, “Mashinadan tushish”ni bosing va piyoda yuring. Uzoqqa borish uchun “Taksi chaqirish”ni bosing.</p></div></div>
+    <button class="pri" id="hX">Tushunarli</button></div>
+  <div id="load" class="img"><div class="brand"><span class="sd" aria-hidden="true">SD</span><b>SHAHRIXON<br>DRIVE</b></div><div>Shahrixon yuklanmoqda…<div class="bar"><i></i></div></div></div>
   <div id="fb" hidden role="alert"><h1 id="fbT">3D grafika ochilmadi</h1><p id="fbP"></p><code id="fbC"></code><button id="fbR">Qayta urinish</button><a href="/">Bosh sahifa</a></div>
 </div>
+<div id="rot" class="img" role="alert"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><rect x="14" y="5" width="20" height="38" rx="4"/><path d="M21 38h6" stroke-linecap="round"/></svg><b>Telefonni aylantiring</b></div>
 <script>
 // Zaxira ekran: modul yuklanmasa, WebGL bo'lmasa yoki kontekst yo'qolsa ham ishlaydi (qora ekran bo'lmaydi).
 (function(){
   var $=function(i){return document.getElementById(i)};
-  window.DRIVE_V="1.1.1";
+  window.DRIVE_V="1.2.0";
   window.driveFail=function(code,msg){
     window.__driveFailed=code;$("load").hidden=true;$("fb").hidden=false;$("fbC").textContent=code;
     $("fbP").textContent=msg||"Telefoningiz yoki brauzer WebGL 2 ni ochmadi. Boshqa ilovalarni yoping va qayta urinib ko'ring. iPhone'da iOS 15 yoki yangirog'i kerak.";
   };
   $("fbR").onclick=function(){location.reload()};
-  window.addEventListener("error",function(e){if(e.target&&/telegram/.test(e.target.src||""))return;if(!window.__driveReady)driveFail(e.message?("JS: "+e.message).slice(0,160):"FAYL_YUKLANMADI","O'yin ishga tushmadi. Internetni tekshirib, qayta urinib ko'ring.")},true);
+  window.addEventListener("error",function(e){if(e.target&&/telegram/.test(e.target.src||""))return;if(e.target&&e.target.tagName&&e.target.tagName!=="SCRIPT")return; /* rasm yuklanmasa ham o'yin ishlayveradi */if(!window.__driveReady)driveFail(e.message?("JS: "+e.message).slice(0,160):"FAYL_YUKLANMADI","O'yin ishga tushmadi. Internetni tekshirib, qayta urinib ko'ring.")},true);
   window.addEventListener("unhandledrejection",function(e){if(!window.__driveReady)driveFail(("JS: "+(e.reason&&e.reason.message||e.reason)).slice(0,160),"O'yin ishga tushmadi. Internetni tekshirib, qayta urinib ko'ring.")});
   setTimeout(function(){if(!window.__driveReady&&!window.__driveFailed)driveFail("VAQT_TUGADI","O'yin juda uzoq yuklanyapti. Internetni tekshirib, qayta urinib ko'ring.")},25000);
-  function fit(){var s=$("stage");s.style.setProperty("--u",Math.min(s.clientWidth/390,1.35)+"px")}
+  function fit(){var s=$("stage");s.style.setProperty("--u",Math.max(.74,Math.min(s.clientWidth/390,s.clientHeight/600,1.35))+"px")}
   fit();addEventListener("resize",fit);
   ["gesturestart","contextmenu","dblclick"].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault()},{passive:false})});
   // Telegram skripti kechiksa yoki bloklansa ham o'yin kutmaydi
   var t=document.createElement("script");t.async=true;t.src="https://telegram.org/js/telegram-web-app.js";t.onerror=function(e){if(e&&e.stopPropagation)e.stopPropagation()};
   t.onload=function(){try{var W=window.Telegram&&Telegram.WebApp;if(!W||!W.initData)return;W.ready();W.expand();W.disableVerticalSwipes&&W.disableVerticalSwipes();W.setHeaderColor&&W.setHeaderColor("#23262a");
+    var sa=function(){var c=W.contentSafeAreaInset||{},d=W.safeAreaInset||{};$("stage").style.setProperty("--tg",((c.top||0)+(d.top||0))+"px");dispatchEvent(new Event("resize"))};sa();W.onEvent&&["safeAreaChanged","contentSafeAreaChanged","viewportChanged"].forEach(function(n){W.onEvent(n,sa)});
     W.BackButton.show();W.BackButton.onClick(function(){location.href="/#games"})}catch(e){}};
   setTimeout(function(){document.head.appendChild(t)},0);
   if("serviceWorker" in navigator&&!window.TelegramWebviewProxy&&!/tgWebApp/.test(location.hash))navigator.serviceWorker.register("/sw.js").catch(function(){});
 })();
 </script>
-<script type="module" src="./game.js?v=1.1.1"></script>
+<script type="module" src="./game.js?v=1.2.0"></script>
 </body>
 </html>
