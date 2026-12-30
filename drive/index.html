@@ -14,8 +14,13 @@ html,body{height:100%;background:#15171a;color:#fff;overflow:hidden;overscroll-b
 @media (max-width:500px){#stage{width:100vw}}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .h{position:absolute;z-index:3;pointer-events:none}
-.g{background:rgba(22,24,27,.74)}
-#stat{top:calc(10px + env(safe-area-inset-top) + var(--tg,0px));right:calc(var(--u)*10);width:calc(var(--u)*104);border-radius:0 calc(var(--u)*5) calc(var(--u)*5) 0;background:linear-gradient(90deg,rgba(22,24,27,0),rgba(22,24,27,.82) 48%);text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.g{background:rgba(18,20,23,.80)}
+/* yozuvlar ortidagi yengil qoraytirish: tepada va pastda */
+#stage::before,#stage::after{content:"";position:absolute;left:0;right:0;z-index:2;pointer-events:none}
+#stage::before{top:0;height:calc(var(--u)*128);background:linear-gradient(180deg,rgba(12,14,17,.36),rgba(12,14,17,0))}
+#stage::after{bottom:0;height:calc(var(--sb) + var(--u)*215);background:linear-gradient(0deg,rgba(12,14,17,.58),rgba(12,14,17,.30) 58%,rgba(12,14,17,0))}
+#stat,#street,#prnd,.b{text-shadow:0 1px 2px rgba(0,0,0,.55)}.b.on{text-shadow:none}
+#stat{top:calc(10px + env(safe-area-inset-top) + var(--tg,0px));right:calc(var(--u)*10);width:calc(var(--u)*104);border-radius:0 calc(var(--u)*5) calc(var(--u)*5) 0;background:linear-gradient(90deg,rgba(18,20,23,0),rgba(18,20,23,.88) 46%);text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
 #stat>div{padding:calc(var(--u)*5) calc(var(--u)*7);font-size:calc(var(--u)*14);line-height:1.15}
 #stat>div+div{border-top:1px solid rgba(255,255,255,.17)}
 #stat b{color:#5fcf6a;font-weight:700}
@@ -27,7 +32,7 @@ html,body{height:100%;background:#15171a;color:#fff;overflow:hidden;overscroll-b
 #bars{display:flex;gap:2px;height:calc(var(--u)*4);margin-top:calc(var(--u)*4)}
 #bars span{flex:1;background:rgba(0,0,0,.55);overflow:hidden}#bars span:first-child{flex:2}
 #bars i{display:block;height:100%;width:100%;transform-origin:0 50%}
-.b{position:absolute;z-index:4;border:1px solid rgba(255,255,255,.34);background:rgba(28,30,33,.72);color:#fff;border-radius:50%;font-family:inherit;font-weight:600;font-size:calc(var(--u)*11);line-height:1;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none}
+.b{position:absolute;z-index:4;border:1px solid rgba(255,255,255,.34);background:rgba(20,22,25,.74);color:#fff;border-radius:50%;font-family:inherit;font-weight:600;font-size:calc(var(--u)*11);line-height:1;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none}
 .b.on{background:rgba(255,255,255,.9);color:#15171a}
 .b:focus-visible,#prnd button:focus-visible,#menu button:focus-visible{outline:2px solid #58b7ff;outline-offset:2px}
 .p{width:calc(var(--u)*54);height:calc(var(--u)*54)}
@@ -41,7 +46,7 @@ html,body{height:100%;background:#15171a;color:#fff;overflow:hidden;overscroll-b
 #dial{right:calc(var(--u)*6);bottom:calc(var(--sb) + var(--u)*6);width:calc(var(--u)*110);pointer-events:auto}
 #dial svg{display:block;width:100%}
 #prnd{position:absolute;z-index:4;left:calc(var(--u)*222);transform:translateX(-50%);bottom:calc(var(--sb) + var(--u)*131);display:flex;border-radius:calc(var(--u)*5);overflow:hidden}
-#prnd button{border:0;background:none;color:rgba(255,255,255,.42);font-family:inherit;font-weight:700;font-size:calc(var(--u)*14);line-height:1;width:calc(var(--u)*25);height:calc(var(--u)*38);touch-action:none}
+#prnd button{border:0;background:none;color:rgba(255,255,255,.55);font-family:inherit;font-weight:700;font-size:calc(var(--u)*14);line-height:1;width:calc(var(--u)*25);height:calc(var(--u)*38);touch-action:none}
 #prnd button.on{color:#fff}
 #gear{top:calc(10px + env(safe-area-inset-top) + var(--tg,0px));left:calc(var(--u)*10);width:44px;height:44px}
 #gear svg{width:20px;height:20px}
@@ -102,7 +107,7 @@ html,body{height:100%;background:#15171a;color:#fff;overflow:hidden;overscroll-b
 // Zaxira ekran: modul yuklanmasa, WebGL bo'lmasa yoki kontekst yo'qolsa ham ishlaydi (qora ekran bo'lmaydi).
 (function(){
   var $=function(i){return document.getElementById(i)};
-  window.DRIVE_V="1.1.0";
+  window.DRIVE_V="1.1.1";
   window.driveFail=function(code,msg){
     window.__driveFailed=code;$("load").hidden=true;$("fb").hidden=false;$("fbC").textContent=code;
     $("fbP").textContent=msg||"Telefoningiz yoki brauzer WebGL 2 ni ochmadi. Boshqa ilovalarni yoping va qayta urinib ko'ring. iPhone'da iOS 15 yoki yangirog'i kerak.";
@@ -122,6 +127,6 @@ html,body{height:100%;background:#15171a;color:#fff;overflow:hidden;overscroll-b
   if("serviceWorker" in navigator&&!window.TelegramWebviewProxy&&!/tgWebApp/.test(location.hash))navigator.serviceWorker.register("/sw.js").catch(function(){});
 })();
 </script>
-<script type="module" src="./game.js?v=1.1.0"></script>
+<script type="module" src="./game.js?v=1.1.1"></script>
 </body>
 </html>
