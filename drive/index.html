@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#23262a">
+<meta name="theme-color" content="#14121c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Shahrixon Drive</title>
 <meta name="description" content="Shahrixon Drive — Shahrixon ko'chalarida mashina haydash o'yini">
@@ -15,151 +15,137 @@
 <link rel="apple-touch-icon" href="/icons/sd-180.png">
 <link rel="preload" as="image" href="/assets/ui/loading.webp">
 <style>
+@font-face{font-family:Archivo;src:url(./font/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;background:#15171a;color:#fff;overflow:hidden;overscroll-behavior:none;font-family:-apple-system,BlinkMacSystemFont,Roboto,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
-/* Sahna: telefonda to'liq ekran, 1:1 va keng oynada kvadratgacha, o'rtada */
-#stage{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:min(100vw,100vh);width:min(100vw,100dvh);--u:1px;overflow:hidden;background:#8d9499}
-#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.h{position:absolute;z-index:3;pointer-events:none}
-.g{background:rgba(18,20,23,.80)}
-/* yozuvlar ortidagi yengil qoraytirish: tepada va pastda */
-#stage::before,#stage::after{content:"";position:absolute;left:0;right:0;z-index:2;pointer-events:none}
-#stage::before{top:0;height:calc(var(--u)*84);background:linear-gradient(180deg,rgba(12,14,17,.40),rgba(12,14,17,0))}
-#stage::after{bottom:0;height:calc(var(--sb) + var(--u)*215);background:linear-gradient(0deg,rgba(12,14,17,.58),rgba(12,14,17,.30) 58%,rgba(12,14,17,0))}
-#top,#street,#prnd,.b{text-shadow:0 1px 2px rgba(0,0,0,.55)}.b.on{text-shadow:none}
-#top{top:calc(8px + env(safe-area-inset-top) + var(--tg,0px));right:calc(var(--u)*8);height:calc(var(--u)*30);display:flex;align-items:center;gap:calc(var(--u)*9);padding:0 calc(var(--u)*10);border-radius:calc(var(--u)*6);font-size:calc(var(--u)*13);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-#top b{color:#5fcf6a}
-#stars{letter-spacing:0;font-size:calc(var(--u)*11);color:rgba(255,255,255,.26)}#stars i{font-style:normal}#stars i.on{color:#ffd257}
-#place{left:calc(var(--u)*10);bottom:calc(var(--sb) + var(--u)*131);font-size:calc(var(--u)*11.5);font-weight:600;padding:calc(var(--u)*5) calc(var(--u)*6);border-radius:calc(var(--u)*4);max-width:calc(var(--u)*160);white-space:nowrap;line-height:1.3}#place #street,#area{display:block;overflow:hidden;text-overflow:ellipsis}#area{display:block;font-size:calc(var(--u)*10);font-weight:500;color:#c3c8cd}
-#mapw{left:calc(var(--u)*10);bottom:calc(var(--sb) + var(--u)*10);width:calc(var(--u)*92);pointer-events:auto;border:0;background:none;padding:0;display:block}
-#map{display:block;width:100%;aspect-ratio:1/1;border-radius:calc(var(--u)*4);background:#26292d}
-#mapw.round #map{border-radius:50%}
-#bars{display:flex;gap:2px;height:calc(var(--u)*4);margin-top:calc(var(--u)*4)}
-#bars span{flex:1;background:rgba(0,0,0,.55);overflow:hidden}#bars span:first-child{flex:2}
-#bars i{display:block;height:100%;width:100%;transform-origin:0 50%}
-.b{position:absolute;z-index:4;border:1px solid rgba(255,255,255,.34);background:rgba(20,22,25,.74);color:#fff;border-radius:50%;font-family:inherit;font-weight:600;font-size:calc(var(--u)*11);line-height:1;display:flex;align-items:center;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none}
-.b.on{background:rgba(255,255,255,.9);color:#15171a}
-.b:focus-visible,#prnd button:focus-visible,#menu button:focus-visible{outline:2px solid #58b7ff;outline-offset:2px}
-.p{width:calc(var(--u)*54);height:calc(var(--u)*54)}
-#gaz{left:calc(var(--u)*110);bottom:calc(var(--sb) + var(--u)*70)}
-#tormoz{left:calc(var(--u)*110);bottom:calc(var(--sb) + var(--u)*9);font-size:calc(var(--u)*10)}
-#drift{right:calc(var(--u)*118);bottom:calc(var(--sb) + var(--u)*70)}
-#nitro{right:calc(var(--u)*118);bottom:calc(var(--sb) + var(--u)*9)}
-.s{width:calc(var(--u)*48);height:calc(var(--u)*48);right:calc(var(--u)*10)}
-#fara{bottom:calc(var(--sb) + var(--u)*126)}
-.a{right:calc(var(--u)*10);height:max(38px,calc(var(--u)*38));padding:0 calc(var(--u)*13);border-radius:calc(var(--u)*7);font-size:max(11.5px,calc(var(--u)*12))}
-#tushish{bottom:calc(var(--sb) + var(--u)*182)}
-#taksi{bottom:calc(var(--sb) + var(--u)*182 + max(38px,var(--u)*38) + 9px);background:#f2b20f;color:#15171a;border-color:transparent;text-shadow:none}
-#dial{right:calc(var(--u)*6);bottom:calc(var(--sb) + var(--u)*6);width:calc(var(--u)*110);pointer-events:auto}
-#dial svg{display:block;width:100%}
-#prnd{position:absolute;z-index:4;left:57%;transform:translateX(-50%);bottom:calc(var(--sb) + var(--u)*131);display:flex;border-radius:calc(var(--u)*5);overflow:hidden}
-@media (min-aspect-ratio:4/5){#prnd{left:50%;bottom:calc(var(--sb) + var(--u)*12)}}
-#prnd button{border:0;background:none;color:rgba(255,255,255,.55);font-family:inherit;font-weight:700;font-size:calc(var(--u)*14);line-height:1;width:calc(var(--u)*25);height:calc(var(--u)*38);touch-action:none}
-#prnd button.on{color:#fff}
-#gear{top:calc(8px + env(safe-area-inset-top) + var(--tg,0px));left:calc(var(--u)*10);width:40px;height:40px}
-#gear svg{width:20px;height:20px}
-#toast{left:50%;transform:translateX(-50%);top:calc(62px + env(safe-area-inset-top) + var(--tg,0px));padding:8px 13px;border-radius:5px;font-size:13px;font-weight:600;opacity:0;transition:opacity .2s;text-align:center;max-width:76%}
-#toast.on{opacity:1}
-#wheel{width:calc(var(--u)*96);height:3px;border-radius:2px;background:rgba(255,255,255,.28);opacity:0;transition:opacity .15s}
-#wheel i{position:absolute;left:50%;top:-5px;width:13px;height:13px;margin-left:-6.5px;border-radius:50%;background:#fff}
-#hint{left:50%;transform:translateX(-50%);top:24%;font-size:13px;font-weight:600;padding:8px 12px;border-radius:5px;white-space:nowrap;transition:opacity .4s}
-#menu{position:absolute;z-index:8;inset:0;background:rgba(12,13,15,.62);display:flex;align-items:center;justify-content:center;padding:16px}
+:root{--bg:#14121c;--ln:rgba(255,255,255,.16);--ye:#f3c13f;--pk:#e8435f;--gl:rgba(24,22,36,.74)}
+html,body{height:100%;background:var(--bg);color:#fff;overflow:hidden;overscroll-behavior:none;font-family:Archivo,-apple-system,BlinkMacSystemFont,Roboto,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+button{font-family:inherit;color:inherit;border:0;background:none;line-height:1.1}
 [hidden]{display:none!important}
-#menu .card{width:100%;max-width:320px;background:#212428;border-radius:8px;padding:16px;touch-action:auto}
-#menu h2{font-size:17px;margin-bottom:8px}
-#menu .r{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;border-top:1px solid rgba(255,255,255,.1);font-size:14.5px}
-#menu button{min-height:40px;min-width:86px;border:0;border-radius:6px;background:#3a3f45;color:#fff;font-family:inherit;font-weight:600;font-size:14px;line-height:1;padding:0 12px}
-#menu button.pri{width:100%;background:#fff;color:#15171a;margin-top:12px;min-height:46px}
-#menu input{width:136px;min-height:40px;border-radius:6px;border:1px solid #5a6068;background:#15171a;color:#fff;font-family:inherit;font-weight:600;font-size:16px;line-height:1;padding:0 9px;-webkit-user-select:text;user-select:text;text-transform:uppercase}
-#load,#fb{position:absolute;z-index:10;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:26px;gap:12px}
-#load{background:#8d9499;color:#1b1e21;font-weight:700;font-size:16px}
-#fb{background:#d9dcde;color:#1b1e21;z-index:20}
-#fb h1{font-size:21px;line-height:1.25}#fb p{font-size:15px;line-height:1.5;max-width:32ch}
-#fb code{font-size:12px;color:#5b6167;max-width:100%;overflow-wrap:anywhere}
-#fb button,#fb a{min-height:46px;min-width:190px;border-radius:6px;border:0;background:#1b1e21;color:#fff;font-family:inherit;font-weight:700;font-size:15px;line-height:46px;text-decoration:none}
-#fb a{background:none;color:#1b1e21;border:1px solid #1b1e21;line-height:44px}
-/* yurish paytidan boshqa ekranlarda boshqaruv tugmalari yashirin */
-#stage:not(.play)>.h:not(#toast),#stage:not(.play)>.b,#stage:not(.play)>#prnd{display:none}
-.scr{position:absolute;inset:0;z-index:9;color:#fff;touch-action:manipulation}
-.img{background:#1b1713 center/cover no-repeat}
-#load{background-image:linear-gradient(180deg,rgba(14,12,14,.55),rgba(14,12,14,.05) 34%,rgba(14,12,14,.1) 58%,rgba(14,12,14,.86)),url(/assets/ui/loading.webp);color:#fff}
-#title{background-image:linear-gradient(180deg,rgba(14,12,14,.55),rgba(14,12,14,.05) 34%,rgba(14,12,14,.1) 52%,rgba(14,12,14,.9)),url(/assets/ui/loading.webp);display:flex;flex-direction:column;justify-content:space-between;padding:calc(env(safe-area-inset-top) + var(--tg,0px) + 7%) 7% calc(var(--sb) + 6%)}
-#load{justify-content:space-between;padding:calc(env(safe-area-inset-top) + var(--tg,0px) + 7%) 7% calc(var(--sb) + 8%);text-align:left;align-items:stretch}
-.brand{display:flex;align-items:center;gap:12px}
-.sd{flex:none;width:54px;height:54px;border-radius:13px;background:#f2b20f;color:#15171a;display:grid;place-items:center;font-size:25px;font-weight:900;letter-spacing:-1px;line-height:1}
-.brand b{font-size:clamp(25px,8.4vmin,40px);font-weight:900;line-height:.98;letter-spacing:-.5px;text-shadow:0 2px 10px rgba(0,0,0,.5)}
-.bar{height:4px;border-radius:2px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;width:40%;background:#f2b20f;animation:yur 1.2s ease-in-out infinite alternate}@keyframes yur{from{transform:translateX(-40%)}to{transform:translateX(190%)}}
-.scr button{font-family:inherit;font-weight:800;font-size:16px;line-height:1.1;border:0;border-radius:10px;min-height:52px;padding:0 16px;color:#fff;background:rgba(32,35,40,.86)}
-.scr button.pri{background:#f2b20f;color:#15171a}
-.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:460px;width:100%;margin:0 auto}.acts .pri{grid-column:1/-1}
-#garage{display:flex;flex-direction:column;justify-content:space-between;padding:calc(env(safe-area-inset-top) + var(--tg,0px) + 16px) 16px calc(var(--sb) + 18px);touch-action:none;background:linear-gradient(180deg,rgba(14,12,14,.6),transparent 26%,transparent 62%,rgba(14,12,14,.85))}
-#garage *{pointer-events:none}#garage button{pointer-events:auto}
-#gN{font-size:14px;font-weight:700;color:#f2b20f}#gC{font-size:30px;font-weight:900;line-height:1.1}
-.sp{display:flex;gap:20px;margin-top:6px;font-size:13px;color:#d3d7db}.sp b{color:#fff}
-.nav{display:grid;grid-template-columns:56px 1fr 56px;gap:10px;max-width:460px;width:100%;margin:0 auto}.nav button{padding:0;font-size:22px}.nav .pri{font-size:16px}
-#help{background:#17191c;overflow:auto;padding:calc(env(safe-area-inset-top) + var(--tg,0px) + 16px) 16px calc(var(--sb) + 18px);touch-action:pan-y}
-#help h2{font-size:20px;margin-bottom:12px}#help .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media (max-width:460px) and (min-height:600px){#help .two{grid-template-columns:1fr}#help .img{aspect-ratio:16/11}}
-#help .img{aspect-ratio:1;border-radius:10px}#help p{font-size:14px;line-height:1.45;margin:8px 0 4px;color:#dde0e3}#help button{width:100%;margin-top:12px}
-#fade{position:absolute;inset:0;z-index:7;background:#0c0d0f;display:grid;place-items:center;font-size:18px;font-weight:800;opacity:0;pointer-events:none;transition:opacity .35s}#fade.on{opacity:1;pointer-events:auto}
-/* telefon yonboshlaganda */
-#rot{display:none;position:fixed;inset:0;z-index:30;color:#fff;align-items:center;justify-content:center;gap:22px;background-image:linear-gradient(rgba(14,12,14,.62),rgba(14,12,14,.62)),url(/assets/ui/rotate.webp)}
-#rot b{font-size:24px;font-weight:900}#rot svg{width:76px;height:76px;animation:bur 2.2s ease-in-out infinite}@keyframes bur{0%,25%{transform:rotate(90deg)}65%,100%{transform:rotate(0)}}
-@media (orientation:landscape) and (max-height:480px) and (pointer:coarse) and (min-aspect-ratio:13/10){#rot{display:flex}}
-@media (prefers-reduced-motion:reduce){#rot svg,.bar i{animation:none}}
-.scr button:focus-visible,.a:focus-visible{outline:3px solid #58b7ff;outline-offset:2px}
+#stage{position:fixed;inset:0;--u:1px;--sb:env(safe-area-inset-bottom);--sl:max(calc(var(--u)*12),env(safe-area-inset-left));--sr:max(calc(var(--u)*12),env(safe-area-inset-right));--tp:calc(max(calc(var(--u)*10),env(safe-area-inset-top)) + var(--tg,0px));--bt:calc(var(--u)*12 + var(--sb));overflow:hidden;background:#3b2f3a}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+svg{display:block}
+.wx{font-stretch:125%;font-weight:800}
+/* ---- haydash oynasi ---- */
+.h{position:absolute;z-index:3;touch-action:none}
+.g{background:var(--gl);border-radius:calc(var(--u)*11)}
+#stage:not(.play) .h{display:none}
+#mapw{left:var(--sl);top:var(--tp);width:calc(var(--u)*104);height:calc(var(--u)*104);border:2px solid rgba(255,255,255,.28);border-radius:calc(var(--u)*13);overflow:hidden}
+#map{display:block;width:100%;height:100%}
+#place{left:var(--sl);top:calc(var(--tp) + var(--u)*109);padding:calc(var(--u)*5) calc(var(--u)*9);font-size:calc(var(--u)*12.5);font-weight:650;white-space:nowrap;max-width:44vw;overflow:hidden;text-overflow:ellipsis}
+#sig{left:var(--sl);top:calc(var(--tp) + var(--u)*139);display:flex}
+.cl button{width:calc(var(--u)*42);height:calc(var(--u)*42);display:grid;place-items:center;border-radius:calc(var(--u)*11)}.cl svg{width:calc(var(--u)*21);height:calc(var(--u)*21)}.cl button.on{background:var(--pk)}#sig button.on{background:#d98d18}
+.st{bottom:var(--bt);width:calc(var(--u)*80);height:calc(var(--u)*80);display:grid;place-items:center;border:2px solid rgba(255,255,255,.2);border-radius:calc(var(--u)*17)}.st svg{width:calc(var(--u)*34);height:calc(var(--u)*34)}
+.st.on{background:rgba(255,255,255,.34)}
+#stL{left:var(--sl)}#stR{left:calc(var(--sl) + var(--u)*88)}
+.pd{bottom:var(--bt);width:calc(var(--u)*80);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*4);border-radius:calc(var(--u)*17);font-size:calc(var(--u)*13);font-weight:650;border:2px solid rgba(255,190,200,.36)}.pd svg{width:calc(var(--u)*28);height:calc(var(--u)*28)}
+#gaz{right:var(--sr);height:calc(var(--u)*92);background:rgba(228,62,92,.86)}#tormoz{right:calc(var(--sr) + var(--u)*88);height:calc(var(--u)*80);background:rgba(170,44,66,.72)}
+#gaz.on,#tormoz.on{filter:brightness(1.3)}
+#sp{left:50%;transform:translateX(-50%);bottom:var(--bt);display:flex;align-items:center;gap:calc(var(--u)*9);padding:calc(var(--u)*5) calc(var(--u)*11) calc(var(--u)*5) calc(var(--u)*6);white-space:nowrap;font-variant-numeric:tabular-nums}
+#lim{width:calc(var(--u)*35);height:calc(var(--u)*35);border-radius:50%;background:#fff;border:calc(var(--u)*4.4) solid #c32025;color:#111;display:grid;place-items:center;font-weight:800;font-size:calc(var(--u)*13)}#lim.over{animation:lim .5s steps(2) infinite}@keyframes lim{50%{background:#ffb3b3}}
+#sv{width:calc(var(--u)*94)}#sv>div{display:flex;align-items:baseline;justify-content:flex-end;gap:calc(var(--u)*6)}#dS{font-size:calc(var(--u)*24);line-height:1}#sv small{font-size:calc(var(--u)*11);color:#d8d6e2}
+#sv>#rb{display:block}#rb{height:calc(var(--u)*4);border-radius:3px;background:rgba(255,255,255,.26);margin-top:calc(var(--u)*3);overflow:hidden}#rb i{display:block;height:100%;background:#fff;transform-origin:0 50%}
+#gf{font-size:calc(var(--u)*11.5);font-weight:650;display:flex;flex-direction:column;align-items:center;min-width:calc(var(--u)*46)}#dG{font-size:calc(var(--u)*14)}#gf span{display:flex;align-items:center;gap:calc(var(--u)*4)}#gf svg{width:calc(var(--u)*13);height:calc(var(--u)*13)}#gf .low{color:#ff8f8f}
+#top{right:var(--sr);top:var(--tp);display:flex;gap:calc(var(--u)*7)}#top button{width:calc(var(--u)*38);height:calc(var(--u)*38);border-radius:50%;background:var(--gl);display:grid;place-items:center}#top svg{width:calc(var(--u)*18);height:calc(var(--u)*18)}#top .on{background:var(--pk)}
+.pl{right:var(--sr);padding:calc(var(--u)*6) calc(var(--u)*11);font-size:calc(var(--u)*13);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+#cash{top:calc(var(--tp) + var(--u)*45)}
+#tushish{top:calc(var(--tp) + var(--u)*78);min-height:calc(var(--u)*42);font-size:calc(var(--u)*13.5);padding:0 calc(var(--u)*14)}
+#lamp{right:var(--sr);top:calc(var(--tp) + var(--u)*128);display:flex}
+#nitro{right:calc(var(--sr) + var(--u)*176);bottom:var(--bt);width:calc(var(--u)*50);height:calc(var(--u)*50);border-radius:50%;font-size:calc(var(--u)*11);font-weight:750;border:2px solid rgba(124,196,255,.6);background:conic-gradient(rgba(62,140,220,.8) var(--n,100%),var(--gl) 0)}#nitro.on{filter:brightness(1.4)}
+#info{left:50%;transform:translateX(-50%);top:var(--tp);padding:calc(var(--u)*8) calc(var(--u)*13);font-size:calc(var(--u)*13.5);font-weight:700;white-space:nowrap;text-align:center}
+#toast{position:absolute;z-index:12;left:50%;transform:translateX(-50%);top:calc(var(--tp) + var(--u)*46);padding:9px 14px;font-size:14px;font-weight:650;opacity:0;transition:opacity .2s;text-align:center;max-width:min(70vw,420px);pointer-events:none;background:rgba(20,18,28,.92)}#toast.on{opacity:1}
+/* piyoda */
+#joy{left:calc(var(--sl) + var(--u)*2);bottom:var(--bt);width:calc(var(--u)*124);height:calc(var(--u)*124);border-radius:50%;background:rgba(40,38,52,.52);border:2px solid rgba(255,255,255,.22)}#joy i{position:absolute;left:50%;top:50%;width:calc(var(--u)*54);height:calc(var(--u)*54);margin:calc(var(--u)*-27);border-radius:50%;background:#f4f1f4}
+#sakra{right:var(--sr);bottom:var(--bt);width:calc(var(--u)*68);height:calc(var(--u)*68);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*3);font-size:calc(var(--u)*11.5);font-weight:650;border:2px solid rgba(255,255,255,.2)}#sakra svg{width:calc(var(--u)*24);height:calc(var(--u)*24)}
+#acts{left:50%;transform:translateX(-50%);bottom:var(--bt);display:flex;gap:calc(var(--u)*8)}#acts button{height:calc(var(--u)*44);padding:0 calc(var(--u)*13);font-size:calc(var(--u)*13.5);font-weight:700;white-space:nowrap}
+#wheel{width:calc(var(--u)*96);height:3px;border-radius:2px;background:rgba(255,255,255,.28);opacity:0;pointer-events:none}#wheel i{position:absolute;left:50%;top:-5px;width:13px;height:13px;margin-left:-6.5px;border-radius:50%;background:#fff}
+@media (max-aspect-ratio:1/1){#sp{bottom:calc(var(--bt) + var(--u)*104)}#nitro{right:var(--sr);bottom:calc(var(--bt) + var(--u)*102)}#info{top:calc(var(--tp) + var(--u)*188);left:50%}#acts{bottom:calc(var(--bt) + var(--u)*136)}#toast{top:calc(var(--tp) + var(--u)*228)}.st,.pd{width:calc(var(--u)*78)}#stR{left:calc(var(--sl) + var(--u)*84)}#tormoz{right:calc(var(--sr) + var(--u)*84)}}
+/* ---- ekranlar ---- */
+.scr{position:absolute;inset:0;z-index:9}
+.adr{height:16px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='16'%3E%3Cpath fill='%23262135' d='M0 0h72v16H0z'/%3E%3Cpath fill='%23b8324f' d='M0 0h10l-5 4 5 4-5 4 5 4H0z'/%3E%3Cpath fill='%23efe6cf' d='M12 0h9l-5 4 5 4-5 4 5 4h-9l-5-4 5-4-5-4z'/%3E%3Cpath fill='%233a57a6' d='M26 0h12l-5 4 5 4-5 4 5 4H26l-5-4 5-4-5-4z'/%3E%3Cpath fill='%23f0b63a' d='M43 0h8l-5 4 5 4-5 4 5 4h-8l-5-4 5-4-5-4z'/%3E%3Cpath fill='%233d8a63' d='M56 0h11l-5 4 5 4-5 4 5 4H56l-5-4 5-4-5-4z'/%3E%3C/svg%3E") 0 0/72px 16px}
+.lg{display:flex;align-items:center;gap:9px}.lg svg{width:76px;flex:none}.wd{font-weight:850;font-stretch:112%;font-size:16px;line-height:1.08;letter-spacing:.2px;transform:skewX(-9deg);display:block}.wd i{font-style:normal;color:var(--ye);display:block}
+#load{background:var(--bg);display:flex;flex-direction:column;align-items:center;text-align:center}
+#load .pic{width:100%;flex:0 1 46%;background:url(/assets/ui/loading.webp) center 42%/cover;-webkit-mask:linear-gradient(#000 78%,transparent);mask:linear-gradient(#000 78%,transparent)}
+.big svg{width:min(56vw,30vh,250px);margin:auto}.big .wd{font-size:clamp(22px,6.6vw,34px);margin-top:10px;white-space:nowrap}.big .wd i{display:inline}
+#load p{font-weight:700;font-size:18px;margin:22px 0 14px}.bar{width:min(92%,460px);height:14px;border-radius:7px;background:#4a4757;overflow:hidden}.bar i{display:block;height:100%;width:8%;transition:width .5s;border-radius:7px}
+#title{display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(20,18,28,.5),transparent 16%)}
+#hd{display:flex;justify-content:space-between;align-items:flex-start;padding:calc(12px + env(safe-area-inset-top) + var(--tg,0px)) 16px 0}
+#modeT{white-space:nowrap;background:rgba(24,22,36,.8);border-radius:20px;padding:9px 14px;font-size:14px;font-weight:700}
+#sky{flex:0 0 33%}
+#pan{flex:1;min-height:0;background:var(--bg);overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+#pan .in{padding:12px 16px calc(18px + env(safe-area-inset-bottom));display:grid;grid-template-columns:minmax(0,1fr);gap:10px;max-width:560px;margin:0 auto}
+#pan button{cursor:pointer}
+.bx{border:1.5px solid var(--ln);border-radius:14px;min-height:48px;background:rgba(255,255,255,.02);font-weight:700;font-size:16px}
+.car{display:grid;grid-template-columns:50px minmax(0,1fr) 50px;align-items:center;text-align:center}.car .bx{height:52px;font-size:24px;display:grid;place-items:center}.car .bx svg{width:24px}
+#gN{color:var(--ye);font-size:14px;font-weight:700}#gC{font-size:28px;line-height:1.12}#gV{font-size:14px;color:#dcd9e6}
+.cl2{display:flex;flex-wrap:wrap;align-items:center;gap:9px;min-height:36px}.cl2 button{width:31px;height:31px;border-radius:50%;border:2px solid #6d6a7a;position:relative}.cl2 button.on{outline:3px solid #fff;outline-offset:2px}.cl2 b{margin-left:auto;font-size:15.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.md{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.md button{height:68px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}.md svg{width:25px;height:25px}.md .on{background:#3f3413;border-color:var(--ye);color:#ffd95f}
+#tP{background:var(--ye);color:#1a1420;border-radius:16px;min-height:70px;padding:9px 20px;text-align:left;display:flex;align-items:center;justify-content:space-between}#tP b{font-size:25px;display:block}#tP small{font-size:14.5px;font-weight:600}#tP svg{width:38px}#tP:disabled{opacity:.55}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.two .bx{display:flex;align-items:center;gap:11px;padding:0 15px;font-size:15px;text-align:left}.two svg{width:21px;flex:none;color:var(--ye)}
+#nx{padding:11px 14px;font-size:13.5px;display:block;text-align:left;width:100%}#nx div{display:flex;justify-content:space-between;gap:8px}#nx span{white-space:nowrap;font-weight:500;color:#d9d6e3}#nx u{display:block;height:5px;border-radius:3px;background:#3d3a49;margin-top:9px;overflow:hidden}#nx u i{display:block;height:100%;background:var(--ye)}
+@media (max-width:360px),(max-width:760px) and (min-aspect-ratio:5/4){#pan .in{padding-left:12px;padding-right:12px;gap:8px}#gC{font-size:23px}.md{gap:7px}.md .bx{font-size:14px}.two{gap:7px}.two .bx{font-size:13.5px;padding:0 9px;gap:7px}#nx{font-size:12.5px;padding:10px}#nx div{flex-wrap:wrap}#tP b{font-size:22px}#tP small{font-size:13px}}
+@media (max-width:640px) and (min-aspect-ratio:5/4){#modeT{display:none}}
+@media (min-aspect-ratio:5/4){#title{display:grid;grid-template:auto 1fr/minmax(0,1fr) minmax(300px,44%);background:none}#sky{display:none}#hd{grid-area:1/1;padding-left:max(16px,env(safe-area-inset-left))}#title>.adr{display:none}#pan{grid-area:1/2/3/3;background:rgba(20,18,28,.93);padding-right:env(safe-area-inset-right)}#load{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto auto 1fr;justify-items:center}#load .pic{grid-area:1/1/5/2;height:100%;-webkit-mask:linear-gradient(90deg,#000 78%,transparent);mask:linear-gradient(90deg,#000 78%,transparent)}#load .big{grid-area:1/2;align-self:end}#load p{grid-area:2/2}#load .bar{grid-area:3/2}.big .wd{font-size:clamp(18px,3vw,34px)}.big svg{width:min(24vw,34vh,250px)}}
+#rot{background:#0f1019;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;z-index:14}#rot .ph{width:96px;margin:38px 0 24px;animation:bur 2.4s ease-in-out infinite}@keyframes bur{0%,20%{transform:rotate(90deg)}60%,100%{transform:rotate(15deg)}}#rot h1{font-size:30px;line-height:1.12}#rot p{font-size:16.5px;line-height:1.42;color:#c9c7dc;margin:14px 0 26px;max-width:300px}#rot button{font-size:16.5px;text-decoration:underline;text-underline-offset:4px;color:#d9d7e8;min-height:48px;padding:0 20px}
+#menu{z-index:13;background:rgba(12,10,18,.66);display:flex;align-items:center;justify-content:center;padding:14px}#menu .card{width:100%;max-width:400px;max-height:100%;overflow:auto;touch-action:pan-y;background:#1c1927;border:1.5px solid var(--ln);border-radius:18px;padding:14px 16px}#menu h2{font-size:20px;margin-bottom:6px}#menu .r{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:50px;border-top:1px solid rgba(255,255,255,.09);font-size:15px;font-weight:600}#menu .r button{min-height:38px;min-width:94px;border-radius:10px;background:#37334a;font-weight:700;font-size:14px;padding:0 12px}
+#menu .two{margin-top:12px}#menu .pri{background:var(--ye);color:#1a1420;border-color:var(--ye)}#menu .two .bx{justify-content:center;font-size:15px}
+#menu input{width:138px;min-height:38px;border-radius:10px;border:1px solid #5d5870;background:#14121c;color:#fff;font:700 16px Archivo,sans-serif;padding:0 9px;-webkit-user-select:text;user-select:text;text-transform:uppercase}
+#fade{position:absolute;inset:0;z-index:8;background:#0f0d16;display:grid;place-items:center;font-size:19px;font-weight:800;opacity:0;pointer-events:none;transition:opacity .35s}#fade.on{opacity:1;pointer-events:auto}
+#fb{z-index:20;background:#d9dcde;color:#1b1e21;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:26px;gap:12px}#fb h1{font-size:21px}#fb p{font-size:15px;line-height:1.5;max-width:32ch}#fb code{font-size:12px;color:#5b6167;max-width:100%;overflow-wrap:anywhere}#fb button,#fb a{min-height:46px;min-width:190px;border-radius:10px;background:#1b1e21;color:#fff;font-weight:700;font-size:15px;line-height:46px;text-decoration:none}#fb a{background:none;color:#1b1e21;border:1px solid #1b1e21;line-height:44px}
+button:focus-visible{outline:3px solid #58b7ff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){#rot .ph,#lim.over{animation:none}}
 </style>
 </head>
 <body>
-<div id="stage" style="--sb:env(safe-area-inset-bottom)">
-  <canvas id="cv" aria-label="Haydash o'yini"></canvas>
-
-  <div class="h g" id="top"><span id="clock">18:34</span><span><b>$</b><span id="cash">45,210</span></span><span id="stars" role="img" aria-label="Yulduzlar"><i>★</i><i>★</i><i>★</i><i>★</i><i>★</i></span></div>
-  <button class="b" id="gear" aria-label="Sozlamalar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <div class="h g" id="toast" role="status"></div>
-  <div class="h g" id="hint">Burish: ekranni chapga yoki o'ngga suring</div>
+<div id="stage">
+  <canvas id="cv" aria-label="Shahrixon Drive"></canvas>
+  <div class="h" id="mapw"><canvas id="map" width="240" height="240"></canvas></div>
+  <div class="h g" id="place"><span id="street">Shahrixon koʻchasi</span></div>
+  <div class="h g cl car1" id="sig"><button id="sgL" aria-label="Chap burilish chirogʻi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 6 4 12l7 6v-4h9v-4h-9z"/></svg></button><button id="sgH" aria-label="Avariya chirogʻi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 21 20H3zM12 10v4M12 17v.01"/></svg></button><button id="sgR" aria-label="Oʻng burilish chirogʻi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m13 6 7 6-7 6v-4H4v-4h9z"/></svg></button></div>
+  <button class="h g st car1" id="stL" aria-label="Chapga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button class="h g st car1" id="stR" aria-label="Oʻngga"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+  <button class="h pd car1" id="tormoz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="4"/><path d="M9 10v4M12 10v4M15 10v4"/></svg>Tormoz</button><button class="h pd car1" id="gaz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8l-1 18H9zM8.4 8h7.2M8.8 13h6.4"/></svg>Gaz</button>
+  <button class="h car1" id="nitro">Nitro</button>
+  <div class="h g car1" id="sp"><div id="lim" aria-label="Tezlik chegarasi">60</div><div id="sv"><div><b class="wx" id="dS">0</b><small>km/soat</small></div><div id="rb"><i id="rI"></i></div></div><div id="gf"><b class="wx" id="dG">N</b><span id="dF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V5h8v15M4 20h10M7.5 8.5h3M13 11h2.5v5a1.8 1.8 0 0 0 3.6 0V8.5L16.5 6"/></svg><span id="dP">100%</span></span></div></div>
+  <div class="h" id="top"><button id="mus" aria-label="Ovoz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button><button id="gear" aria-label="Toʻxtatish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button></div>
+  <div class="h g pl" id="cash">200 000 soʻm</div>
+  <button class="h g pl car1" id="tushish">Mashinadan tushish</button>
+  <div class="h g cl car1" id="lamp"><button id="fara" aria-label="Faralar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5h3a7 7 0 0 1 0 14h-3zM3 7h5M3 12h5M3 17h5"/></svg></button><button id="horn" aria-label="Signal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l8 4V6l-8 4zM18.5 9.5a4 4 0 0 1 0 5"/></svg></button><button id="drift" aria-label="Qoʻl tormozi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 9v3.5M12 15v.01M4.5 6.5a9 9 0 0 0 0 11M19.5 6.5a9 9 0 0 1 0 11"/></svg></button></div>
+  <div class="h g" id="info" hidden></div>
+  <div class="h foot1" id="joy" hidden aria-label="Yurish joystigi"><i></i></div>
+  <button class="h g foot1" id="sakra" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M6 20h12"/></svg>Sakrash</button>
+  <div class="h foot1" id="acts" hidden><button class="g" id="minish">Mashinaga oʻtirish</button><button class="g" id="taksi">Taksi chaqirish</button></div>
   <div class="h" id="wheel"><i></i></div>
+  <div class="g" id="toast" role="status"></div>
+  <div id="fade"><span id="fadeT"></span></div>
 
-  <div class="h g" id="place"><span id="street">Shahrixon ko'chasi</span><span id="area">Shahrixon markazi</span></div>
-  <button class="h" id="mapw" aria-label="Xarita shaklini almashtirish"><canvas id="map" width="240" height="240"></canvas><span id="bars" aria-hidden="true"><span><i id="bH" style="background:#5fb45c"></i></span><span><i id="bN" style="background:#3f8fc9"></i></span><span><i id="bF" style="background:#c98a2e"></i></span></span></button>
-  <button class="b p" id="gaz">GAZ</button><button class="b p" id="tormoz">TORMOZ</button>
-  <button class="b p" id="drift">DRIFT</button><button class="b p" id="nitro">NITRO</button>
-  <button class="b s" id="fara">Fara</button><button class="b a" id="tushish">Mashinadan tushish</button><button class="b a" id="taksi" hidden>Taksi chaqirish · $60</button>
-  <div class="g" id="prnd" role="group" aria-label="Uzatma"><button data-g="P">P</button><button data-g="R">R</button><button data-g="N">N</button><button data-g="D">D</button></div>
-  <div class="h" id="dial"></div>
-
-  <div id="menu" hidden><div class="card">
-    <h2>Sozlamalar</h2>
-    <div class="r"><span>Mashina</span><button id="mG">Garaj</button></div>
+  <div class="scr" id="title" hidden>
+    <div id="hd"><div class="lg"><svg viewBox="0 0 208 120" aria-hidden="true"><path d="M104 22C84 8 38 10 34 36C30 62 92 52 88 80C84 106 38 108 10 94" fill="none" stroke="#fff" stroke-width="27"/><path d="M99 21C80 11 40 13 36 36C33 60 91 53 87 80C83 103 42 106 14 95" fill="none" stroke="#14121c" stroke-width="3.4" stroke-dasharray="11 8"/><path d="M122 11H150C181 11 198 28 195 55C192 86 170 107 138 107H106Z" fill="#f3b72b"/><path d="M144 34H150C164 34 171 42 169 56C167 74 156 84 141 84H137Z" fill="#14121c"/><path d="M137 84L160 48" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="138" cy="83" r="6.5" fill="#fff"/></svg><span class="wd">SHAHRIXON <i>DRIVE</i></span></div><div id="modeT">Shahrixon</div></div><div id="sky"></div><div class="adr"></div>
+    <div id="pan"><div class="in">
+      <div class="car"><button class="bx" id="gL" aria-label="Oldingi mashina"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><div><div id="gN">Garaj 16 / 19</div><div class="wx" id="gC">Sparto</div><div id="gV"></div></div><button class="bx" id="gR" aria-label="Keyingi mashina"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button></div>
+      <div class="cl2" id="cols"></div>
+      <div class="md"><button class="bx on" data-m="erkin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4 4 20M16 4l4 16M12 5v2M12 11v2M12 17v2"/></svg>Haydash</button><button class="bx" data-m="taksi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 17v-4l2-5h12l2 5v4zM10 8V5h4v3M4 13h16M7 17v2M17 17v2"/></svg>Taksi</button><button class="bx" id="dost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0M15.5 5a3.2 3.2 0 0 1 0 6M17.5 14.5A6 6 0 0 1 21 20"/></svg>Doʻstlar</button></div>
+      <button id="tP"><span><b class="wx" id="pT">Boshlash</b><small id="pS">Haydash, Shahrixon markazi</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="stroke-width:3"><path d="m5 5 7 7-7 7M12 5l7 7-7 7"/></svg></button>
+      <div class="two"><button class="bx" id="joyT"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg><span id="jT">Shahrixon markazi</span></button><button class="bx" id="tS"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="2.500"/><circle cx="9" cy="16" r="2.500"/></svg>Sozlamalar</button></div>
+      <button class="bx" id="nx"><div><b id="nT"></b><span id="nP"></span></div><u><i id="nB"></i></u></button>
+    </div></div>
+  </div>
+  <div class="scr" id="rot" hidden><div class="big"><svg viewBox="0 0 208 120" aria-hidden="true"><path d="M104 22C84 8 38 10 34 36C30 62 92 52 88 80C84 106 38 108 10 94" fill="none" stroke="#fff" stroke-width="27"/><path d="M99 21C80 11 40 13 36 36C33 60 91 53 87 80C83 103 42 106 14 95" fill="none" stroke="#14121c" stroke-width="3.4" stroke-dasharray="11 8"/><path d="M122 11H150C181 11 198 28 195 55C192 86 170 107 138 107H106Z" fill="#f3b72b"/><path d="M144 34H150C164 34 171 42 169 56C167 74 156 84 141 84H137Z" fill="#14121c"/><path d="M137 84L160 48" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="138" cy="83" r="6.5" fill="#fff"/></svg><span class="wd">SHAHRIXON <i>DRIVE</i></span></div><svg class="ph" viewBox="0 0 96 96" fill="none" stroke="#fff" stroke-width="6" aria-hidden="true"><rect x="9" y="25" width="78" height="46" rx="10"/><path d="M19 42v12" stroke-linecap="round"/><path d="M77 42v12" stroke="#e8435f" stroke-linecap="round"/></svg><h1 class="wx">Telefonni aylantiring</h1><p>Oʻyin yotiq holatda ochiladi. Ekran aylanmasa, telefonda aylanish qulfini oʻchiring.</p><button id="tik">Tik holatda oʻynash</button></div>
+  <div class="scr" id="menu" hidden><div class="card">
+    <h2 class="wx" id="mH">Pauza</h2>
     <div class="r"><span>Ob-havo</span><button id="mW">Bulutli</button></div>
+    <div class="r"><span>Grafika</span><button id="mQ">Avto</button></div>
     <div class="r"><span>Davlat raqami</span><button id="mP">Yoqilgan</button></div>
     <div class="r"><label for="mT">Raqam matni</label><input id="mT" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
-    <div class="r"><span>Grafika</span><button id="mQ">Avto</button></div>
-    <div class="r"><span>O'yinni boshidan boshlash</span><button id="mR">Boshlash</button></div>
-    <button class="pri" id="mX">Davom etish</button>
+    <div class="r" id="mFr"><span>Yoqilgʻi va taʼmir</span><button id="mF">Toʻldirish</button></div>
+    <div class="two"><button class="bx" id="mR">Bosh ekran</button><button class="bx pri" id="mX">Davom etish</button></div>
   </div></div>
-
-  <div id="fade"><span id="fadeT"></span></div>
-  <div class="scr img" id="title" hidden>
-    <div class="brand"><span class="sd" aria-hidden="true">SD</span><b>SHAHRIXON<br>DRIVE</b></div>
-    <div class="acts"><button class="pri" id="tP">Mashinaga o'tirish</button><button id="tG">Garaj 16 / 19</button><button id="tH">Qanday o'ynaladi</button></div>
-  </div>
-  <div class="scr" id="garage" hidden>
-    <div><div id="gN">Garaj 16 / 19</div><div id="gC">Sparto</div><div class="sp"><span>Tezlik <b id="gV"></b></span><span>0–100 <b id="gA"></b></span></div></div>
-    <div class="nav"><button id="gL" aria-label="Oldingi mashina">‹</button><button class="pri" id="gP">Mashinaga o'tirish</button><button id="gR" aria-label="Keyingi mashina">›</button></div>
-  </div>
-  <div class="scr" id="help" hidden><h2>Qanday o'ynaladi</h2>
-    <div class="two"><div><div class="img" style="background-image:url(/assets/ui/driving-hud.webp)"></div><p>GAZ va TORMOZ bilan yuring, ekranni chapga yoki o'ngga surib buring. Ko'k chiziq manzilga olib boradi. N — qolgan nitro.</p></div>
-    <div><div class="img" style="background-image:url(/assets/ui/third-person.webp)"></div><p>To'xtab, “Mashinadan tushish”ni bosing va piyoda yuring. Uzoqqa borish uchun “Taksi chaqirish”ni bosing.</p></div></div>
-    <button class="pri" id="hX">Tushunarli</button></div>
-  <div id="load" class="img"><div class="brand"><span class="sd" aria-hidden="true">SD</span><b>SHAHRIXON<br>DRIVE</b></div><div>Shahrixon yuklanmoqda…<div class="bar"><i></i></div></div></div>
-  <div id="fb" hidden role="alert"><h1 id="fbT">3D grafika ochilmadi</h1><p id="fbP"></p><code id="fbC"></code><button id="fbR">Qayta urinish</button><a href="/">Bosh sahifa</a></div>
+  <div class="scr" id="load"><div class="pic"></div><div class="big"><svg viewBox="0 0 208 120" aria-hidden="true"><path d="M104 22C84 8 38 10 34 36C30 62 92 52 88 80C84 106 38 108 10 94" fill="none" stroke="#fff" stroke-width="27"/><path d="M99 21C80 11 40 13 36 36C33 60 91 53 87 80C83 103 42 106 14 95" fill="none" stroke="#14121c" stroke-width="3.4" stroke-dasharray="11 8"/><path d="M122 11H150C181 11 198 28 195 55C192 86 170 107 138 107H106Z" fill="#f3b72b"/><path d="M144 34H150C164 34 171 42 169 56C167 74 156 84 141 84H137Z" fill="#14121c"/><path d="M137 84L160 48" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="138" cy="83" r="6.5" fill="#fff"/></svg><span class="wd">SHAHRIXON <i>DRIVE</i></span></div><p>Koʻchalar yigʻilmoqda…</p><div class="bar"><i class="adr" id="lb"></i></div></div>
+  <div class="scr" id="fb" hidden role="alert"><h1 id="fbT">3D grafika ochilmadi</h1><p id="fbP"></p><code id="fbC"></code><button id="fbR">Qayta urinish</button><a href="/">Bosh sahifa</a></div>
 </div>
-<div id="rot" class="img" role="alert"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><rect x="14" y="5" width="20" height="38" rx="4"/><path d="M21 38h6" stroke-linecap="round"/></svg><b>Telefonni aylantiring</b></div>
 <script>
 // Zaxira ekran: modul yuklanmasa, WebGL bo'lmasa yoki kontekst yo'qolsa ham ishlaydi (qora ekran bo'lmaydi).
 (function(){
   var $=function(i){return document.getElementById(i)};
-  window.DRIVE_V="1.2.0";
+  window.DRIVE_V="1.3.0";
   window.driveFail=function(code,msg){
     window.__driveFailed=code;$("load").hidden=true;$("fb").hidden=false;$("fbC").textContent=code;
     $("fbP").textContent=msg||"Telefoningiz yoki brauzer WebGL 2 ni ochmadi. Boshqa ilovalarni yoping va qayta urinib ko'ring. iPhone'da iOS 15 yoki yangirog'i kerak.";
@@ -168,18 +154,19 @@ html,body{height:100%;background:#15171a;color:#fff;overflow:hidden;overscroll-b
   window.addEventListener("error",function(e){if(e.target&&/telegram/.test(e.target.src||""))return;if(e.target&&e.target.tagName&&e.target.tagName!=="SCRIPT")return; /* rasm yuklanmasa ham o'yin ishlayveradi */if(!window.__driveReady)driveFail(e.message?("JS: "+e.message).slice(0,160):"FAYL_YUKLANMADI","O'yin ishga tushmadi. Internetni tekshirib, qayta urinib ko'ring.")},true);
   window.addEventListener("unhandledrejection",function(e){if(!window.__driveReady)driveFail(("JS: "+(e.reason&&e.reason.message||e.reason)).slice(0,160),"O'yin ishga tushmadi. Internetni tekshirib, qayta urinib ko'ring.")});
   setTimeout(function(){if(!window.__driveReady&&!window.__driveFailed)driveFail("VAQT_TUGADI","O'yin juda uzoq yuklanyapti. Internetni tekshirib, qayta urinib ko'ring.")},25000);
-  function fit(){var s=$("stage");s.style.setProperty("--u",Math.max(.74,Math.min(s.clientWidth/390,s.clientHeight/600,1.35))+"px")}
+  function fit(){var s=$("stage"),w=s.clientWidth,h=s.clientHeight;s.style.setProperty("--u",(w>h?Math.max(.62,Math.min(h/380,w/700,1.7)):Math.max(.78,Math.min(w/390,h/640,1.5)))+"px")}
+  var lw=8,lt=setInterval(function(){lw=Math.min(94,lw+(96-lw)*.16);$("lb").style.width=lw+"%";if(window.__driveReady)clearInterval(lt)},260);
   fit();addEventListener("resize",fit);
   ["gesturestart","contextmenu","dblclick"].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault()},{passive:false})});
   // Telegram skripti kechiksa yoki bloklansa ham o'yin kutmaydi
   var t=document.createElement("script");t.async=true;t.src="https://telegram.org/js/telegram-web-app.js";t.onerror=function(e){if(e&&e.stopPropagation)e.stopPropagation()};
-  t.onload=function(){try{var W=window.Telegram&&Telegram.WebApp;if(!W||!W.initData)return;W.ready();W.expand();W.disableVerticalSwipes&&W.disableVerticalSwipes();W.setHeaderColor&&W.setHeaderColor("#23262a");
+  t.onload=function(){try{var W=window.Telegram&&Telegram.WebApp;if(!W||!W.initData)return;W.ready();W.expand();W.disableVerticalSwipes&&W.disableVerticalSwipes();W.setHeaderColor&&W.setHeaderColor("#14121c");
     var sa=function(){var c=W.contentSafeAreaInset||{},d=W.safeAreaInset||{};$("stage").style.setProperty("--tg",((c.top||0)+(d.top||0))+"px");dispatchEvent(new Event("resize"))};sa();W.onEvent&&["safeAreaChanged","contentSafeAreaChanged","viewportChanged"].forEach(function(n){W.onEvent(n,sa)});
     W.BackButton.show();W.BackButton.onClick(function(){location.href="/#games"})}catch(e){}};
   setTimeout(function(){document.head.appendChild(t)},0);
   if("serviceWorker" in navigator&&!window.TelegramWebviewProxy&&!/tgWebApp/.test(location.hash))navigator.serviceWorker.register("/sw.js").catch(function(){});
 })();
 </script>
-<script type="module" src="./game.js?v=1.2.0"></script>
+<script type="module" src="./game.js?v=1.3.0"></script>
 </body>
 </html>

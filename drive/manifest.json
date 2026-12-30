@@ -6,14 +6,32 @@
   "start_url": "/drive/",
   "scope": "/drive/",
   "display": "fullscreen",
-  "display_override": ["fullscreen", "standalone"],
-  "orientation": "portrait",
-  "background_color": "#17191c",
-  "theme_color": "#23262a",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#14121c",
+  "theme_color": "#14121c",
   "lang": "uz",
   "icons": [
-    { "src": "/icons/sd-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/sd-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/sd-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/icons/sd-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/sd-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/sd-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
