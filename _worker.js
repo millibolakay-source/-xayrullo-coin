@@ -292,6 +292,21 @@ async function selfHalfMigrate(db, env) {
   globalThis.__selfHalf = true;
 }
 
+// ---- 30-dek 2026, 2-marta: o'sha akkaunt yana 50% (id birinchi lockdan olinadi) ----
+async function selfHalfMigrate2(db) {
+  if ((await db.prepare(`SELECT v FROM kv WHERE k='selfhalf2_20261230'`).first())?.v) { globalThis.__selfHalf2 = true; return; }
+  const first = (await db.prepare(`SELECT v FROM kv WHERE k='selfhalf_20261230'`).first())?.v;
+  const id = first ? JSON.parse(first).id : null;
+  if (!id) return; // birinchisi hali bajarilmagan
+  const lock = await db.prepare(`INSERT OR IGNORE INTO kv (k, v) VALUES ('selfhalf2_20261230', ?)`).bind(JSON.stringify({ id, t: Date.now() })).run();
+  if (!lock.meta?.changes) { globalThis.__selfHalf2 = true; return; }
+  await db.batch([
+    db.prepare(`CREATE TABLE IF NOT EXISTS bak_selfhalf2_20261230 AS SELECT id, bal, spent, pph, pmul FROM users WHERE id = ?`).bind(id),
+    db.prepare(`UPDATE users SET bal = CAST(bal / 2 AS INTEGER), spent = CAST(COALESCE(spent, 0) / 2 AS INTEGER), pph = CAST(COALESCE(pph, 0) / 2 AS INTEGER), pmul = COALESCE(pmul, 1) * 0.5, hv = 5 WHERE id = ?`).bind(id),
+  ]);
+  globalThis.__selfHalf2 = true;
+}
+
 async function noTillaMigrate(db) {
   await db.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
   if ((await db.prepare(`SELECT v FROM kv WHERE k='no_tilla'`).first())?.v) { globalThis.__noTilla = true; return; }
@@ -792,6 +807,7 @@ async function onRequest({ request, env, params }) {
   if (!globalThis.__halve2) await halveMigrate2(db).catch(() => {});
   if (!globalThis.__unhalve) await unhalveMigrate(db).catch(() => {});
   if (!globalThis.__selfHalf) await selfHalfMigrate(db, env).catch(() => {});
+  if (!globalThis.__selfHalf2) await selfHalfMigrate2(db).catch(() => {});
   let tg = await verify(body.initData, env.BOT_TOKEN);
   if (!tg && /^sess:/.test(body.initData || "")) tg = await sessVerify(env, db, body.initData.slice(5));
   if (!tg) return json({ error: "Telegram orqali oching" }, 401);
