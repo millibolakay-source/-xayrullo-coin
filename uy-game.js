@@ -309,7 +309,7 @@ ${X.inCity && X.inCity() ? `<div class="it"><div style="font-size:28px">🏡</di
 <div class="it"><div style="font-size:28px">🇺🇿</div><div><b>Viloyatlar</b><small>Barcha tuman, shahar va mahallalar — haqiqiy ko'chalar</small></div><button data-s="vil">Ochish</button></div>
 <div class="it"><div style="font-size:28px">🚗</div><div><b>Garaj</b><small>${curCar().n} · yangi mashinalar o'yin tangasiga</small></div><button data-s="gar">Ochish</button></div>
 ${inTaxi ? `<div class="it"><div style="font-size:28px">🚗</div><div><b>O'z mashinamga qaytish</b><small>Taksini qoldirib, mashinangizga o'tasiz</small></div><button data-s="back">O'tish</button></div>` : ""}
-<div class="it"><div style="font-size:28px">🚦</div><div><b>Qoidabuzarliklarni qayd etish</b><small>Jarima tangadan yechiladi: tezlik 250, qarama-qarshi 400, qizil 500 🪙. Tezlik belgisini bosib o‘chirsa bo‘ladi</small></div><button data-s="viol" style="${S.viol ? "" : "background:#4b5563"}">${S.viol ? "Yoqilgan" : "O'chirilgan"}</button></div>
+
 <div class="g2"><button data-s="tod">${["☀️ Kunduz", "🌆 Kechqurun", "🌙 Tun"][E.tod || 0]}</button><button data-s="wx">${E.weather === "rain" ? "🌧 Yomg'ir" : E.weather === "snow" ? "❄️ Qor" : "🌤 Ochiq havo"}</button>
 <button data-s="q">⚙️ Sifat: ${QN[S.q] || QN.orta}</button><button data-s="snd">${AU.on ? "🔊 Tovush" : "🔇 Tovush"}</button>
 <button data-s="ctrl">🎮 ${S.ctrl === "btn" ? "Tugmalar" : "Joystik"}</button><button data-s="flip">🔄 Modelni burish</button><button data-s="exit" class="ex">🚪 O'yindan chiqish</button></div><button class="cl">Yopish</button>`).onclick = (e) => {
