@@ -1,6 +1,6 @@
 // Yo'l tartibi. Summalar va ballar O'zbekistonda amaldagi miqdorlar bo'yicha (2026-yil 1-sentabrdan 1 BHM = 440 000 so'm). O'yinda 1 daqiqa haydash = 1 kun.
-import { makeSedan, fitCar, makePerson, yuz } from "./actors.js?v=1.7.0";
-import { siteOf, uz2 } from "./joylar.js?v=1.7.0";
+import { makeSedan, fitCar, makePerson, yuz } from "./actors.js?v=1.8.0";
+import { siteOf, uz2 } from "./joylar.js?v=1.8.0";
 export const LIMIT = 12, BHM = 440000; // 12 balldan oshsa haydovchilik huquqidan mahrum qilinadi
 // [ball, BHM, nomi]
 export const QONUN = { t20: [.5, 1, "Tezlikni 20 km/soatgacha oshirish"], t40: [1, 5, "Tezlikni 20–40 km/soat oshirish"], t60: [1.5, 9, "Tezlikni 40–60 km/soat oshirish"], t99: [2, 9, "Tezlikni 60 km/soatdan ko'p oshirish"], chiroq: [2, 3, "Svetoforning taqiqlovchi ishorasida o'tish"], chiziq: [0, 1, "To'xtash chizig'ini bosib to'xtash"], piyoda: [0, 1, "Piyodaga yo'l bermaslik"], jarohat: [0, 5, "Piyodaga yengil shikast yetkazish"], ketish: [2, 0, "Hodisa joyidan ketib qolish"] };
@@ -99,7 +99,7 @@ export function makeTartib(T, A) { // A: { G(), CT(), SAVE, save, toast, som, uz
   function maydon(g) { const m = g.me, [x, z] = yp(-2, -6), [a, b] = yp(0, 18.2); g.dest = null; g.route = []; g.mark.visible = false; m.x = x; m.z = z; m.h = YD.ry; m.vx = m.vz = m.v = m.st = 0; m.gear = "P"; m.y = 0; const s = g.manS; s.x = a; s.z = b; s.h = YD.ry + Math.PI; s.v = 0; g.mode = "foot"; g.man.root.visible = true; g.fx = a; g.fz = b; g.fh = s.h; A.modeUi(); A.joy(g); g.cuff = 0; }
   async function tola(g) { const y = SAVE.yard; if (!y || sorovda) return; const v = await savol("Jarima maydoni", `${A.nom(y.car)} shu yerda. To'lov: ${som(y.haq)}. Hisobingizda ${som(g.cash)}.${g.cash < y.haq ? " Pulingiz yetmaydi, qorovul borini olib, qolganini kechiradi." : ""}`, [["To'lab, mashinani olish", 1], ["Keyinroq", 0]], "qor1"); if (!v || g.dead || SAVE.yard !== y) { g.yk = g.t + 12; return; } g.cash = Math.max(0, g.cash - y.haq); if (y.q) SAVE.jar = []; SAVE.yard = null; ballUi(); A.save(); const [a, b] = yp(0, 24); g.mode = "car"; g.man.root.visible = false; A.spawn(g, ["", a, b]); g.route = []; A.modeUi(); A.camSnap(); toast("Mashinangiz qaytarildi. Ehtiyot bo'ling!"); }
   const darvoza = (g) => { const [a, b] = yp(0, 15.5); return Math.hypot(g.manS.x - a, g.manS.z - b); };
-  return { ballUi, jarima, radar, yth, qarz, tolaHammasi, imtihon, ball, chegirma, kun, chaqir, maydon, tola, darvoza, get P() { return P; }, get sorovda() { return sorovda; },
+  return { sirena: ovoz, ballUi, jarima, radar, yth, qarz, tolaHammasi, imtihon, ball, chegirma, kun, chaqir, maydon, tola, darvoza, get P() { return P; }, get sorovda() { return sorovda; },
     step(g, dt) { SAVE.kun = kun() + dt / 60; if (g.mode === "car") { chiroq(g); hodisa(g, dt); } else g.kes = null; piyoda(g, dt); qadam(g, dt); if (!P && !sorovda && !SAVE.yard && g.mode === "car" && g.t > (g.qt || 20)) { g.qt = g.t + 15; if (qarz().kech) chaqir("qarz"); } if (SAVE.yard && SAVE.yard.car === SAVE.car && g.mode === "foot" && !sorovda && g.t > (g.yk || 0) && g.manS.v < .3 && darvoza(g) < 2.2) tola(g); },
     olinmaydi(g) { if (!SAVE.yard || SAVE.yard.car !== SAVE.car) return false; if (darvoza(g) < 9) tola(g); else toast("Mashina jarima maydonida. Darvozaga boring"); return true; },
     toxta() { ketdi(); sorovda = false; $("sorov").hidden = true; near.clear(); const g = A.G(); if (g) g.yth = g.kes = null; }, jim() { ovoz(0, 0); } };

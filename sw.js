@@ -1,6 +1,6 @@
 // Xayrullo Coin — yengil Service Worker (faqat o'rnatish va oflayn zaxira uchun).
 // /api/ so'rovlari, POST va boshqa saytlarga so'rovlar UMUMAN ushlanmaydi — to'g'ridan-to'g'ri serverga ketadi.
-const CACHE = "xc-shell-v10"; // o'yin yoki sahifa yangilanganda raqamni oshiring
+const CACHE = "xc-shell-v12"; // o'yin yoki sahifa yangilanganda raqamni oshiring
 const SHELL = ["/", "/manifest.json", "/icons/icon2-192.png", "/icons/icon2-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -18,6 +18,7 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
+  if (url.pathname.startsWith("/drive/assets/radio/")) return; // radio oqimi: keshga yozilmaydi
   // /drive/ o'yini: avval internetdan (yangi versiya darhol ko'rinadi), bo'lmasa — o'z saqlangan nusxasi
   if (url.pathname.startsWith("/drive") || url.pathname.startsWith("/assets/ui/")) {
     const key = url.pathname.replace(/^\/drive(\/index\.html)?$/, "/drive/") + (req.mode === "navigate" ? "" : url.search);

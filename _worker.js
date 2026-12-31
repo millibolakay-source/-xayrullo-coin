@@ -3656,9 +3656,13 @@ async function sdTables(db) {
     db.prepare("CREATE TABLE IF NOT EXISTS sd_pl (id TEXT PRIMARY KEY, k TEXT NOT NULL, room INTEGER NOT NULL, name TEXT NOT NULL, ip TEXT NOT NULL, j INTEGER NOT NULL, t INTEGER NOT NULL)"),
     db.prepare("CREATE TABLE IF NOT EXISTS sd_sig (n INTEGER PRIMARY KEY AUTOINCREMENT, dst TEXT NOT NULL, src TEXT NOT NULL, d TEXT NOT NULL, t INTEGER NOT NULL)"),
     db.prepare("CREATE INDEX IF NOT EXISTS sd_sig_dst ON sd_sig (dst)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS sd_st (id TEXT PRIMARY KEY, room INTEGER NOT NULL, s TEXT NOT NULL, q INTEGER NOT NULL, t INTEGER NOT NULL)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS sd_kun (d INTEGER PRIMARY KEY, c INTEGER NOT NULL)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS sd_msg (n INTEGER PRIMARY KEY AUTOINCREMENT, room INTEGER NOT NULL, src TEXT NOT NULL, m TEXT NOT NULL, t INTEGER NOT NULL)"),
   ]);
   sdTayyor = true;
 }
+const sdMatn = (s) => typeof s === "string" ? s.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 90) : "";
 const sdName = (s) => String(s || "").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069<>]/g, "").replace(/\s+/g, " ").trim().slice(0, 20);
 async function sdIce(env) {
   const stun = [{ urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"] }];
@@ -3677,12 +3681,12 @@ async function sdrive(request, env) {
   const id = String(b?.id || ""), key = String(b?.key || "");
   if (!/^[a-z0-9]{12}$/.test(id) || !/^[a-z0-9]{24}$/.test(key)) return json({ error: "Noto'g'ri so'rov" }, 400);
   const db = env.DB, now = Math.floor(Date.now() / 1000); await sdTables(db);
-  if (b.op === "leave") { await db.batch([db.prepare("DELETE FROM sd_sig WHERE dst=? AND EXISTS (SELECT 1 FROM sd_pl WHERE id=? AND k=?)").bind(id, id, key), db.prepare("DELETE FROM sd_pl WHERE id=? AND k=?").bind(id, key)]); return json({ ok: true }); }
+  if (b.op === "leave") { await db.batch([db.prepare("DELETE FROM sd_sig WHERE dst=? AND EXISTS (SELECT 1 FROM sd_pl WHERE id=? AND k=?)").bind(id, id, key), db.prepare("DELETE FROM sd_st WHERE id=? AND EXISTS (SELECT 1 FROM sd_pl WHERE id=? AND k=?)").bind(id, id, key), db.prepare("DELETE FROM sd_pl WHERE id=? AND k=?").bind(id, key)]); return json({ ok: true }); }
   let me = await db.prepare("SELECT id,k,room,name,j,t FROM sd_pl WHERE id=?").bind(id).first(), join = false;
   if (me && me.k !== key) return json({ error: "Ruxsat yo'q" }, 403);
   if (b.op === "join") {
     join = true;
-    await db.batch([db.prepare("DELETE FROM sd_pl WHERE t<?").bind(now - SD_ESKI), db.prepare("DELETE FROM sd_sig WHERE t<?").bind(now - 60)]);
+    await db.batch([db.prepare("DELETE FROM sd_pl WHERE t<?").bind(now - SD_ESKI), db.prepare("DELETE FROM sd_sig WHERE t<?").bind(now - 60), db.prepare("DELETE FROM sd_st WHERE t<?").bind(now - 60), db.prepare("DELETE FROM sd_msg WHERE t<?").bind(now - 120)]);
     const ip = hex(await hmac("sdrive", (env.BOT_TOKEN || "") + (request.headers.get("cf-connecting-ip") || ""))).slice(0, 16);
     const R = (await db.prepare("SELECT room, COUNT(*) c, SUM(ip=?) q FROM sd_pl WHERE id<>? GROUP BY room ORDER BY c DESC, room").bind(ip, id).all()).results || [];
     if (R.reduce((a, r) => a + r.c, 0) >= SD_MAX) return json({ error: "Hozir joy yo'q" }, 503);
@@ -3700,8 +3704,19 @@ async function sdrive(request, env) {
   for (const s of (Array.isArray(b.sig) ? b.sig : []).slice(0, 12)) { const to = String(s?.to || ""), d = s?.d; if (to === id || !X.some((p) => p.id === to) || !d || (d.t !== "o" && d.t !== "a") || typeof d.s !== "string" || d.s.length > 9000) continue; W.push(db.prepare("INSERT INTO sd_sig (dst,src,d,t) VALUES (?,?,?,?)").bind(to, id, JSON.stringify({ t: d.t, s: d.s }), now)); }
   const S = (await db.prepare("SELECT n,src,d FROM sd_sig WHERE dst=? AND t>=? ORDER BY n LIMIT 20").bind(id, now - 60).all()).results || [];
   if (S.length) W.push(db.prepare("DELETE FROM sd_sig WHERE dst=? AND n<=?").bind(id, S[S.length - 1].n));
+  // zaxira yo'l: to'g'ridan-to'g'ri ulana olmaganlar holati va yozma chat shu yerdan o'tadi. Oraliq (rl) o'yinchi soniga qarab uzayadi
+  let st = Array.isArray(b.st) && b.st.length === 13 && b.st.every(Number.isFinite) && Array.isArray(b.yo) && b.yo.length <= 24 && b.yo.every((p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite)) ? JSON.stringify([b.st, b.yo]) : "";
+  const say = sdMatn(b.say); let F = [], M = [], sarf = 0;
+  // kunlik chegara: bepul limit asosiy ilova bilan umumiy. 30 mingdan keyin sekinlashadi, 45 mingdan keyin holat o'tkazilmaydi (chat qoladi)
+  const zax = !!st; if (st) { const d = Math.floor(now / 86400); sarf = (await db.prepare("SELECT c FROM sd_kun WHERE d=?").bind(d).first())?.c || 0; if (sarf >= 45000) st = ""; else if (Math.random() < .05) W.push(db.prepare("INSERT INTO sd_kun (d,c) VALUES (?,20) ON CONFLICT(d) DO UPDATE SET c=c+20").bind(d)); }
+  if (st && st.length < 1600) W.push(db.prepare("INSERT INTO sd_st (id,room,s,q,t) VALUES (?,?,?,1,?) ON CONFLICT(id) DO UPDATE SET room=excluded.room, s=excluded.s, q=sd_st.q+1, t=excluded.t").bind(id, me.room, st, now));
+  if (say) { const c = await db.prepare("SELECT COUNT(*) c FROM sd_msg WHERE src=? AND t>=?").bind(id, now - 10).first(); if ((c?.c || 0) < 4) W.push(db.prepare("INSERT INTO sd_msg (room,src,m,t) VALUES (?,?,?,?)").bind(me.room, id, say, now)); }
   if (W.length) await db.batch(W);
-  const o = { ok: true, n: Math.max(1, P.length), host: (X.find((p) => p.t >= now - 35) || { id }).id, peers: X.filter((p) => p.id !== id).map((p) => ({ id: p.id, name: p.name, j: p.j })), sig: S.map((s) => ({ from: s.src, d: JSON.parse(s.d) })) };
+  if (st) F = (await db.prepare("SELECT id,s,q,room FROM sd_st WHERE t>=?").bind(now - 20).all()).results || [];
+  const c0 = Math.max(0, Math.floor(Number(b.c)) || 0); if (!join) M = (await db.prepare("SELECT n,src,m FROM sd_msg WHERE room=? AND n>? AND t>=? ORDER BY n LIMIT 20").bind(me.room, c0, now - 60).all()).results || [];
+  const o = { ok: true, n: Math.max(1, P.length), host: (X.find((p) => p.t >= now - 35) || { id }).id, peers: X.filter((p) => p.id !== id).map((p) => ({ id: p.id, name: p.name, j: p.j })), sig: S.map((s) => ({ from: s.src, d: JSON.parse(s.d) })), msg: M.filter((m) => m.src !== id).map((m) => [m.src, m.m]), c: M.length ? M[M.length - 1].n : c0 };
+  if (zax && !st) o.rl = 30;
+  if (st) { o.rl = sarf >= 30000 ? 12 : Math.min(12, Math.max(3, F.length * .8)); o.st = F.filter((f) => f.id !== id && f.room === me.room).map((f) => [f.id, f.q, ...JSON.parse(f.s)]); }
   if (join) Object.assign(o, { room: me.room, name: me.name, j: me.j, ice: await sdIce(env) });
   return json(o);
 }

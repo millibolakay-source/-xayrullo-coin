@@ -1,6 +1,6 @@
 // Binolar: Blender'da haqiqiy 3D devordan pishirilgan fasadlar (rang, relyef, silliqlik, tungi oynalar) va ularga mos chiqib turgan qismlar
 const cvs = (w, h = w) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")]; };
-const V = "1.7.0", kesh = new Map();
+const V = "1.8.0", kesh = new Map();
 const rasm = (u) => { let p = kesh.get(u); if (!p) { p = new Promise((ok, no) => { const i = new Image(); i.decoding = "async"; i.onload = () => ok(i); i.onerror = no; i.src = u; }); p.catch(() => kesh.delete(u)); kesh.set(u, p); } return p; };
 export const FASAD = { f0: ["yangi", "#c9a878"], f1: ["gisht", "#c2a67c"], f2: ["panel", "#b9b3a4"], f3: ["shisha", "#6d8ca0"], f4: ["maktab", "#b9b09c"], f5: ["dokon", "#a8a49b"], f6: ["bogcha", "#c9b27c"], uy: ["uy", "#cfccc4"], uyg: ["uyg", "#a98467"] };
 // rasm kelguncha devor o'z rangida turadi, keyin tekstura almashadi

@@ -1,5 +1,5 @@
 // Militsiya bo'limi: kutish zali, suratga olish devori, so'roq xonasi va minbar. O'z sahnasi, o'z kamerasi
-import { makePerson, yuz, ogizOch } from "./actors.js?v=1.7.0";
+import { makePerson, yuz, ogizOch } from "./actors.js?v=1.8.0";
 const cv = (w, h, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d"), w, h); return c; };
 const FT = "Archivo,Arial,sans-serif", lerp = (a, b, t) => a + (b - a) * t, sil = (t) => t * t * (3 - 2 * t), cl = (v) => Math.max(0, Math.min(1, v));
 // militsiya kiyimi: qalpoq, kamar, pogon; vest — yo'l patruli nimchasi

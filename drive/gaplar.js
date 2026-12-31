@@ -55,5 +55,25 @@ export const GAP = {
   e_salom: ["m1", "emotional", "friendly", 1.02, "Assalomu alaykum, aka! Bo'shmisiz? Ketdik."], e_joy: ["m1", "emotional", "friendly", 1.02, "Manzil navigatorda ko'rinib turibdi. Bemalol haydang."], e_sekin: ["m1", "emotional", "worried", 1.02, "Aka, sekinroq haydang, iltimos!"], e_voy: ["m1", "emotional", "angry", 1.02, "Voy! Ehtiyot bo'ling-da, aka!"], e_rahmat: ["m1", "emotional", "grateful", 1.02, "Rahmat, aka! Omad yor bo'lsin."], e_gap1: ["m1", "emotional", "curious", 1.02, "Shahrixon ham o'zgarib ketdi-ya. Yo'llar chiroyli bo'libdi."], e_gap2: ["m1", "emotional", "joking", 1.02, "Shahrixon pichog'ini bilasiz-a? Dunyoga mashhur!"],
   a_salom: ["f1", "emotional", "friendly", 1, "Assalomu alaykum, uka. Bozorga yaqinroq olib borib qo'ying."], a_joy: ["f1", "emotional", "calm", 1, "Shoshmasdan, ehtiyot bo'lib haydang, xo'pmi?"], a_sekin: ["f1", "emotional", "worried", 1, "Voy, sekinroq! Yuragim yorilib ketdi!"], a_voy: ["f1", "emotional", "angry", 1, "Voy, o'lay! Ko'zingizga qarang!"], a_rahmat: ["f1", "emotional", "grateful", 1, "Rahmat, uka. Barakalla, baraka toping!"], a_gap1: ["f1", "emotional", "curious", 1, "Bozorda bugun mevalar juda arzon ekan."], a_gap2: ["f1", "emotional", "friendly", 1, "Bolalarni bog'chadan olib kelishim kerak edi."],
   // piyodalar
-  o_salom1: ["m1", "emotional", "friendly", .98, "Assalomu alaykum! Yaxshimisiz?"], o_salom2: ["f1", "emotional", "friendly", 1.03, "Assalomu alaykum! Ishlaringiz yaxshimi?"], o_salom3: ["m1", "emotional", "elderly", .88, "Vaalaykum assalom, o'g'lim. Omon bo'ling."], o_hoy1: ["m1", "emotional", "angry", 1, "Hoy! Ko'zingga qara!"], o_hoy2: ["f1", "emotional", "angry", 1.03, "Voy! Sekinroq hayda!"], o_hoy3: ["m1", "emotional", "irritated", .9, "Bu nima haydash? Uyat emasmi?"], o_ogriq: ["m1", "emotional", "upset", 1, "Voy, oyog'im!"], o_choy: ["m1", "emotional", "joking", .95, "Keling, bir piyola choy ichib keting!"], o_yol: ["f1", "emotional", "grateful", 1.03, "Yo'l berganingiz uchun rahmat!"]
+  o_salom1: ["m1", "emotional", "friendly", .98, "Assalomu alaykum! Yaxshimisiz?"], o_salom2: ["f1", "emotional", "friendly", 1.03, "Assalomu alaykum! Ishlaringiz yaxshimi?"], o_salom3: ["m1", "emotional", "elderly", .88, "Vaalaykum assalom, o'g'lim. Omon bo'ling."], o_hoy1: ["m1", "emotional", "angry", 1, "Hoy! Ko'zingga qara!"], o_hoy2: ["f1", "emotional", "angry", 1.03, "Voy! Sekinroq hayda!"], o_hoy3: ["m1", "emotional", "irritated", .9, "Bu nima haydash? Uyat emasmi?"], o_ogriq: ["m1", "emotional", "upset", 1, "Voy, oyog'im!"], o_choy: ["m1", "emotional", "joking", .95, "Keling, bir piyola choy ichib keting!"], o_yol: ["f1", "emotional", "grateful", 1.03, "Yo'l berganingiz uchun rahmat!"],
+  // topshiriqlar
+  tp_meva: ["m1", "emotional", "friendly", 1, "Assalomu alaykum! Bozordan mevalarni yuklab, Imkonga olib boring."],
+  tp_pichoq: ["m1", "emotional", "friendly", .95, "Usta pichoqlarni tayyorlab qo'ydi. Mehmonlarga yetkazib bering, faqat ehtiyot bo'ling."],
+  tp_non: ["f1", "emotional", "hurried", 1.03, "Non hozirgina tandirdan chiqdi! Sovib qolmasin, tezroq olib boring."],
+  tp_maktab: ["f1", "assistant_formal", "neutral", 1, "Bolani maktabga olib borib qo'ying. Iltimos, qoidani buzmang."],
+  tp_chinni: ["f1", "emotional", "worried", 1, "Mashinada chinni idishlar bor. Hech narsaga urilmang, iltimos!"],
+  tp_tez: ["m1", "emotional", "hurried", 1.05, "Bemorni tez kasalxonaga olib borish kerak! Tezroq, lekin ehtiyot bo'ling!"],
+  tp_poyga: ["m1", "emotional", "joking", 1.04, "Qani, ko'ramiz, kim zo'r! Marrada kutaman, aka!"],
+  tp_toy: ["m1", "emotional", "friendly", .97, "To'y karvonini siz boshlab borasiz. Shoshilmang, hammamiz orqangizdamiz."],
+  tp_tugruq: ["m1", "emotional", "hurried", 1.05, "Men ota bo'ldim! Avval gul olaylik, keyin tug'ruqxonaga haydang!"],
+  tp_halol: [...I, "Bugun namunali haydovchi bo'ling. Shaharni birorta jarimasiz aylanib chiqing."],
+  tp_tun: ["m1", "emotional", "calm", .94, "Kech bo'lib qoldi, yo'l uzoq. Chiroqlarni yoqing va yo'lga chiqing."],
+  tp_usta: ["m1", "emotional", "irritated", .92, "Shahrixonda mendan o'tadigan haydovchi yo'q. Isbotlab ko'ring!"],
+  tp_yutuq: ["m1", "emotional", "grateful", 1, "Zo'r! Katta rahmat, ishni uddaladingiz!"],
+  tp_yiqildi: ["m1", "emotional", "calm", .97, "Bo'lmadi. Mayli, yana bir urinib ko'ring."],
+  // avariya
+  av_ypx: [...I, "Hodisa joyini ko'zdan kechirdim. Bayonnoma tuzamiz. Bundan keyin ehtiyot bo'lib haydang."],
+  av_tez: ["f1", "assistant_formal", "neutral", 1, "Tez yordam keldi. Xayriyat, jiddiy jarohat yo'q ekan."],
+  av_kel: ["m1", "emotional", "calm", 1, "Mayli, kelishdik. Keyingi safar ehtiyot bo'ling."],
+  av_evak: ["m1", "emotional", "friendly", .97, "Evakuator keldi. Mashinangizni ustaxonaga olib boramiz."],
 };

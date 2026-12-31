@@ -1,5 +1,5 @@
 // Ovozli gaplar: fayl bo'lmasa yoki ovoz o'chiq bo'lsa, matn ekranda o'qish uchun yetarli vaqt turadi
-import { GAP } from "./gaplar.js?v=1.7.0";
+import { GAP } from "./gaplar.js?v=1.8.0";
 export function makeGap(A) { // A: { au(), snd(), $, uz }
   const buf = new Map(), $ = A.$; let hoz = null, kech = {}, xira = null;
   const ol = (id) => { let p = buf.get(id); if (!p) { p = fetch(`./assets/ovoz/${id}.mp3?v=1.7.0`).then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then((b) => { const c = A.au(); if (!c) throw 0; return new Promise((ok, no) => c.c.decodeAudioData(b, ok, no)); }); buf.set(id, p); p.catch(() => buf.delete(id)); if (buf.size > 60) buf.delete(buf.keys().next().value); } return p; };

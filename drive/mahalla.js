@@ -1,5 +1,5 @@
 // Mahalla: devor bilan o'ralgan hovlilar, uylar, do'konlar, maktab va bog'cha hovlisi, simyog'och va gaz quvuri
-import { kattaDevor, uyDevor } from "./binolar.js?v=1.7.0";
+import { kattaDevor, uyDevor } from "./binolar.js?v=1.8.0";
 const H01 = (a, b) => { let t = Math.imul(a * 73856093 ^ b * 19349663, 0x5bd1e995); t ^= t >>> 13; t = Math.imul(t, 0x5bd1e995); return ((t ^ t >>> 15) >>> 0) / 4294967296; };
 const HARF = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'-.";
 export function harfRasm() { const c = document.createElement("canvas"); c.width = 512; c.height = 400; const x = c.getContext("2d"); x.textAlign = "center"; x.textBaseline = "middle"; x.font = "800 62px Arial,sans-serif"; x.fillStyle = "rgba(255,255,255,.01)"; x.fillRect(0, 0, 512, 400); x.fillStyle = "#fff"; for (let i = 0; i < HARF.length; i++) x.fillText(HARF[i], (i % 8) * 64 + 32, (i / 8 | 0) * 80 + 43, 60); return c; }
