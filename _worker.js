@@ -1808,6 +1808,18 @@ function findVideoLink(text) {
   return { url: u.toString(), site: site ? site[1] : null };
 }
 const tgApi = (...a) => tg(...a); // onRequest ichida "tg" nomi initData uchun band
+// 👥 bot profilidagi qisqa tavsifda jami o'yinchilar soni (Telegram'ning oylik sonidan farqli, darhol yangilanadi; ko'pi bilan daqiqasiga 1 marta)
+async function liveCount(env) {
+  try { const db = env.DB; await db.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
+    const last = Number((await db.prepare(`SELECT v FROM kv WHERE k='cnt_last'`).first())?.v || 0); if (Date.now() - last < 60000) return;
+    await db.prepare(`INSERT OR REPLACE INTO kv (k, v) VALUES ('cnt_last', ?)`).bind(String(Date.now())).run();
+    const n = (await db.prepare(`SELECT COUNT(*) AS n FROM users`).first())?.n || 0;
+    const cur = await tg(env, "getMyShortDescription", {}).catch(() => null); const old = (cur && cur.result && cur.result.short_description) || "";
+    const tail = `👥 ${Number(n).toLocaleString("ru-RU")} o'yinchi`, base = old.replace(/\s*·?\s*👥 [\d\s\u00a0]+ o'yinchi\s*$/u, "").trim();
+    const txt = (base ? base.slice(0, 118 - tail.length) + " · " : "") + tail; if (txt !== old) await tg(env, "setMyShortDescription", { short_description: txt });
+  } catch (_) {}
+}
+
 async function tg(env, method, payload) {
   try {
     const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {
@@ -3310,6 +3322,7 @@ async function onTelegram(request, env, origin) {
   if (rStart && env.DB) { try { await arTables(env.DB); arRow = await env.DB.prepare(`SELECT * FROM arenas WHERE id=?`).bind(Number(rStart[1])).first(); } catch {} }
   // Duel / Arena havolasi ham taklif hisoblanadi (egasi — taklif qilgan)
   const refStart = refStart0 || (duelRow ? [null, String(duelRow.a)] : arRow ? [null, String(arRow.a)] : null);
+  if (env.DB) await liveCount(env);
   if (refStart && Number(refStart[1]) !== chat && env.DB) {
     await env.DB.prepare(`CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT)`).run();
     await env.DB.prepare(`INSERT OR IGNORE INTO kv (k, v) VALUES (?, ?)`).bind("ref_" + chat, refStart[1]).run();
