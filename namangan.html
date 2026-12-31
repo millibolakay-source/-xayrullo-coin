@@ -1,0 +1,20 @@
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Namangan Drive</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>html,body{margin:0;height:100%;background:#05070f;color:#fff;font-family:system-ui,sans-serif;overflow:hidden}
+#f{position:fixed;inset:0;width:100%;height:100%;border:0;background:#05070f}
+#bar{position:fixed;top:calc(env(safe-area-inset-top) + 8px);left:8px;z-index:3;display:flex;gap:6px}
+#bar button,#bar a{border:0;border-radius:14px;padding:8px 12px;background:rgba(10,16,40,.78);color:#fff;font-weight:800;font-size:13px;text-decoration:none;backdrop-filter:blur(6px)}
+#fb{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px}
+#fb a{background:#2f7bff;color:#fff;border-radius:16px;padding:12px 18px;font-weight:900;text-decoration:none}</style></head>
+<body>
+<iframe id="f" src="https://namangandrive.uz/" allow="autoplay; fullscreen; gyroscope; accelerometer; screen-wake-lock" allowfullscreen referrerpolicy="origin"></iframe>
+<div id="bar"><button id="back">← Orqaga</button></div>
+<div id="fb"><b>Namangan Drive</b><span>O'yin bu oynada ochilmadi.</span><a id="ext" href="https://namangandrive.uz/" target="_blank" rel="noopener">Saytda ochish</a></div>
+<script>
+const tg=window.Telegram&&Telegram.WebApp;try{tg&&tg.ready();tg&&tg.expand()}catch(e){}
+const home=()=>{location.href="/"};document.getElementById("back").onclick=home;
+try{tg&&tg.BackButton&&(tg.BackButton.show(),tg.BackButton.onClick(home))}catch(e){}
+document.getElementById("ext").onclick=e=>{if(tg&&tg.openLink){e.preventDefault();tg.openLink("https://namangandrive.uz/")}};
+let ok=false;document.getElementById("f").addEventListener("load",()=>{ok=true});
+setTimeout(()=>{if(!ok)document.getElementById("fb").style.display="flex"},12000);
+</script></body></html>
