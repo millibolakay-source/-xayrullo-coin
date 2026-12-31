@@ -2171,7 +2171,7 @@ $("casX").onclick=()=>{if(busy)return;if(G){toLobby();info()}else{V.hidden=true;
 $("casGrid").addEventListener("click",e=>{const b=e.target.closest("[data-cg]");if(!b)return;try{haptic()}catch(x){}window.openCas&&openCas(b.dataset.cg)});
 $("tyGrid").addEventListener("click",e=>{const b=e.target.closest("[data-ty]");if(b){try{haptic()}catch(x){}openTy(b.dataset.ty)}});
 $("gmGrid").addEventListener("click",e=>{const b=e.target.closest("[data-gm]");if(!b)return;const g=b.dataset.gm;try{haptic()}catch(x){}
- if(g==="duel")window.openDuelV&&openDuelV();else if(g==="arena")window.openArenaV&&openArenaV();else if(g==="bash")window.openBashV&&openBashV();else if(g==="lazer")location.href="/lazer.html";else if(g==="uy")location.href="/uy.html";else if(g==="drive")location.href="/drive/";else if(g==="namangan")location.href="/namangan.html";else if(g==="tashkent")location.href="/tashkent.html";else if(g==="uch")openUch();else if(g==="auc")window.openAuc&&openAuc();else if(g==="jet")window.openJet&&openJet();else openMg(g)});
+ if(g==="duel")window.openDuelV&&openDuelV();else if(g==="arena")window.openArenaV&&openArenaV();else if(g==="bash")window.openBashV&&openBashV();else if(g==="lazer")location.href="/lazer.html";else if(g==="uy")location.href="/uy.html";else if(g==="drive")location.href="/drive/";else if(g==="namangan"||g==="tashkent"){const u=g==="namangan"?"https://namangandrive.uz/":"https://tashkentdrive.com/uz";const tw=window.Telegram&&Telegram.WebApp;if(tw&&tw.openLink)tw.openLink(u);else location.href=u}else if(g==="uch")openUch();else if(g==="auc")window.openAuc&&openAuc();else if(g==="jet")window.openJet&&openJet();else openMg(g)});
 
 // ---- 🪙 Do'kon: tanga dizaynlari ----
 const SKINS=[
