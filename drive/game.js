@@ -1,20 +1,20 @@
 // Shahrixon Drive v1.6 — Three.js. Koordinata: metr, y yuqoriga. Haydash dunyosi — haqiqiy Shahrixon (city.js); world.js kvartali faqat bosh ekran sahnasi.
 import * as T from "./vendor/three-r188.min.js";
-import { buildCell, buildShared, CX, CZ } from "./world.js?v=1.8.0";
-import { City, cityKit, buildChunk, freeChunk } from "./city.js?v=1.8.0";
-import { makeSedan, makeVan, loadHeroCar, fitCar, loadFlow, makePerson, loadPeople, plateTexture, drawPlate, dressNational, yuz, glowTexture, softTexture } from "./actors.js?v=1.8.0";
-import { Joylar, siteOf, uz2 } from "./joylar.js?v=1.8.0";
-import { makeGap } from "./gap.js?v=1.8.0";
-import { makeSuhbat } from "./suhbat.js?v=1.8.0";
-import { makeBolim } from "./bolim.js?v=1.8.0";
-import { makeTartib, QONUN } from "./tartib.js?v=1.8.0";
-import { makeRadar } from "./radar.js?v=1.8.0";
-import { belgila } from "./belgi.js?v=1.8.0";
-import { makeOnlayn } from "./onlayn.js?v=1.8.0";
-import { makeMotor, turi } from "./motor.js?v=1.8.0";
-import { makeRadio } from "./radio.js?v=1.8.0";
-import { makeTopshiriq } from "./topshiriq.js?v=1.8.0";
-import { makeAvariya } from "./avariya.js?v=1.8.0";
+import { buildCell, buildShared, CX, CZ } from "./world.js?v=1.8.1";
+import { City, cityKit, buildChunk, freeChunk } from "./city.js?v=1.8.1";
+import { makeSedan, makeVan, loadHeroCar, fitCar, loadFlow, makePerson, loadPeople, plateTexture, drawPlate, dressNational, yuz, glowTexture, softTexture } from "./actors.js?v=1.8.1";
+import { Joylar, siteOf, uz2 } from "./joylar.js?v=1.8.1";
+import { makeGap } from "./gap.js?v=1.8.1";
+import { makeSuhbat } from "./suhbat.js?v=1.8.1";
+import { makeBolim } from "./bolim.js?v=1.8.1";
+import { makeTartib, QONUN } from "./tartib.js?v=1.8.1";
+import { makeRadar } from "./radar.js?v=1.8.1";
+import { belgila } from "./belgi.js?v=1.8.1";
+import { makeOnlayn } from "./onlayn.js?v=1.8.1";
+import { makeMotor, turi } from "./motor.js?v=1.8.1";
+import { makeRadio } from "./radio.js?v=1.8.1";
+import { makeTopshiriq } from "./topshiriq.js?v=1.8.1";
+import { makeAvariya } from "./avariya.js?v=1.8.1";
 
 const $ = (i) => document.getElementById(i), Q = new URLSearchParams(location.search);
 export const CONFIG = {
@@ -356,7 +356,7 @@ function collide(g, m, px, pz, dt) {
   const sp = Math.hypot(m.vx, m.vz), bump = (nx, nz, k) => { const d = m.vx * nx + m.vz * nz; if (d < 0) { m.vx -= nx * d * (1 + k); m.vz -= nz * d * (1 + k); if (-d > 2.5) { g.health = clamp(g.health - (-d - 2) * .012, .0, 1); g.shake = Math.min(.5, -d * .04); } return -d; } return 0; };
   // bino va devorlar: mashina bo'ylab uch doira
   { const fx = Math.sin(m.h), fz = Math.cos(m.h); for (let k = 0; k < 2; k++) for (const o of [1.45, 0, -1.45]) { const h = CT.hit(m.x + fx * o, m.z + fz * o, .88); if (!h) continue; if (h[2] > 2.2) { m.x = px; m.z = pz; m.vx *= -.2; m.vz *= -.2; continue; } bump(h[0], h[1], .2); m.x += h[0] * h[2]; m.z += h[1] * h[2]; } }
-  const c = CT.ch * 33; if (Math.abs(m.x) > c + 128 * 3 || Math.abs(m.z) > CT.ch * 29) { m.x = px; m.z = pz; m.vx *= -.3; m.vz *= -.3; toast("Shahrixon xaritasi shu yerda tugaydi"); }
+  const bb = CT.D.bb || [-CT.ch * 33 - 384, -CT.ch * 29, CT.ch * 33 + 384, CT.ch * 29]; if (m.x < bb[0] || m.x > bb[2] || m.z < bb[1] || m.z > bb[3]) { m.x = px; m.z = pz; m.vx *= -.3; m.vz *= -.3; toast("Shahrixon xaritasi shu yerda tugaydi"); }
   // chiroq ustunlari
   for (const l of CT.lamps(Math.floor(m.x / CT.ch), Math.floor(m.z / CT.ch))) { const dx = m.x - l.x, dz = m.z - l.z, d = Math.hypot(dx, dz); if (d < 1.1 && d > .001) { bump(dx / d, dz / d, .3); m.x += dx / d * (1.1 - d); m.z += dz / d * (1.1 - d); } }
   // bordyur silkitadi, dalada sekinlashadi
@@ -390,7 +390,7 @@ function taxi(q) {
 // piyodada mashina ustidagi belgi
 const _b = new T.Vector3(); function belgim(g) { const e = $("mby"), f = g.mode === "foot"; if (!f) { if (!e.hidden) e.hidden = true; return; } const m = g.me, d = Math.hypot(g.manS.x - m.x, g.manS.z - m.z); _b.set(m.x, 2.5, m.z).project(g.cam); const k = d > 5 && _b.z < 1 && Math.abs(_b.x) < .95 && Math.abs(_b.y) < .95; e.hidden = !k; if (k) { const w = $("stage").clientWidth, h = $("stage").clientHeight; e.style.transform = `translate(${((_b.x + 1) / 2 * w).toFixed(1)}px,${((1 - _b.y) / 2 * h).toFixed(1)}px) translate(-50%,-100%)`; const t = `Mashinangiz ${d > 999 ? (d / 1000).toFixed(1).replace(".", ",") + " km" : Math.round(d) + " m"}`; if (hud.mby !== t) put("mby", t); } }
 // 📍 chiqib kirganda oxirgi joydan davom etadi (tanlangan joy o'zgarmagan bo'lsa)
-function resume(g) { const p = SAVE.pos; if (!p || p.j !== SAVE.joy || !Number.isFinite(p.x) || !Number.isFinite(p.z) || Math.hypot(p.x, p.z) > 6000) return; const m = g.me; m.x = p.x; m.z = p.z; m.h = p.h || 0; m.vx = m.vz = m.v = 0; g.fx = m.x; g.fz = m.z; g.fh = m.h; townStep(g, true); g.npcs.forEach((n) => { if (!n.e || Math.hypot(n.x - m.x, n.z - m.z) > 280 || Math.hypot(n.x - m.x, n.z - m.z) < 30) respawn(g, n); }); placeNpcs(g); }
+function resume(g) { const p = SAVE.pos; if (!p || p.j !== SAVE.joy || !Number.isFinite(p.x) || !Number.isFinite(p.z) || Math.hypot(p.x, p.z) > 16000) return; const m = g.me; m.x = p.x; m.z = p.z; m.h = p.h || 0; m.vx = m.vz = m.v = 0; g.fx = m.x; g.fz = m.z; g.fh = m.h; townStep(g, true); g.npcs.forEach((n) => { if (!n.e || Math.hypot(n.x - m.x, n.z - m.z) > 280 || Math.hypot(n.x - m.x, n.z - m.z) < 30) respawn(g, n); }); placeNpcs(g); }
 function spawn(g, j) { // j: JOY qatori; [nom, x, z] yoki [nom, null] — tasodifiy
   const m = g.me; let r; if (j[1] === null) { for (let k = 0; k < 60 && !r; k++) { const a = Math.random() * 6.283, R = Math.sqrt(Math.random()) * 2600; r = CT.near(Math.cos(a) * R, Math.sin(a) * R, 2, (e) => e.c < 6 && e.len > 25 && e.w > 4.5); } } r = r || CT.far(j[1] || 0, j[2] || 0, (e) => e.c < 5 && e.len > 20 && e.w > 5); const s = clamp(r.s, 8, Math.max(8, r.e.len - 8)), [x, z, tx, tz] = CT.at(r.e, s), o = r.e.o ? 0 : r.e.w * .25; m.x = x - tz * o; m.z = z + tx * o; m.h = Math.atan2(tx, tz); m.vx = m.vz = m.v = m.st = m.slip = 0; m.gear = "N"; m.y = 0; m.up = false; g.fx = m.x; g.fz = m.z; g.fh = m.h; townStep(g, true); g.npcs.forEach((n) => { if (!n.e || Math.hypot(n.x - m.x, n.z - m.z) > 280 || Math.hypot(n.x - m.x, n.z - m.z) < 30) respawn(g, n); }); placeNpcs(g); g.peds.forEach((q) => { q.e = null; }); g.lb = 0; }
 
@@ -447,8 +447,8 @@ function updateHud(g) {
 }
 // xarita: bo'lak bo'yicha tayyor Path2D (yo'llar toifasi bilan, binolar)
 const PC = new Map();
-function chunkPath(i, j) { const k = i + "," + j; let q = PC.get(k); if (q) return q; const c = CT.ch, D = CT.D.C[k], B = new Path2D(), S = new Path2D(), W = new Path2D(), ring = (P, r) => { let x = i * c, z = j * c; for (let n = 0; n < r.length; n += 2) { x += r[n] / 10; z += r[n + 1] / 10; n ? P.lineTo(x, z) : P.moveTo(x, z); } P.closePath(); }; if (D) { const b = D.b || []; for (let n = 0; n < b.length; n += 6) { const x = b[n] / 10 + i * c, z = b[n + 1] / 10 + j * c, w = b[n + 2] / 20, d = b[n + 3] / 20, a = b[n + 4] * Math.PI / 180, C = Math.cos(a), s = Math.sin(a); [[-w, -d], [w, -d], [w, d], [-w, d]].forEach(([u, v], m) => m ? B.lineTo(x + u * C - v * s, z + u * s + v * C) : B.moveTo(x + u * C - v * s, z + u * s + v * C)); B.closePath(); } { const b = D.h || []; for (let n = 0; n < b.length; n += 7) { const x = b[n] / 10 + i * c, z = b[n + 1] / 10 + j * c, w = b[n + 2] / 20, d = b[n + 3] / 20, a = b[n + 4] * Math.PI / 180, C = Math.cos(a), s = Math.sin(a); [[-w, -d], [w, -d], [w, d], [-w, d]].forEach(([u, v], m) => m ? B.lineTo(x + u * C - v * s, z + u * s + v * C) : B.moveTo(x + u * C - v * s, z + u * s + v * C)); B.closePath(); } } for (const q of D.B || []) ring(B, q[3]); for (const q of D.r || []) q.forEach((r) => ring(S, r)); for (const q of D.s || []) q.forEach((r) => ring(W, r)); } if (PC.size > 900) PC.clear(); PC.set(k, q = { B, S, W }); return q; }
-function mapBase(x, cx, cz, R, all, L) { const c = CT.ch, l = L || [cx - R, cz - R, cx + R, cz + R], Q = []; for (let i = Math.floor(l[0] / c); i <= Math.floor(l[2] / c); i++) for (let j = Math.floor(l[1] / c); j <= Math.floor(l[3] / c); j++) Q.push(chunkPath(i, j)); x.fillStyle = "#1f4a63"; for (const q of Q) x.fill(q.W); if (all) { x.fillStyle = "#2a3052"; for (const q of Q) x.fill(q.B); } x.fillStyle = "#7f87a8"; for (const q of Q) x.fill(q.S, "evenodd"); }
+function chunkPath(i, j) { const k = i + "," + j; let q = PC.get(k); if (q) return q; const c = CT.ch, D = CT.cdat(i, j), B = new Path2D(), S = new Path2D(), W = new Path2D(), X = new Path2D(), ring = (P, r) => { let x = i * c, z = j * c; for (let n = 0; n < r.length; n += 2) { x += r[n] / 10; z += r[n + 1] / 10; n ? P.lineTo(x, z) : P.moveTo(x, z); } P.closePath(); }; if (D) { const b = D.b || []; for (let n = 0; n < b.length; n += 6) { const x = b[n] / 10 + i * c, z = b[n + 1] / 10 + j * c, w = b[n + 2] / 20, d = b[n + 3] / 20, a = b[n + 4] * Math.PI / 180, C = Math.cos(a), s = Math.sin(a); [[-w, -d], [w, -d], [w, d], [-w, d]].forEach(([u, v], m) => m ? B.lineTo(x + u * C - v * s, z + u * s + v * C) : B.moveTo(x + u * C - v * s, z + u * s + v * C)); B.closePath(); } { const b = D.h || []; for (let n = 0; n < b.length; n += 7) { const x = b[n] / 10 + i * c, z = b[n + 1] / 10 + j * c, w = b[n + 2] / 20, d = b[n + 3] / 20, a = b[n + 4] * Math.PI / 180, C = Math.cos(a), s = Math.sin(a); [[-w, -d], [w, -d], [w, d], [-w, d]].forEach(([u, v], m) => m ? B.lineTo(x + u * C - v * s, z + u * s + v * C) : B.moveTo(x + u * C - v * s, z + u * s + v * C)); B.closePath(); } } for (const q of D.B || []) ring(B, q[3]); for (const q of D.r || []) q.forEach((r) => ring(S, r)); for (const q of D.s || []) q.forEach((r) => ring(W, r)); } { const sn = new Set(), G = 32; for (let a = Math.floor(i * c / G); a < (i + 1) * c / G; a++) for (let b = Math.floor(j * c / G); b < (j + 1) * c / G; b++) for (const [e] of CT.gE.get(a * 4096 + b) || []) { if (!e.x || sn.has(e)) continue; sn.add(e); e.p.forEach(([x, z], n) => n ? X.lineTo(x, z) : X.moveTo(x, z)); } } if (PC.size > 900) PC.clear(); PC.set(k, q = { B, S, W, X }); return q; }
+function mapBase(x, cx, cz, R, all, L) { const c = CT.ch, l = L || [cx - R, cz - R, cx + R, cz + R], Q = []; for (let i = Math.floor(l[0] / c); i <= Math.floor(l[2] / c); i++) for (let j = Math.floor(l[1] / c); j <= Math.floor(l[3] / c); j++) Q.push(chunkPath(i, j)); x.fillStyle = "#1f4a63"; for (const q of Q) x.fill(q.W); if (all) { x.fillStyle = "#2a3052"; for (const q of Q) x.fill(q.B); } x.fillStyle = "#7f87a8"; for (const q of Q) x.fill(q.S, "evenodd"); x.strokeStyle = "#7f87a8"; x.lineWidth = 6; x.lineCap = x.lineJoin = "round"; for (const q of Q) x.stroke(q.X); }
 // katta xarita: suriladi, kattalashadi, bosilgan joyga yo'l ko'rsatadi
 const BM = { x: 0, z: 0, k: .5, raf: 0 };
 function bigDraw() { BM.raf = 0; const cv = $("bmc"), w = cv.clientWidth, h = cv.clientHeight, D = Math.min(2, devicePixelRatio || 1), g = G; if (!w || !g) return; if (cv.width !== Math.round(w * D)) cv.width = Math.round(w * D); if (cv.height !== Math.round(h * D)) cv.height = Math.round(h * D); const x = cv.getContext("2d"), k = BM.k; x.setTransform(D, 0, 0, D, 0, 0); x.fillStyle = "#12152a"; x.fillRect(0, 0, w, h); x.translate(w / 2, h / 2); x.scale(k, k); x.translate(-BM.x, -BM.z); const hw = w / 2 / k, hh = h / 2 / k, L = [BM.x - hw, BM.z - hh, BM.x + hw, BM.z + hh];
@@ -606,5 +606,5 @@ function boot() {
     window.__driveReady = true; if (Q.has("dbg")) window.__drive = dbg; $("load").hidden = true; homeUi(); modeUi(); if (Q.has("dbg") && !Q.has("title")) start(); else show("title"); raf = requestAnimationFrame(frame);
   } catch (e) { console.error(e); window.driveFail(("O'YIN: " + e.message).slice(0, 160), "O'yin sahnasi qurilmadi. Qayta urinib ko'ring."); }
 }
-(async () => { for (let k = 0; ; k++) try { const r = await fetch("./assets/shahrixon.json?v=1.7.0"); if (!r.ok) throw new Error("HTTP " + r.status); CT = new City(await r.json()); break; } catch (e) { if (k > 1) return window.driveFail(("XARITA: " + e.message).slice(0, 120), "Shahar xaritasi yuklanmadi. Internetni tekshirib, qayta urinib ko'ring."); await new Promise((q) => setTimeout(q, 900)); } boot(); })();
+(async () => { for (let k = 0; ; k++) try { const r = await fetch("./assets/shahrixon.json?v=1.8.1"); if (!r.ok) throw new Error("HTTP " + r.status); CT = new City(await r.json()); break; } catch (e) { if (k > 1) return window.driveFail(("XARITA: " + e.message).slice(0, 120), "Shahar xaritasi yuklanmadi. Internetni tekshirib, qayta urinib ko'ring."); await new Promise((q) => setTimeout(q, 900)); } boot(); })();
 

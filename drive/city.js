@@ -1,9 +1,9 @@
 // Haqiqiy Shahrixon: OpenStreetMap yo'llari va bino konturlari, 1:1 (metr). x sharqqa, z janubga. Bo'laklar 128 m.
-import { kattaDevor, uyDevor, qiya } from "./binolar.js?v=1.8.0";
-import { hovliUy, toSiq, gaz, simlar, muassasa } from "./mahalla.js?v=1.8.0";
+import { kattaDevor, uyDevor, qiya } from "./binolar.js?v=1.8.1";
+import { hovliUy, toSiq, gaz, simlar, muassasa } from "./mahalla.js?v=1.8.1";
 import earcut from "./vendor/earcut.js";
-import { Build, CX, CZ } from "./world.js?v=1.8.0";
-import { SITES, inSite, oldida, siteSolids } from "./joylar.js?v=1.8.0";
+import { Build, CX, CZ } from "./world.js?v=1.8.1";
+import { SITES, inSite, oldida, siteSolids } from "./joylar.js?v=1.8.1";
 const HOUSE = [[.80, .70, .52], [.86, .82, .73], [.70, .55, .40], [.88, .86, .82], [.76, .62, .45], [.66, .70, .70], [.62, .36, .26], [.83, .76, .60]], ROOF = [[.36, .37, .37], [.26, .13, .09], [.13, .25, .18], [.44, .43, .41], [.34, .11, .08], [.15, .23, .36], [.48, .46, .43], [.40, .39, .37], [.30, .16, .11]], WALL = [[.78, .72, .60], [.70, .60, .46], [.82, .80, .75], [.60, .40, .29], [.74, .74, .72], [.66, .62, .52]], GATE = [[.05, .16, .30], [.08, .22, .14], [.20, .08, .05], [.10, .10, .11], [.30, .20, .08], [.10, .26, .30]];
 const hsh = (a, b) => { let t = Math.imul(a * 73856093 ^ b * 19349663, 0x5bd1e995); t ^= t >>> 13; t = Math.imul(t, 0x5bd1e995); return ((t ^ t >>> 15) >>> 0) / 4294967296; };
 const dec = (r, ox = 0, oz = 0) => { const o = []; let x = 0, z = 0; for (let i = 0; i < r.length; i += 2) { x += r[i]; z += r[i + 1]; o.push([x / 10 + ox, z / 10 + oz]); } return o; };
@@ -20,11 +20,27 @@ const kes = (p, ox = 0, oz = 0) => { if (!p.some((q) => Math.hypot(q[0] + ox - B
 export class City {
   constructor(D) {
     this.D = D; this.ch = D.ch; const N = this.N = []; for (let i = 0; i < D.N.length; i += 2) N.push([D.N[i] / 10, D.N[i + 1] / 10]); this.adj = N.map(() => []); this.gE = new Map(); this.solid = new Map(); this.done = new Set(); this.lc = new Map();
-    this.E = D.E.map(([a, b, c, w, n, o, r], id) => { const p = dec(r), L = [0]; for (let i = 1; i < p.length; i++) L.push(L[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); const e = { id, a, b, c, w: w / 10, n: n < 0 ? null : D.n[n], o, p, L, len: L[L.length - 1], main: c < 4 }; this.adj[a].push([e, 1]); this.adj[b].push([e, -1]);
+    this.gen = new Map(); this.HB = new Map(); this.vp = new Map();
+    this.E = D.E.map(([a, b, c, w, n, o, r, xx], id) => { const p = dec(r), L = [0]; for (let i = 1; i < p.length; i++) L.push(L[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); const e = { id, a, b, c, w: w / 10, n: n < 0 ? null : D.n[n], o, p, L, len: L[L.length - 1], main: c < 4, x: !!xx }; this.adj[a].push([e, 1]); this.adj[b].push([e, -1]);
       for (let i = 1; i < p.length; i++) { const [x0, z0] = p[i - 1], [x1, z1] = p[i], n2 = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / (GS * .5))); for (let k = 0; k <= n2; k++) { const q = gk(Math.floor((x0 + (x1 - x0) * k / n2) / GS), Math.floor((z0 + (z1 - z0) * k / n2) / GS)); let g = this.gE.get(q); g || this.gE.set(q, g = []); const l = g[g.length - 1]; if (!l || l[0] !== e || l[1] !== i) g.push([e, i]); } } return e; });
     this.poi = D.poi.map(([n, k, x, z]) => ({ n, k, x: x / 10, z: z / 10 })).filter((p) => !/hokimligi|bozori/.test(p.n)).concat(SITES.map((s) => ({ n: s.n, k: "joy", x: s.x, z: s.z, lm: s.k })));
     for (const p of siteSolids()) this.solidAdd(p); this.signals();
   }
+  // bo'lak ma'lumoti; tuman atrofidagi yangi joylarda qishloq hovlilari ko'cha bo'ylab shu yerda quriladi
+  cdat(i, j) { const k = i + "," + j, c = this.D.C[k]; if (c && !c.x) return c; let g = this.gen.get(k); if (g) return g; g = c ? Object.assign({}, c) : {}; this.gen.set(k, g); const ch = this.ch, ox = i * ch, oz = j * ch, seen = new Set(), h = [], w = [], v = [], y = [];
+    const en = (P) => { const q = []; let px = 0, pz = 0; for (const [x, z] of P) { const X = Math.round((x - ox) * 10), Z = Math.round((z - oz) * 10); q.push(X - px, Z - pz); px = X; pz = Z; } return q; };
+    for (let a = Math.floor((ox - 60) / GS); a <= Math.floor((ox + ch + 60) / GS); a++) for (let b = Math.floor((oz - 60) / GS); b <= Math.floor((oz + ch + 60) / GS); b++) for (const [e] of this.gE.get(gk(a, b)) || []) { if (!e.x || e.c < 4 || e.c > 6 || seen.has(e)) continue; seen.add(e);
+      for (const P of this.plots(e)) { if (Math.floor(P.x / ch) !== i || Math.floor(P.z / ch) !== j) continue; h.push(Math.round((P.x - ox) * 10), Math.round((P.z - oz) * 10), Math.round(P.w * 20), Math.round(P.d * 20), Math.round(P.a * 180 / Math.PI), Math.round(P.h * 10), 0); if (P.W) w.push(en(P.W)); for (const f of P.V) v.push(en(f)); for (const t of P.T) y.push(Math.round((t[0] - ox) * 10), Math.round((t[1] - oz) * 10)); } }
+    if (h.length) { g.h = (g.h || []).concat(h); g.w = (g.w || []).concat(w); g.v = (g.v || []).concat(v); g.y = (g.y || []).concat(y); } return g; }
+  plots(e) { let L = this.vp.get(e.id); if (L) return L; L = []; this.vp.set(e.id, L); const HB = this.HB, free = (x, z, r) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of HB.get(gk(Math.floor(x / 24) + a, Math.floor(z / 24) + b)) || []) if (Math.hypot(q[0] - x, q[1] - z) < r + q[2]) return false; return true; }, put = (x, z, r) => { const k = gk(Math.floor(x / 24), Math.floor(z / 24)); HB.has(k) || HB.set(k, []); HB.get(k).push([x, z, r]); };
+    const clear = (x, z, r) => { const n = this.near(x, z, 1); return !n || n.m > r; };
+    for (const sd of [-1, 1]) { let s = 12, q = 0; while (s < e.len - 12) { const R = (m) => hsh(e.id * 13 + (sd > 0 ? 7 : 3), q * 31 + m), pw = 18 + R(1) * 8, [x, z, tx, tz] = this.at(e, s + pw / 2), nx = -tz * sd, nz = tx * sd, hw = 3.6 + R(2) * 1.8, hd = 2.6 + R(3) * .8, f = e.w / 2 + 1.2, off = f + 5.5 + R(4) * 2.5 + hd, X = x + nx * off, Z = z + nz * off; q++;
+        if (R(9) > .12 && clear(X, Z, hd + hw * .6 + 1.5) && free(X, Z, hw + 2) && !inSite(X, Z, 6)) { put(X, Z, hw + 1.5); const P = { x: X, z: Z, w: hw, d: hd, a: Math.atan2(tz, tx), h: 3.1 + R(5) * .8, V: [], T: [] }, [a0, b0] = this.at(e, s + 1.5), [a1, b1] = this.at(e, s + pw - 1.5);
+          if (clear((a0 + a1) / 2 + nx * f, (b0 + b1) / 2 + nz * f, .6)) P.W = [[a0 + nx * f, b0 + nz * f], [a1 + nx * f, b1 + nz * f]]; const dp = off + hd + 6 + R(6) * 6;
+          for (const u of [s + .6, s + pw - .6]) { const [a, b] = this.at(e, u), Q = [[a + nx * (f + .3), b + nz * (f + .3)], [a + nx * dp, b + nz * dp]]; if (clear(Q[1][0], Q[1][1], 1)) P.V.push(Q); }
+          for (let t = 0, n = 1 + (R(7) * 3 | 0); t < n; t++) { const o = hd + 2 + R(10 + t) * 4, u = (R(20 + t) - .5) * 2 * hw, T = [X + nx * o + tx * u, Z + nz * o + tz * u]; if (clear(T[0], T[1], 2)) P.T.push(T); } L.push(P); }
+        s += pw; } }
+    return L; }
   // muassasa nomi: eng yaqin nomli joydan
   nomi(x, z, kk) { let b = null, d = 190; for (const p of this.poi) { if (!/maktab|texnikum|IDUM|DIMI|Tug'ruq|Kasalxona|Poliklinika|Bog'cha/i.test(p.n)) continue; const q = Math.hypot(p.x - x, p.z - z); if (q < d) { d = q; b = p; } } const n = b ? b.n.replace(/Shahrixon tuman[i]? /, "").replace("sonli maxsus maktab internati", "maktab-internat") : ""; return kk === 3 ? "BOG'CHA" : n || (kk === 2 ? "SHIFOXONA" : "MAKTAB"); }
   // eng yaqin yo'l: masofa, yo'nalish, o'ng tomon
@@ -43,7 +59,7 @@ export class City {
   }
   solidAdd(p) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [x, z] of p) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } p.bb = [x0, z0, x1, z1]; for (let a = Math.floor((x0 - 1) / GS); a <= Math.floor((x1 + 1) / GS); a++) for (let q = Math.floor((z0 - 1) / GS); q <= Math.floor((z1 + 1) / GS); q++) { const h = gk(a, q); let g = this.solid.get(h); g || this.solid.set(h, g = []); g.push(p); } }
   // to'qnashuv jismlari: bo'lak kerak bo'lganda ochiladi
-  load(i, j) { const k = i + "," + j; if (this.done.has(k)) return; this.done.add(k); const c = this.D.C[k]; if (!c) return; const ox = i * this.ch, oz = j * this.ch, S = []; const b = c.b || [];
+  load(i, j) { const k = i + "," + j; if (this.done.has(k)) return; this.done.add(k); const c = this.cdat(i, j); if (!c) return; const ox = i * this.ch, oz = j * this.ch, S = []; const b = c.b || [];
     for (let q = 0; q < b.length; q += 6) { const x = b[q] / 10 + ox, z = b[q + 1] / 10 + oz, w = b[q + 2] / 20, d = b[q + 3] / 20, a = b[q + 4] * Math.PI / 180, C = Math.cos(a), s = Math.sin(a); S.push([[-w, -d], [w, -d], [w, d], [-w, d]].map(([u, v]) => [x + u * C - v * s, z + u * s + v * C])); }
     { const b = c.h || []; for (let q = 0; q < b.length; q += 7) { const x = b[q] / 10 + ox, z = b[q + 1] / 10 + oz, w = b[q + 2] / 20, d = b[q + 3] / 20, a = b[q + 4] * Math.PI / 180, C = Math.cos(a), s = Math.sin(a); S.push([[-w, -d], [w, -d], [w, d], [-w, d]].map(([u, v]) => [x + u * C - v * s, z + u * s + v * C])); } }
     for (const w of [...c.v || [], ...c.w || []]) for (const p of kes(dec(w, ox, oz))) { p.open = 1; S.push(p); } for (const B of c.B || []) S.push(dec(B[3], ox, oz));
@@ -83,10 +99,14 @@ function hip(B, x, z, w, d, a, h, c) { const C = Math.cos(a), S = Math.sin(a), P
 function poly(B, k, R, y, us, col = [1, 1, 1]) { const f = [], ho = []; R.forEach((r, i) => { if (i) ho.push(f.length / 2); for (const q of r) f.push(q[0], q[1]); }); const t = earcut(f, ho), g = B.a(k), o = g.p.length / 3; for (let i = 0; i < f.length; i += 2) { g.p.push(f[i], y, f[i + 1]); g.n.push(0, 1, 0); g.u.push(f[i] * us, f[i + 1] * us); g.c.push(...col); } for (let i = 0; i < t.length; i += 3) { const [a, b, c] = [t[i], t[i + 1], t[i + 2]], s = (f[b * 2] - f[a * 2]) * (f[c * 2 + 1] - f[a * 2 + 1]) - (f[c * 2] - f[a * 2]) * (f[b * 2 + 1] - f[a * 2 + 1]); s < 0 ? g.i.push(o + a, o + b, o + c) : g.i.push(o + a, o + c, o + b); } }
 
 export function buildChunk(T, sh, kit, city, i, j) {
-  const ch = city.ch, D = city.D.C[i + "," + j] || {}, G = new T.Group(), B = new Build(), U = 11 / 128, ox = i * ch, oz = j * ch, E = .05; G.position.set(ox, 0, oz);
+  const ch = city.ch, D = city.cdat(i, j), G = new T.Group(), B = new Build(), U = 11 / 128, ox = i * ch, oz = j * ch, E = .05; G.position.set(ox, 0, oz);
   const P = (r) => r.map((q) => dec(q)); const edge = (u, v) => (u[0] <= E && v[0] <= E) || (u[0] >= ch - E && v[0] >= ch - E) || (u[1] <= E && v[1] <= E) || (u[1] >= ch - E && v[1] >= ch - E);
   const curb = (R, y, strip) => R.forEach((r, hi) => { let A = 0; for (let a = 0, b = r.length - 1; a < r.length; b = a++) A += r[b][0] * r[a][1] - r[a][0] * r[b][1]; if ((A > 0) === !hi) r = r.slice().reverse(); const n = r.length; for (let a = 0; a < n; a++) { const u = r[a], v = r[(a + 1) % n]; if (edge(u, v)) continue; const l = Math.hypot(v[0] - u[0], v[1] - u[1]); if (l < .03) continue; const c = [.70, .68, .62]; B.quad("col", [u[0], -.05, u[1]], [v[0], -.05, v[1]], [v[0], y, v[1]], [u[0], y, u[1]], undefined, lerp3(c, .8)); if (strip) { const nx = (v[1] - u[1]) / l * .2, nz = -(v[0] - u[0]) / l * .2; B.quad("col", [u[0], y + .012, u[1]], [v[0], y + .012, v[1]], [v[0] + nx, y + .012, v[1] + nz], [u[0] + nx, y + .012, u[1] + nz], undefined, c); } } });
-  for (const r of D.r || []) poly(B, "road", P(r), 0, U); for (const r of D.p || []) { const q = P(r); poly(B, "paver", q, .15, .5); curb(q, .15, 1); } for (const r of D.m || []) { const q = P(r); poly(B, "red", q, .15, .375); curb(q, .15, 1); } for (const r of D.i || []) { const q = P(r); poly(B, "grass", q, .17, .25); curb(q, .17, 1); }
+  for (const r of D.r || []) poly(B, "road", P(r), 0, U);
+  // yangi (atrofdagi) yo'llar: tasma qilib chiziladi
+  { const sn = new Set(); for (let a = Math.floor((ox - 40) / GS); a <= Math.floor((ox + ch + 40) / GS); a++) for (let c = Math.floor((oz - 40) / GS); c <= Math.floor((oz + ch + 40) / GS); c++) for (const [e] of city.gE.get(gk(a, c)) || []) { if (!e.x || sn.has(e)) continue; sn.add(e); const hw = e.w / 2;
+    for (let q = 1; q < e.p.length; q++) { const [x0, z0] = e.p[q - 1], [x1, z1] = e.p[q], l = Math.hypot(x1 - x0, z1 - z0); if (l < .05) continue; const mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; if (Math.floor(mx / ch) !== i || Math.floor(mz / ch) !== j) continue; const nx = -(z1 - z0) / l * hw, nz = (x1 - x0) / l * hw; poly(B, "road", [[[x0 - nx - ox, z0 - nz - oz], [x1 - nx - ox, z1 - nz - oz], [x1 + nx - ox, z1 + nz - oz], [x0 + nx - ox, z0 + nz - oz]]], .002, U); }
+    for (let q = 0; q < e.p.length; q++) { const [x, z] = e.p[q]; if (Math.floor(x / ch) !== i || Math.floor(z / ch) !== j) continue; const R = []; for (let t = 0; t < 10; t++) { const f = t / 10 * 6.2832; R.push([x - ox + Math.cos(f) * hw, z - oz + Math.sin(f) * hw]); } poly(B, "road", [R], .002, U); } } } for (const r of D.p || []) { const q = P(r); poly(B, "paver", q, .15, .5); curb(q, .15, 1); } for (const r of D.m || []) { const q = P(r); poly(B, "red", q, .15, .375); curb(q, .15, 1); } for (const r of D.i || []) { const q = P(r); poly(B, "grass", q, .17, .25); curb(q, .17, 1); }
   for (const r of D.s || []) { const q = P(r); poly(B, "suv", q, -.03, .125); curb(q, .28, 1); }
   for (const [k, m, us, c] of [["g1", "yard", U], ["g2", "grass", .25], ["g3", "grass", .25], ["g4", "grass", .25], ["g5", "grass", .125], ["g6", "yard", U]]) for (const r of D[k] || []) poly(B, m, P(r), k === "g2" ? -.02 : -.035, us, c);
   // uylar

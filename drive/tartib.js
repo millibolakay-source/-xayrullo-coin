@@ -1,6 +1,6 @@
 // Yo'l tartibi. Summalar va ballar O'zbekistonda amaldagi miqdorlar bo'yicha (2026-yil 1-sentabrdan 1 BHM = 440 000 so'm). O'yinda 1 daqiqa haydash = 1 kun.
-import { makeSedan, fitCar, makePerson, yuz } from "./actors.js?v=1.8.0";
-import { siteOf, uz2 } from "./joylar.js?v=1.8.0";
+import { makeSedan, fitCar, makePerson, yuz } from "./actors.js?v=1.8.1";
+import { siteOf, uz2 } from "./joylar.js?v=1.8.1";
 export const LIMIT = 12, BHM = 440000; // 12 balldan oshsa haydovchilik huquqidan mahrum qilinadi
 // [ball, BHM, nomi]
 export const QONUN = { t20: [.5, 1, "Tezlikni 20 km/soatgacha oshirish"], t40: [1, 5, "Tezlikni 20–40 km/soat oshirish"], t60: [1.5, 9, "Tezlikni 40–60 km/soat oshirish"], t99: [2, 9, "Tezlikni 60 km/soatdan ko'p oshirish"], chiroq: [2, 3, "Svetoforning taqiqlovchi ishorasida o'tish"], chiziq: [0, 1, "To'xtash chizig'ini bosib to'xtash"], piyoda: [0, 1, "Piyodaga yo'l bermaslik"], jarohat: [0, 5, "Piyodaga yengil shikast yetkazish"], ketish: [2, 0, "Hodisa joyidan ketib qolish"] };
